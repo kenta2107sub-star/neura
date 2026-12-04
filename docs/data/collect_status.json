@@ -1,9 +1,9 @@
 {
-  "run_at": "2026-12-02T10:01:06Z",
+  "run_at": "2026-12-04T10:00:52Z",
   "sources": {
     "Hacker News": {
       "status": "ok",
-      "count": 100
+      "count": 99
     },
     "Reddit r/artificial": {
       "status": "failed",
@@ -31,11 +31,11 @@
     },
     "はてなブックマーク IT": {
       "status": "ok",
-      "count": 20
+      "count": 18
     },
     "Qiita AI": {
-      "status": "failed",
-      "count": 0
+      "status": "ok",
+      "count": 4
     },
     "ITmedia AI+": {
       "status": "ok",
