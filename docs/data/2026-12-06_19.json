@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-06",
+  "time": "19:00",
+  "generated_at": "2026-12-06T10:02:12Z",
+  "articles": [
+    {
+      "url": "https://mistral.ai/products/vibe/",
+      "title_ja": "Mistral Vibe：コード作成と日常作業をこなすAIエージェント",
+      "summary_ja": "Mistralが発表した「Mistral Vibe」は、AIチャットと高度なコーディング支援を1つに統合したツールです。コードの自動記述・テスト・デプロイだけでなく、メールやカレンダー、データベースと連携して日常の複雑なリサーチや資料作成もこなしてくれます。",
+      "key_points": [
+        "コードの記述からテスト、デプロイまでを対話形式で自動化",
+        "SlackやGitHubなどの100以上のツールと連携可能",
+        "個人の日常タスクから企業のプライベート展開まで幅広く対応"
+      ],
+      "translation_ja": null,
+      "category": "ツール",
+      "importance": 5,
+      "source": "HackerNews",
+      "published_at": "2026-12-05T15:38:36Z"
+    },
+    {
+      "url": "https://qiita.com/emma019_kagra/items/4f1a6a104c5462bdaa3d",
+      "title_ja": "AIを活用して難関ワイン試験の学習アプリを3日で作った話",
+      "summary_ja": "ワインが苦手な開発者が、AIの支援を活用して難関資格「ワインエキスパート」の全1500問オリジナルクイズ付き学習アプリをわずか3日間で開発・公開したエピソード。AIが作った問題の厳密なファクトチェックや、学習アプリとしてのこだわりが語られています。",
+      "key_points": [
+        "AIを活用して3日間で本格的なビジュアルノベル風学習アプリを開発",
+        "AIの生成した問題データを複数の独立したパスで厳密に事実確認",
+        "itch.ioにてオフライン動作のアプリとして一般公開"
+      ],
+      "translation_ja": null,
+      "category": "活用事例",
+      "importance": 5,
+      "source": "Zenn",
+      "published_at": "2026-12-06T09:58:25Z"
+    },
+    {
+      "url": "https://andonlabs.com/evals/mmm-bench",
+      "title_ja": "AIが実際に会社を立ち上げて利益を競うベンチマーク",
+      "summary_ja": "AIモデルが自らビジネスアイデアを考え、資金1,000ドルをもとに3日間で商品を売り、利益を最大化できるかを競う過酷な実験ベンチマーク「MMM-Bench」の紹介です。人間なしでリアルな顧客に販売を試みた結果、AIの行動特性の違いが明らかになりました。",
+      "key_points": [
+        "ClaudeやGPTなどの最新AIが実際にビジネスを立ち上げて競う",
+        "ほとんどのAIが利益を出せず、何もしなかったAIが損失最小で1位に",
+        "積極的なAIは実際の売上を上げるなど、モデルごとの性格の差が判明"
+      ],
+      "translation_ja": null,
+      "category": "研究",
+      "importance": 4,
+      "source": "HackerNews",
+      "published_at": "2026-12-05T01:02:50Z"
+    },
+    {
+      "url": "https://microsoft.ai/news/mai-transcribe-2-5/",
+      "title_ja": "音声認識の新フロンティア「MAI Transcribe 2.5」",
+      "summary_ja": "マイクロソフトが発表した音声認識モデル「MAI Transcribe 2.5」は、65言語に対応し、1時間の音声をわずか6秒未満で文字起こしできる超高速・高精度なモデルです。雑音の多い環境や複雑な会議での話者識別にも優れています。",
+      "key_points": [
+        "1時間の音声を6秒未満で処理する圧倒的なスピード",
+        "複雑な会議でも誰が話したかを正確に分ける話者識別能力",
+        "Microsoft FoundryやOpenRouterなどで手軽に利用可能"
+      ],
+      "translation_ja": null,
+      "category": "ニュース",
+      "importance": 4,
+      "source": "HackerNews",
+      "published_at": "2026-12-06T04:03:56Z"
+    },
+    {
+      "url": "https://oleksgorpynich.com/blog/claude-drone",
+      "title_ja": "Claudeに100ドルのドローンを操作させてみた",
+      "summary_ja": "AI（Claude）に安価なドローンと指示を与え、部屋の中を自律飛行させて壁に掛かった写真を探すというユニークな実証実験です。AI自身がカメラ映像を見て考え、安全確認プログラムと組み合わせてドローンを動かす仕組みや、将来の可能性について解説しています。",
+      "key_points": [
+        "AIがカメラ映像を判断し、ドローンを自律的に飛ばして目標を探す",
+        "安全確認プログラムを挟むことで、衝突を防ぎながら安全に飛行",
+        "災害救助や配送など、将来的な「空中知能」の活用ビジョンを提示"
+      ],
+      "translation_ja": null,
+      "category": "活用事例",
+      "importance": 4,
+      "source": "HackerNews",
+      "published_at": "2026-12-05T23:13:03Z"
+    }
+  ]
+}
