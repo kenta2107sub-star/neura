@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-06T10:00:56Z",
+  "run_at": "2026-12-07T10:00:54Z",
   "sources": {
     "Hacker News": {
       "status": "ok",
@@ -31,7 +31,7 @@
     },
     "はてなブックマーク IT": {
       "status": "ok",
-      "count": 19
+      "count": 22
     },
     "Qiita AI": {
       "status": "ok",

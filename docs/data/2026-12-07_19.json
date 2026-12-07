@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-07",
+  "time": "19:00",
+  "generated_at": "2026-12-07T10:01:03Z",
+  "articles": [
+    {
+      "url": "https://qiita.com/BaspisKawaE/items/933b883e4585ebd59299",
+      "title_ja": "AIの調べものが物足りない？研究を元にした調査スキル",
+      "summary_ja": "AIを使った調べものの答えがどうも物足りないと感じる原因は、ツールのデフォルトの検索手順にありました。図書館情報学の情報探索研究をベースに開発され、GitHubで話題となったClaude Code用スキル「imozuru」の仕組みと発想の背景を紹介します。",
+      "key_points": [
+        "AIのデフォルト検索は原文を開かず要約をつなぐため答えが浅くなりがち",
+        "図書館情報学の情報探索モデル（berrypicking等）を検索手順に応用",
+        "AIに文章を要約させず原文の引用をたどることで深い調査を実現"
+      ],
+      "translation_ja": null,
+      "category": "活用事例",
+      "importance": 4,
+      "source": "HatenaBookmark",
+      "published_at": "2026-11-17T04:38:48Z"
+    },
+    {
+      "url": "https://mistral.ai/products/vibe/",
+      "title_ja": "大規模コードベース対応のコーディングエージェント「Mistral Vibe」",
+      "summary_ja": "Mistralが提供するAIチャットアシスタントとコーディングエージェントが統合された「Mistral Vibe」の紹介ページ。複雑なシステム全体を把握しながらコードの記述、テスト、デプロイまでを一つの会話からシームレスに実行できる機能を提供します。",
+      "key_points": [
+        "チャットアシスタントとコーディングエージェントを一つの製品に統合",
+        "大規模なコードベース全体を理解し、テストやデプロイまでを自動化",
+        "個人利用からチーム、エンタープライズ向けのオンプレミス展開まで対応"
+      ],
+      "translation_ja": null,
+      "category": "ツール",
+      "importance": 4,
+      "source": "HackerNews",
+      "published_at": "2026-12-05T15:38:36Z"
+    },
+    {
+      "url": "https://microsoft.ai/news/mai-transcribe-2-5/",
+      "title_ja": "高速かつ高精度な音声認識モデル「MAI Transcribe 2.5」",
+      "summary_ja": "Microsoftが発表した音声認識モデル「MAI Transcribe 2.5」。多言語対応やキーワード認識能力を強化しつつ、1時間の音声をわずか6秒未満で処理できる圧倒的なスピードとコストパフォーマンスを実現しています。",
+      "key_points": [
+        "65言語に対応し、平均ワードエラー率4.5%という高い精度を達成",
+        "1時間の音声を6秒未満で文字起こしし、話者分離エラーも大幅に削減",
+        "Microsoft FoundryやOpenRouterなどを通じて今すぐ利用可能"
+      ],
+      "translation_ja": null,
+      "category": "ニュース",
+      "importance": 4,
+      "source": "HackerNews",
+      "published_at": "2026-12-06T04:03:56Z"
+    },
+    {
+      "url": "https://qiita.com/tanakanekosuke/items/811b452fb063ce758cc2",
+      "title_ja": "AI検出の現実からASCII 3D表現まで今週の注目テック3選",
+      "summary_ja": "海外のテックコミュニティで話題となった「AIテキスト検出器の限界」「訪問済みリンクのアクセシビリティ」「単一タグによる3D ASCIIアニメーション」の3つのトピックを取り上げ、実務や技術探求に役立つ視点から分かりやすく解説します。",
+      "key_points": [
+        "AI検出ツールはパラフレーズ等で簡単に回避できるため過信は禁物",
+        "Webの基礎である a:visited の紫色のリンクが持つUX上の重要性",
+        "素のJavaScriptと文字だけで3Dアニメーションを表現する技術"
+      ],
+      "translation_ja": null,
+      "category": "ニュース",
+      "importance": 4,
+      "source": "Zenn",
+      "published_at": "2026-12-07T09:55:05Z"
+    },
+    {
+      "url": "https://qiita.com/mugenweb/items/8d63bcde82cb3f6fe718",
+      "title_ja": "AIで作ったデザイン案を却下し、3つのAIを比較して直した話",
+      "summary_ja": "資格問題集サイトのトップページ制作をAIに任せたところ、いかにもAIらしいカード並びのデザイン案が出てきたためこれを却下。ChatGPT、Muse、Claudeの3つのAIに同じ画面を見せて意見を比較し、洗練されたレイアウトへと修正していく過程を描きます。",
+      "key_points": [
+        "AIが提案しがちな「カード型の縦並び」のデザインをあえて却下",
+        "複数のAI（ChatGPT、Muse、Claude）に同じ画面を見せて意見を比較",
+        "AIへの指示出しにおいて自分の言葉を正確に引用させるルールの重要性"
+      ],
+      "translation_ja": null,
+      "category": "活用事例",
+      "importance": 4,
+      "source": "Zenn",
+      "published_at": "2026-12-07T09:28:40Z"
+    }
+  ]
+}
