@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-08",
+  "time": "19:00",
+  "generated_at": "2026-12-08T10:05:55Z",
+  "articles": [
+    {
+      "url": "https://tech-blog.tabelog.com/entry/advent-calendar-20261208",
+      "title_ja": "作業を外注するのをやめてAIに「作りたい状態」を渡そう",
+      "summary_ja": "AIへの指示出しを「コードをどう直すか」という細かい作業から、システムをどういう状態にしたいかという「前提とゴール」に変えることで、AIが自律的に考え、高い成果を出せるようになった食べログ開発チームの実践記録です。",
+      "key_points": [
+        "AIに作業を細かく指示するだけでは、AI特有の冗長な出力やミスが増えてしまう",
+        "目指すゴールや前提条件を「作りたい状態」として明確に伝えることが重要",
+        "AIの理解度を確認するために図やモックを活用して認識のズレを防ぐ"
+      ],
+      "translation_ja": null,
+      "category": "活用事例",
+      "importance": 5,
+      "source": "HatenaBookmark",
+      "published_at": "2026-12-08T00:43:47Z"
+    },
+    {
+      "url": "https://qiita.com/incite/items/00179977652dbeccb5ed",
+      "title_ja": "知識という壁：AIに聞くこととAIを検証すること",
+      "summary_ja": "AI初心者である事務員が、AIを相棒に業務を進める中で学んだ「AIの言葉をそのまま信じない」ための実践的な姿勢を解説。AIの説明はあくまで「仮説」であり、実際の動作や結果（観測）を自分で確認する重要性を伝えています。",
+      "key_points": [
+        "AIが出してくれた手順や説明は、鵜呑みにせず「仮説」として扱う",
+        "実機や実際のログなど、観測できるデータを使って必ず結果を検証する",
+        "専門知識が不要になったのではなく、必要なときにAIを通じて学べる形に変わった"
+      ],
+      "translation_ja": null,
+      "category": "活用事例",
+      "importance": 5,
+      "source": "Zenn",
+      "published_at": "2026-12-08T10:00:41Z"
+    },
+    {
+      "url": "https://posfie.com/@nirvana_oppai/p/3Ol2hHw",
+      "title_ja": "攻撃AI vs 防御AI、Perplexityの2週間の攻防戦",
+      "summary_ja": "最新AIをタダで使うために自律型攻撃AIがPerplexityへ仕掛けた猛烈なハッキングと、それを防御AIが5日間で完封した実話を解説。最後は攻撃側が扉の締め忘れで自滅したという、2026年のサイバーセキュリティを象徴する驚きの事件です。",
+      "key_points": [
+        "攻撃側AIが2週間で数万回の攻撃を自律的に繰り返し、巧妙に変装を続けた",
+        "Perplexity側の防御AIがわずかな足跡から同一犯と見抜き、全弾ブロックして完封した",
+        "攻撃側のサーバー設定がガバガバで、結果的に自らの攻撃計画や他社への侵入がすべて発覚した"
+      ],
+      "translation_ja": null,
+      "category": "ニュース",
+      "importance": 4,
+      "source": "HatenaBookmark",
+      "published_at": "2026-12-07T04:49:09Z"
+    },
+    {
+      "url": "https://qiita.com/pitaspot/items/752ac7b20e946ca3d1ef",
+      "title_ja": "会話の肥大化でトークン急増や要約抜けが起きるMuseの対策",
+      "summary_ja": "MetaのAIエージェント「Muse」などで会話が長くなると、過去の重要な決まり事が抜けてしまう現象の原因と対策を紹介。話題ごとにサイドチャットを分けてコンテキストを軽く保つための実用的な運用テクニックです。",
+      "key_points": [
+        "長い会話を1つのチャットに続けると、読み込み量が膨らみ過去の合意が抜け落ちる",
+        "「SNS運用」「調べもの」など話題ごとにサイドチャットを分けてコンテキストを切り替える",
+        "重要なルールや好みはAIのメモリ任せにせず、外部メモにも二重に残しておく"
+      ],
+      "translation_ja": null,
+      "category": "ツール",
+      "importance": 4,
+      "source": "Zenn",
+      "published_at": "2026-12-08T09:06:06Z"
+    },
+    {
+      "url": "https://qiita.com/vietdevjapan/items/40df0e00c743ecfca932",
+      "title_ja": "Claude Codeでアプリ開発をするときに効いた5つのTips",
+      "summary_ja": "AIコーディングエージェント「Claude Code」を使って個人開発を進める中で得られた、仕様書のMarkdown管理やテストの工夫など、AIの能力を最大限に引き出すための5つの実践的ヒントを簡潔にまとめています。",
+      "key_points": [
+        "仕様をMarkdownでリポジトリに置いておくと、AIへの確実なプロンプトになる",
+        "「完了→取り消し」のような操作でデータが二重計上されないよう、型による結果管理を指定する",
+        "定期的にAIにロードマップと実態の差分を監査させて証拠を残す"
+      ],
+      "translation_ja": null,
+      "category": "活用事例",
+      "importance": 4,
+      "source": "Zenn",
+      "published_at": "2026-12-08T08:59:54Z"
+    }
+  ]
+}
