@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-17",
+  "time": "19:00",
+  "generated_at": "2026-12-17T10:01:29Z",
+  "articles": [
+    {
+      "url": "https://github.com/saadkamal/opensky",
+      "title_ja": "PCを音声や文字で操作するオープンソースAIエージェント",
+      "summary_ja": "音声やテキストで指示するだけで、アプリを開いたり、ボタンをクリックしたり、文字を入力したりしてパソコンを自動操作してくれるオープンソースのAIデスクトップエージェントです。ChatGPTやGeminiなど好みのAIと連携して利用できます。",
+      "key_points": [
+        "音声やテキストの指示でウィンドウをまたいだクリックやタイピングが可能",
+        "ChatGPTやGemini、またはローカルのOllama等と自由に接続可能",
+        "アカウントやAPIキーなしでも初期機能を試すことができる"
+      ],
+      "translation_ja": "## Opensky – OpenAI Skydiveのオープンソース代替\n\n**Opensky**は、macOS、Windows、Linux向けの無料のAIデスクトップエージェントです。音声やテキストで指示を出すだけで、アプリを開き、ボタンを指し示し、ウィンドウをまたいでクリック、スクロール、タイピングを行います。**Codex**を介して**ChatGPT**を使用したり、**Gemini Live**で画面をストリーミングしたり、**Ollama**や**Whisper**でオフライン実行したりできます。\n\n「レビューを出してくれない？」ピンクのカメラを探していたところ、Openskyは唯一のレビューを見つけ、それがホワイトバージョン向けのものであることを指摘してくれました。\n\n### クイックスタートとプライバシー\n\nアカウントやAPIキーなしでお試しいただけます。「Skip for now（今はスキップ）」を選択し、`Hello`と入力して**Enter**キーを押すと、画面にラベルが表示されます。次に`open downloads`と入力すると、ダウンロードフォルダが開きます。どちらのコマンドも、あなたのパソコン上で実行されます。\n\n音声や画面に関する質問については、**Settings → Connection → Help me choose**を開いてください。\n\n### 主な機能と使い方\n\n- **モデルの選択**: Openskyは既存のChatGPTのサインインやプロバイダーキーを検出し、音声認識やライブオーディオに対応します。\n- **権限の確認**: Macではアクセシビリティと画面収録を許可し、Windowsでは管理者権限のウィンドウ制御の制限を確認してください。\n- **リスニングの開始**: 「**Start listening**」または「**Use text only**」を選択します。\n\n**Ctrl + Space**を押すか、トレイから**Show Opensky**を選択すると、コンパクトなバーが表示され、モデルを自由に操作できます。タスク中に**Esc**キーを押すとセッションを終了できます。",
+      "category": "ツール",
+      "importance": 5,
+      "source": "HackerNews",
+      "published_at": "2026-12-16T15:19:06Z"
+    },
+    {
+      "url": "https://ascii.jp/elem/000/004/455/4455142/",
+      "title_ja": "グーグル、AIにパソコン操作をまかせる機能を無料開放",
+      "summary_ja": "グーグルが提供するAIに、人間の代わりにパソコンの画面操作や作業を任せる機能が無料で利用できるようになりました。日本国内も対象に含まれており、日常的なルーティンワークの自動化を手軽に試すことができます。",
+      "key_points": [
+        "AIがパソコンの画面を認識し、人間の代わりに操作を行う機能",
+        "日本国内のユーザーも対象として無料開放された",
+        "ブラウザや各種アプリの作業効率化への活用が期待される"
+      ],
+      "translation_ja": null,
+      "category": "ニュース",
+      "importance": 5,
+      "source": "HatenaBookmark",
+      "published_at": "2026-12-16T08:14:33Z"
+    },
+    {
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/",
+      "title_ja": "グーグル、高速判断特化の「Gemini Decision 2」を発表",
+      "summary_ja": "文章や画像などの入力に対し、生成AIのように言葉を紡ぐのではなく、設定された質問に対する確率スコアを瞬時に返す「判断特化モデル」です。YouTubeの品質評価や大量の契約書チェックなどで活用され、より速く正確な自動処理を実現します。",
+      "key_points": [
+        "テキストや動画などを入力し、はい・いいえ等の確率をミリ秒単位で一括判定",
+        "YouTubeの推薦システムや企業のデータチェックなど大量の処理で実用化",
+        "APIを通じて低コストで利用でき、マルチステップの推論能力も大幅に向上"
+      ],
+      "translation_ja": "## Gemini Decision 2: 最高の判断モデル\n\n本日、私たちは最新の判断モデルである**Gemini Decision 2**をリリースします。本モデルは**Artificial Analysis Decision Index**において最先端の性能を誇り、ネイティブなマルチモーダルおよびロングコンテキストの精度が向上し、初代**Gemini Decision 1**よりも高速に動作します。**Google AI Studio**の**Gemini Decisions API**および**Gemini for business**のパブリックプレビューを通じて、100万入力トークンあたり0.10ドル、出力トークン0ドルという従来と同価格で今すぐご利用いただけます。\n\n一文字ずつ文章を生成する生成モデルとは異なり、判断モデルは入力（テキスト、画像、音声、動画、PDF）と固定の質問を受け取り、1ステップで各選択肢の確率スコアを直接返します。共有された1つの入力に対して、何百もの「はい/いいえ」、多肢選択、ルーブリック採点の質問をミリ秒単位で投げかけることができます。先月の**Gemini Decisions API**のローンチ以来、Google社内のチームや外部の開発者はAPIを通じて300億回以上の判断を行ってきました。\n\n## より速く、より正確に\n\n**Gemini Decision 2**は、**Artificial Analysis Decision Index**でスコア79を獲得し、トップタイにランクインしました。また、エンドツーエンドのAPIレイテンシを120〜170ミリ秒に短縮しています。私たちの評価では、マルチステップ推論、256Kのロングコンテキスト評価、ルーブリック採点、多言語理解、ネイティブなマルチモーダルタスクにおいて最大の向上を示しています。\n\n## 実践における改善点\n\n以下の5つの領域で、実用上の大きな飛躍が見られます。\n\n- **長文ドキュメントとトランスクリプトの評価**: 優れた推論能力により、最大256Kトークンの契約書、PDF、マルチターンエージェントの履歴に対して、数十のコンプライアンスやルーブリックチェックを一度のリクエストで実行できます。\n- **画像と動画の判定**: 強力な視覚的グラウンディングと動画理解により、エージェントはクリック前に画面の状態を検証し、動画のフレームを直接スコアリングできます。\n- **複雑で知識集約的なタスク**: **AA-Omniscience-Decision**や**MMLU-Pro**などのベンチマークでのスコア向上により、技術的コンテンツの迅速な採点や複雑なクエリのルーティングが可能になります。\n- **エージェントのルーティングとツール選択**: 優れたツール使用の判断力により、エージェントはツールを呼び出すタイミングを決定したり、クエリをより高速なGeminiモデルにルーティングしたり、より深い推論にエスカレートさせたりできます。\n- **コンテキスト内のランキングと検索**: 強力なランキング精度により、検索およびRAGパイプラインが候補ドキュメントや商品を一度のリクエストで再ランキングできます。\n\n1回のAPIコールで、動画に対して「はい/いいえ (noul)」、「多肢選択 (choice)」、「ルーブリック採点 (score)」の質問を同時に評価する方法は以下の通りです。\n\n```python\nfrom google import genai\nclient = genai.Client(http_options={\"api_version\": \"v1beta\"})\nresult = client.decisions.create(\n    model=\"gemini-decision-2\",\n    input=[\n        {\n            \"type\": \"video\",\n            \"uri\": \"https://storage.googleapis.com/generativeai-downloads/videos/ForBiggerBlazes.mp4\",\n            \"mime_type\": \"video/mp4\",\n            \"resolution\": \"low\",\n        },\n    ],\n    questions={\n        \"has_fire\": {\n            \"type\": \"noul\",\n            \"instructions\": \"Does the video show fire or flames?\",\n        },\n        \"format\": {\n            \"type\": \"choice\",\n            \"instructions\": \"Classify the video format.\",\n            \"criteria\": {\n                \"advertisement\": \"Product ad or commercial.\",\n                \"tutorial\": \"How-to guide or walkthrough.\",\n                \"news\": \"News report or interview.\",\n            },\n        },\n        \"action_intensity\": {\n            \"type\": \"score\",\n            \"instructions\": \"Rate the visual action intensity of the clip.\",\n            \"criteria\": [\n                \"Calm scene with minimal motion.\n                \"Moderate movement or cuts.\",\n                \"Fast-paced action with dramatic effects.\",\n            ],\n        },\n    },\n)\nprint(\"has_fire:\", round(result.answers[\"has_fire\"].noul, 2))\nprint(\"format:\", result.answers[\"format\"].choice)\nintensity = result.answers[\"action_intensity\"]\nprint(f\"intensity={intensity.score:.2f} confidence={intensity.confidence:.2f}\")\n```",
+      "category": "ニュース",
+      "importance": 4,
+      "source": "HackerNews",
+      "published_at": "2026-12-15T22:07:20Z"
+    },
+    {
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-live-duplex-1/",
+      "title_ja": "人間のように割り込み会話ができる「Gemini Live Duplex 1」",
+      "summary_ja": "AIの返事を待つのではなく、会話の途中で相槌を打ったり、話を遮って軌道修正したりできるリアルタイム音声・動画会話モデルです。カメラで見えている映像をリアルタイムで認識しながら、人間同士のような自然な対話が楽しめます。",
+      "key_points": [
+        "完全な双方向（フルデュプレックス）により、会話の途中で割り込みや相槌が可能",
+        "音声とライブ映像を同時に処理し、見えているものについてリアルタイムで議論できる",
+        "Google AI StudioのAPIやモバイルのGeminiアプリから利用可能"
+      ],
+      "translation_ja": "## Gemini Live 1およびGemini Live Duplex 1による自然な会話の新境地\n\n本日、私たちは自然でリアルタイムな音声および動画の会話の最先端を切り拓く**Gemini Live 1**と**Gemini Live Duplex 1**を発表します。\n\n両モデルは、より温かみのある自然で表現力豊かな音声と、リアルタイムの動画・画面理解を備えた、当社の**Gemini 4 Live**モデルのアップグレードされた基盤を共有しています。それぞれのモデルは、明確な役割を持つように設計されています。\n\n- **Gemini Live 1**: 70以上の言語と2000以上の音声に対応し、世界規模で音声エージェントを駆動する次世代のプロダクション向けリアルタイム対話モデル。\n- **Gemini Live Duplex 1**: 見る、聞く、話すを同時に行える初の全二重（フルデュプレックス）モデル。アクティブに聴き、相槌を打ち、見せられたものにライブで反応するリアルタイムのコラボレーターとして構築されています。\n\n### 会話のフロアを共有する\n\n実際の人間同士のコラボレーションは、時に複雑で、未完成で、話が重なり合うものです。しかし、従来の音声AIは厳密なターンテイキング（順番待ち）に依存していました。**Gemini Live Duplex 1**は、次のようなアプローチをとります。\n\n- **自然な会話の流れ**: 途中で考えを述べたり、文の途中で一時停止したり、**Gemini**の思考の流れを止めずに簡単な相槌を打ったりしながら、いつでも会話の方向をすばやく切り替えることができます。\n- **アクティブリスニング**: 「うんうん」「そうだね」といった相槌を打つことで、しっかりと聞いていることを伝えます。\n- **双方向の割り込み**: 途中で間違いを指摘したり、ライブの議論で反論したりすることが可能です。\n\n### 一度に見て、聞いて、話す\n\nアクセスが許可されていれば、両モデルともカメラや画面を見ることができますが、**Gemini Live Duplex 1**は話し合っている最中も監視を続け、目の前にあるものをリアルタイムで共有して一緒に反応することができます。",
+      "category": "研究",
+      "importance": 4,
+      "source": "HackerNews",
+      "published_at": "2026-12-16T20:07:25Z"
+    },
+    {
+      "url": "https://wisdomtable.ai/",
+      "title_ja": "AIで歴史上の偉人たちと対話できる「The Wisdom Table」",
+      "summary_ja": "歴史上の偉大な知性たちが集まる仮想のテーブルで、人生の大きな問いやテーマについて議論できるAI遊び場です。歴史上の賢者たちにアドバイスを求めたり、ユニークな視点での対話を楽しむことができます。",
+      "key_points": [
+        "歴史上の偉人たちをAIで再現し、人生の問いについて相談できる",
+        "テーマを選ぶだけで、賢者たちによる会議や対話がスタートする",
+        "専門知識不要で、誰でも楽しくAIの対話能力を体験できる"
+      ],
+      "translation_ja": "## The Wisdom Table\n\n人生の大きな問いについて、歴史上の最も知的な偉人たちと語り合うための遊び場です。\n\n- テーマをタップして開始する\n- テーブルには誰がいる？\n- 評議会を招集する →\n- サプライズ\n- 有名な評議会",
+      "category": "活用事例",
+      "importance": 4,
+      "source": "HackerNews",
+      "published_at": "2026-12-16T23:02:25Z"
+    }
+  ]
+}
