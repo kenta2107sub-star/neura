@@ -1,9 +1,9 @@
 {
-  "run_at": "2026-12-17T10:01:02Z",
+  "run_at": "2026-12-19T10:01:13Z",
   "sources": {
     "Hacker News": {
       "status": "ok",
-      "count": 96
+      "count": 95
     },
     "Reddit r/artificial": {
       "status": "failed",
