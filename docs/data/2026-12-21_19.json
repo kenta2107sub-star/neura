@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-21",
+  "time": "19:00",
+  "generated_at": "2026-12-21T10:04:59Z",
+  "articles": [
+    {
+      "url": "https://note.com/noz_app/n/nefff0f6cc9e8",
+      "title_ja": "古いEcho Show 5をLinux化してAI専用機に",
+      "summary_ja": "使わなくなった古いスマートディスプレイ「Echo Show 5」のOSを書き換え、MetaのAI「Muse」と会話できる専用端末に改造するプロジェクトの体験談です。古いパソコンやラズパイを音声変換サーバーとして活用するユニークな工夫が紹介されています。",
+      "key_points": [
+        "古いスマートディスプレイを軽量Linuxで再利用",
+        "MetaのAIエージェント「Muse」と音声会話を実現",
+        "古いラズパイを無料の日本語音声合成サーバーとして活用"
+      ],
+      "translation_ja": "眠っていたEcho Show 5を再生！中身をLinux化してMetaのAI「Muse」専用端末にした\n\n家に置きっぱなしになっていた2019年製のAmazon Echo Show 5（第1世代）。そのままにしておくのももったいないので、何か面白い使い道はないかと探していたところ、中身をAndroid / Fire OSごと軽量なLinuxに置き換え、MetaのAIエージェント「Muse」と会話できる専用端末にするプロジェクトを見つけました。\n\n手元には Mac しかなく、死蔵していた古い Raspberry Pi 3 Model B+ を使って作業したところ、無事に日本語で会話でき、画面にキャラクターまで表示される状態になりました。\n\n今回は具体的な手順というよりかは、「そもそもどんな仕組みで Muse が動いているのか」を全体像としてまとめておきます。\n\n## 何を入れているのか\n\n今回の構成は、2つのオープンソースプロジェクトの組み合わせで成り立っています。\n\n- **TECHO5**：Echo Show 5の純正Fire OSとAlexaを消し、代わりに軽量なAlpine LinuxとGo製の単一デーモンを動かすオープンファームウェア。\n- **hey-muse**：TECHO5をベースに、会話の相手先としてMetaのAIエージェント「Muse」を追加したフォーク。AlexaもHome Assistantも不要で、Echo Show 5本体からMuseアプリとBluetoothペアリングし、専用の「Hey Muse」という呼びかけで使えるようになる。\n\n## 「Hey Muse」と呼んでから返事が返ってくるまでの流れ\n\nEcho Show 5に向かって話しかけると、裏側では次の流れで処理が動いています。\n\n1. **呼びかけるまでは完全ローカル待機**：ウェイクワードの検知はEcho Show 5本体の上だけで動くため、認識されるまでは音声が外部に送られることはない。\n2. **MetaのSDK移植クライアントで直接やりとり**：呼びかけ後の発話は最大60秒まで録音され、自分のMuseアカウントへ直接送られる。Metaが公開しているMuse Gadget SDKをGoに移植した仕組み。\n\n## 工夫したポイント：第1世代対応と、無料の日本語音声化\n\n実際にやってみて面白かったのが、次の3点です。\n\n- **公式未検証の第1世代でも動いた**：予備のA/Bスロットを活用することで安全に検証を行った。\n- **古いラズパイを「無料の日本語読み上げサーバー」に**：`edge-tts`と`ffmpeg`を組み合わせた小さなPythonサーバーを常駐させ、API課金なしで自然な日本語が返るようにした。\n- **画面アバターは手元で生成**：キャラクターのアニメーションは自分の環境でスプライト画像を生成して表示させた。\n\n## 使う前に知っておきたい注意点\n\n趣味のDIYとしてはとても面白いですが、非公式の改造であるため文鎮化のリスクや電波法上の留意点があります。また、応答までに少し時間がかかる点や発話データがアカウントに残る点に注意が必要です。\n\n使っていなかったデバイスが、AIと会話できる専用端末として蘇る非常にワクワクするDIY事例です。",
+      "category": "活用事例",
+      "importance": 5,
+      "source": "HatenaBookmark",
+      "published_at": "2026-12-20T13:28:40Z"
+    },
+    {
+      "url": "https://qiita.com/nozara/items/5774e2a5976b815541b1",
+      "title_ja": "AI初心者SEがCopilotで単体テストを自動生成",
+      "summary_ja": "普段AIをあまり使わない中級プログラマが、GitHub Copilotを使ってJavaの単体テストコードを自動生成し、テストカバレッジ100%を目指した検証記録です。シンプルなプロンプトでも驚くほど質の高いテストが作成できることが分かります。",
+      "key_points": [
+        "AI初心者でもGitHub Copilotで簡単にテストコードを作成",
+        "シンプルなコードなら一言の指示だけでカバレッジ100%を達成",
+        "例外処理やモックを使った外部連携のテストも高精度に生成"
+      ],
+      "translation_ja": "AI初心者の中級SEがカバレッジ100%目指して単体テストコードを生成する\n\n## はじめに\n\nAIがほぼ初心者のレガシー中級SEです。開発にAIを使う案件が増えてきたものの、普段AIを使わないので言われるままになんとなくで使っていました。ある案件では実装、単体テスト、結合テストでAIを利用してみましたが、分岐や条件が多くなると手書きが必要になり時間が足りなくなる事態に。そこで、カバレッジ100%になるテストコードを生成するためのプロンプトを検証します。\n\n## 検証環境\n\n- 開発ソフト：eclipse\n- 言語：java\n- テストフレームワーク：SpringBootTest + JUnit + Mockito\n- AI：GitHub Copilot（eclipse組み込み版）\n\n## テストコード生成の検証\n\n### 単純コード①\n次のようなシンプルな条件分岐を持つコードを対象にしました。\n\n```java\npublic class SimpleCode {\n    public String testSimpleIf(int a) {\n        if (a > 0) {\n            return \"positive\";\n        } else if (a < 0) {\n            return \"negative\";\n        } else {\n            return \"zero\";\n        }\n    }\n}\n```\n\n「テストコードを作成してください」というシンプルなプロンプトを与えたところ、一発でカバレッジ100%のテストコードが生成されました。\n\n### 単純コード②・外部IOありコード\n少し複雑な条件や、リポジトリと連携する外部IOありのクラスに対しても検証を行いました。結果として、例外処理のテストやMockitoを使ったモック化テストも驚くほど正確に生成され、AIの強力さを実感する結果となりました。",
+      "category": "活用事例",
+      "importance": 5,
+      "source": "Zenn",
+      "published_at": "2026-12-21T09:19:24Z"
+    },
+    {
+      "url": "https://www.itmedia.co.jp/news/article/2612/21/2000004214/",
+      "title_ja": "MetaのAI「Muse」の会話、広告に活用へ",
+      "summary_ja": "米Metaは、パーソナルAIエージェント「Muse」との会話内容を基にユーザーの興味関心を抽出し、InstagramやFacebookなどの広告表示に活用する新機能を発表しました。機能を無効化しても過去のデータは利用される可能性があるため注意が必要です。",
+      "key_points": [
+        "AIとの会話から趣味や好みを抽出し広告に活用",
+        "機能を無効にしても既存の共有データは利用継続",
+        "政治的信条などのセンシティブ情報は除外される"
+      ],
+      "translation_ja": "Meta、AIエージェント「Muse」との会話を広告に活用へ　無効化しても共有済み情報は利用継続の可能性\n\n米Metaは12月18日（現地時間）、パーソナルAIエージェント「Muse」に、ユーザーの興味や関心に関する情報を「Instagram」や「Facebook」などと共有する新機能「Interests Connector」を追加すると発表した。今後数日かけて大半の地域で展開し、早ければ2027年3月31日から広告のパーソナライズにも利用する。日本での提供開始時期は明示していない。\n\nMuseは、Metaが9月8日に米国で提供を開始したAIエージェントだ。メールの送信や旅行の予約、買い物などを代行するもので、基本機能は無料。10月23日には日本でも提供を開始し、その後も音声対話や画像・動画生成、外部サービスとの連携などの機能を拡充してきた。Metaによると、既に世界で数百万人が利用している。\n\nInterests Connectorを有効にすると、Museはユーザーとの会話を基に、趣味や嗜好、買い物に関する関心事をまとめた情報を生成し、同じMetaアカウントにひも付けられた他のサービスのプロフィールと共有する。例えば、Museにハイキングについて相談すると、Instagramで景色の良い登山道を紹介するリール動画や、登山用品の広告が表示されやすくなるという。\n\nMetaは、共有するのは関心事をまとめた情報のみで、会話の全文ではないと説明する。政治的信条や性的指向など、センシティブな個人情報も共有対象から除外するとしている。\n\n既にMuseを利用しているユーザーに対してはオプトイン方式（ユーザー自身が有効にする方式）で提供するが、Metaアカウントに他のサービスのプロフィールを登録している新規ユーザーについては、初期設定で有効になっている。\n\nユーザーはMuseの設定画面からInterests Connectorを開くことで、共有する情報の確認や編集、個別の関心事の削除が可能だ。共有してよい情報と共有したくない情報についてルールを設定することもできる。共有そのものを望まない場合は、コネクターの接続を解除すればいい。\n\nただし、注意が必要なのは、機能を有効にする前の会話も情報抽出の対象になることだ。米メディアAxiosのインタビューに応じたMetaのAI製品責任者、ヴィシャル・シャー氏によると、機能を無効にしても新たな情報の共有が停止するだけで、Metaは既に取得した情報を引き続き利用する可能性がある。\n\nシャー氏は、この機能を今後も任意とすることを約束したが、情報共有を拒否したユーザーに対して、将来も同じ機能や料金、利用上限を維持するとは確約しなかった。現時点ではMuse自体に広告を表示する計画はないが、将来的な可能性は否定していない。\n\nMetaは9月のMuse発表時には、Museとの会話や専用仮想マシン内のデータを広告システムと共有しないと説明していた。今回の新機能により、会話から抽出した情報を広告に利用する方向に方針を転換することになる。\n\nMetaは2025年10月にも、当時既に月間10億人以上が利用していたAIアシスタント「Meta AI」とのテキストや音声によるやり取りを広告のパーソナライズに利用する方針を発表している。無料で利用できるAIサービスの普及を進めた後、そこで得られるユーザーの情報を主力の広告事業に生かすという点で、今回も同様の動きといえる。",
+      "category": "ニュース",
+      "importance": 4,
+      "source": "HatenaBookmark",
+      "published_at": "2026-12-20T22:41:46Z"
+    },
+    {
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/21/news029.html",
+      "title_ja": "不動産32社のAI活用事例集が無料で公開",
+      "summary_ja": "不動産仲介・賃貸管理会社32社によるAI導入事例をまとめた無料の資料が公開されました。どのようなツールを使い、どれほどの効果があったのかという測定条件や、AIと人間の役割分担まで詳しく分かります。",
+      "key_points": [
+        "不動産会社32社のリアルなAI導入事例を42ページにわたり解説",
+        "LINEでの物件提案や音声AIによる修繕受付などの活用法を紹介",
+        "自社で導入する際に役立つ試行計画用のExcelファイルも付属"
+      ],
+      "translation_ja": "レオパレス21など不動産32社のAI活用事例集　「使ったツール」「効果の測定条件」も分かる\n\nくるみバディは、不動産仲介・賃貸管理会社の国内外32社によるAI導入事例をまとめた資料の無料提供を始めた。利用ツールや効果の測定条件、AIと担当者の役割分担まで分かるという。その中身とは。\n\n不動産仲介や賃貸管理の現場では、顧客からの問い合わせや物件提案、内見予約、鍵・修繕トラブルの受け付けなど、さまざまな業務に人手がかかっている。こうした業務の効率化にAIを活用する動きが進んでいる。\n\n公表されているAI導入の成果は、計測期間や対象範囲といった前提条件によって意味合いが変わる。こうした中、くるみバディは不動産仲介・賃貸管理会社のAI活用事例をまとめた資料の無料提供を2025年12月1日に開始した。レオパレス21などの国内外32社の公表実績を整理している。\n\n「不動産仲介・賃貸管理会社のAI活用事例32選」と題した資料は、全42ページのPDFファイルだ。LINEでの提案下書きや定期報告の作成、鍵トラブル発生時の音声AIによる受け付け、修繕の緊急度判定などにおいて、各社がAIと担当者にどの業務を担わせているかを整理している。\n\n資料の巻末には、自社でAIを試行する際の「試行計画」の記入例を収録。専用フォームから申し込むと、PDFファイルに加え、編集可能なExcelファイルを含むZIP形式のアーカイブをダウンロードできる。",
+      "category": "活用事例",
+      "importance": 4,
+      "source": "RSS",
+      "published_at": "2026-12-21T08:30:00Z"
+    },
+    {
+      "url": "https://qiita.com/lucenade/items/14e88b5c515ad60926dc",
+      "title_ja": "写真から内装や間取りを自動生成するAIワークフロー",
+      "summary_ja": "部屋やキッチンの写真、2Dの間取り図をもとに、壁の位置やカメラの視点を維持したまま家具や内装をガラリと変えるブラウザ型AIツールの技術的な仕組みを解説しています。インテリアデザインの自動化や正確な資材計算に役立ちます。",
+      "key_points": [
+        "部屋の写真から壁や窓の構造を維持したまま内装を変更",
+        "自然光や影を考慮したリアルな壁紙・ペイントのシミュレーション",
+        "間取り図やスケッチを3Dビジュアルへ変換"
+      ],
+      "translation_ja": "Building a browser-based interior and exterior visualization tool requires solving a different set of constraints than open-ended text-to-image generation. Users start from a real photograph of a room, kitchen, facade, or 2D floor plan and expect structural geometry to remain consistent while finishes, colors, and furnishings change.\n\n## Core Technical Building Blocks\n\n- **Geometry-Preserving Room Redesign**: Interior concepts must retain wall boundaries, window placements, and camera perspective across iterations.\n- **Lighting-Aware Surface & Paint Visualization**: When previewing wall paint, cabinets, or exterior siding, preserving ambient shadows and highlights is essential so colors look realistic under natural daylight.\n- **2D-to-3D Floor Plans & Sketch-to-Render**: Converting flat floor plans or architectural sketches into 3D visual concepts requires normalizing room proportions and camera angles before rendering.\n- **Deterministic Material & Dimension Calculators**: Pairing generative previews with deterministic calculators turns visual exploration into actionable project estimates.\n\n## Production Reference\n\nAn end-to-end implementation of these photo-to-design, virtual staging, virtual twilight, and quantity calculator workflows can be explored at Lucenade.",
+      "category": "ツール",
+      "importance": 3,
+      "source": "Zenn",
+      "published_at": "2026-12-21T09:52:14Z"
+    }
+  ]
+}
