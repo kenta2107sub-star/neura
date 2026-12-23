@@ -135,7 +135,7 @@ public enum TermKind: String, Decodable, Sendable {
     case term, comparison, methods
 }
 
-public enum TermOrigin: String, Decodable, Sendable {
+public enum TermOrigin: String, Codable, Sendable {
     case base, article
 }
 
