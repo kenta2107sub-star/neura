@@ -85,7 +85,8 @@ def _is_date(value) -> bool:
     return True
 
 
-def _is_url(value, schemes: tuple[str, ...]) -> bool:
+def is_url(value, schemes: tuple[str, ...]) -> bool:
+    """アプリが開ける URL か。"""
     # urlparse は空白や制御文字を黙って除くため、先に元の文字列を調べる（アプリは開けない）
     if not isinstance(value, str) or any(c.isspace() or unicodedata.category(c) == "Cc" for c in value):
         return False
@@ -129,7 +130,7 @@ def _source_errors(sources, minimum: int) -> list[str]:
             continue
         if not _is_text(source.get("title")):
             errors.append(f"sources[{i}] の title がありません")
-        if not _is_url(source.get("url"), ("https",)):
+        if not is_url(source.get("url"), ("https",)):
             errors.append(f"sources[{i}] の url は https の URL にしてください")
         if not _is_date(source.get("retrieved_at")):
             errors.append(f"sources[{i}] の retrieved_at は YYYY-MM-DD にしてください")
@@ -179,7 +180,7 @@ def validate_term(term: Term, known_ids: set[str]) -> list[str]:
 
     url = term.get("source_article_url")
     if "source_article_url" in term and (url is not None or origin == "article"):
-        check("source_article_url", lambda v: _is_url(v, ("http", "https")), "は http(s) の URL にしてください")
+        check("source_article_url", lambda v: is_url(v, ("http", "https")), "は http(s) の URL にしてください")
 
     needs_table = kind in TABLE_KINDS
     if "table" in term and (term["table"] is not None or needs_table):

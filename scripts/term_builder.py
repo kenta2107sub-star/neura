@@ -21,13 +21,17 @@ from terms_store import (
     SHORT_MAX,
     TABLE_KINDS,
     USE_CASES_MAX,
+    is_url,
     validate_term,
 )
 
 JST = timezone(timedelta(hours=9))
 TEXT_MIN_CHARS = 300
 QUOTE_MIN_CHARS = 10
-HTML_HEAD = re.compile(rb"(?:\s|<!--.*?-->)*<(?:!doctype\s+html|html|head|body|\?xml)", re.I | re.S)
+HTML_START = re.compile(
+    rb"<(?:!doctype\s+html|html|head|body|meta|title|script|link|style|\?xml)(?=[\s/>])", re.I,
+)
+SPACES = re.compile(rb"\s*")
 
 KIND_LABELS = {"term": "単語", "comparison": "比較", "methods": "方法の一覧"}
 
@@ -68,6 +72,19 @@ class SourceText:
     retrieved_at: str
 
 
+def _looks_like_html(data: bytes) -> bool:
+    """先頭の空白とコメントを飛ばした位置が HTML のタグか（長さに比例する時間で調べる）。"""
+    pos = 3 if data.startswith(b"\xef\xbb\xbf") else 0
+    while True:
+        pos = SPACES.match(data, pos).end()
+        if not data.startswith(b"<!--", pos):
+            return HTML_START.match(data, pos) is not None
+        end = data.find(b"-->", pos + 4)
+        if end < 0:
+            return True  # 閉じていないコメントは壊れた HTML として扱い、引用の元にしない
+        pos = end + 3
+
+
 async def fetch_source(session, url: str, max_chars: int = 20000) -> SourceText | None:
     """出典のページを取得して本文を取り出す。取り出せなければ None。"""
     try:
@@ -77,7 +94,7 @@ async def fetch_source(session, url: str, max_chars: int = 20000) -> SourceText 
         title = None
         if data.startswith(b"%PDF"):
             raise ValueError("PDF には対応していない")
-        if HTML_HEAD.match(data.removeprefix(b"\xef\xbb\xbf")):
+        if _looks_like_html(data):
             text = await asyncio.to_thread(
                 trafilatura.extract, data, include_comments=False, include_tables=True,
             )
@@ -103,8 +120,23 @@ def _normalize_quote(text: str) -> str:
     return "".join(unicodedata.normalize("NFKC", text).split())
 
 
+def _distinct(sources: list[SourceText]) -> list[SourceText]:
+    """同じページ（# より前の URL か、本文が同じ）は、最初の1件だけを残す。"""
+    urls, texts, result = set(), set(), []
+    for source in sources:
+        url, text = source.url.split("#", 1)[0], _normalize_quote(source.text)
+        if url not in urls and text not in texts:
+            result.append(source)
+        urls.add(url)
+        texts.add(text)
+    return result
+
+
 def verify_evidence(draft: dict, sources: list[SourceText], *, min_sources: int = 1) -> list[str]:
-    """引用の違反の説明を返す（空なら合格）。応答の型が違っても例外を出さない。"""
+    """引用の違反の説明を返す（空なら合格）。応答の型が違っても例外を出さない。
+
+    説明は作り直しのプロンプトにも入るため、応答や資料の文章は含めない。
+    """
     if not isinstance(draft, dict):
         return ["応答がオブジェクトではありません"]
     table = draft.get("table")
@@ -118,26 +150,26 @@ def verify_evidence(draft: dict, sources: list[SourceText], *, min_sources: int 
         return ["evidence が配列ではありません"]
 
     texts = [_normalize_quote(s.text) for s in sources]
-    errors, covered, used_urls = [], set(), set()
+    errors, covered, used = [], set(), []
     for i, item in enumerate(evidence):
         if not isinstance(item, dict):
             errors.append(f"evidence[{i}] がオブジェクトではありません")
             continue
         target, index, quote = item.get("target"), item.get("source_index"), item.get("quote")
         if not isinstance(target, str) or target not in targets:
-            errors.append(f"evidence[{i}] の target が不正です: {target!r}")
+            errors.append(f"evidence[{i}] の target が不正です")
         elif type(index) is not int or not 0 <= index < len(sources):
-            errors.append(f"evidence[{i}]（{target}）の source_index が資料の番号ではありません: {index!r}")
+            errors.append(f"evidence[{i}]（{target}）の source_index が資料の番号ではありません")
         elif not isinstance(quote, str) or len(_normalize_quote(quote)) < QUOTE_MIN_CHARS:
-            errors.append(f"evidence[{i}]（{target}）の quote が{QUOTE_MIN_CHARS}字未満です: {quote!r}")
+            errors.append(f"evidence[{i}]（{target}）の quote が{QUOTE_MIN_CHARS}字未満です")
         elif _normalize_quote(quote) not in texts[index]:
-            errors.append(f"evidence[{i}]（{target}）の quote が資料 {index} の本文にありません: {quote[:100]!r}")
+            errors.append(f"evidence[{i}]（{target}）の quote が資料 {index} の本文にありません")
         else:
             covered.add(target)
-            used_urls.add(sources[index].url)
+            used.append(sources[index])
 
     errors += [f"{target} の根拠の引用がありません" for target in targets if target not in covered]
-    if len(used_urls) < min_sources:
+    if len(_distinct(used)) < min_sources:
         errors.append(f"引用は{min_sources}件以上の異なる資料から取ってください")
     return errors
 
@@ -196,7 +228,8 @@ def build_term(client, seed: dict, sources: list[SourceText], known_ids: set[str
 
     解説の4項目（short, detail, use_cases, table）以外は、seed と取得した出典から決める。
     """
-    sources = list({s.url: s for s in sources}.values())  # 同じ URL は1件と数える
+    # 用語に載せられない URL の出典は、呼び出しを使う前に外す
+    sources = _distinct([s for s in sources if is_url(s.url, ("https",))])
     minimum = 2 if seed["kind"] in TABLE_KINDS else 1
     report = {
         "id": seed["id"], "name": seed["name"], "errors": [], "evidence": [],
@@ -245,7 +278,7 @@ def build_term(client, seed: dict, sources: list[SourceText], known_ids: set[str
         )
         if not report["errors"]:
             return term, report
-        retry_note = strip_material_end(
+        retry_note = (
             "\n\n前回の応答は次の違反で不合格でした。すべて直して、全体を作り直してください。\n"
             + "\n".join(f"- {e}" for e in report["errors"])
         )

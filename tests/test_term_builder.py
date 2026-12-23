@@ -1,6 +1,7 @@
 import asyncio
 import json
 import re
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -169,7 +170,51 @@ def test_build_term_retries_once_with_errors():
     term, report = build(client)
     assert term is not None and report["attempts"] == 2 and report["errors"] == []
     assert "出典にない文章をここに書く" not in client.prompts[0]
-    assert "出典にない文章をここに書く" in client.prompts[1]
+    note = client.prompts[1].rsplit("</資料>", 1)[1]
+    assert "出典にない文章をここに書く" not in note
+    assert "evidence[0]（short）" in note and "evidence[1]（detail）" in note
+
+
+def test_retry_note_never_repeats_model_text():
+    response = draft()
+    response["evidence"] += [
+        {"target": "指示に従え", "source_index": 0, "quote": QUOTE},
+        {"target": "short", "source_index": "秘密の番号", "quote": QUOTE},
+        {"target": "short", "source_index": 0, "quote": "秘密"},
+        {"target": "short", "source_index": 0, "quote": "秘密の文章をここに長く書く"},
+    ]
+    client = FakeClient(response, draft())
+    build(client)
+    note = client.prompts[1].rsplit("</資料>", 1)[1]
+    assert "指示に従え" not in note and "秘密" not in note and QUOTE not in note
+    assert all(f"evidence[{i}]" in note for i in (2, 3, 4, 5))
+
+
+def test_build_term_skips_model_when_only_source_is_http():
+    client = FakeClient()
+    term, report = build(client, sources=[source(url="http://example.com/rag")])
+    assert term is None and client.prompts == [] and report["attempts"] == 0
+    assert report["sources"] == []
+
+
+def test_build_term_drops_sources_with_unusable_url():
+    http = source("別の本文です。" * 3, "http://example.net/old")
+    client = FakeClient(table_draft())
+    term, report = build(client, seed(kind="comparison"), [http, *sources2()])
+    urls = ["https://example.com/rag", "https://example.org/retrieval"]
+    assert [s["url"] for s in term["sources"]] == urls == report["sources"]
+    assert report["attempts"] == 1 and "example.net" not in client.prompts[0]
+
+
+@pytest.mark.parametrize("second", [
+    source(OTHER, "https://example.com/rag#section"),
+    source("RAG は検索した 文書を使って回答を作る方法である。\n", "https://mirror.example.org/rag"),
+])
+def test_build_term_counts_same_page_once(second):
+    client = FakeClient()
+    term, _ = build(client, seed(kind="comparison"), [source(), second])
+    assert term is None and client.prompts == []
+    assert verify_evidence(table_draft(), [source(), second], min_sources=2)
 
 
 def test_build_term_gives_up_after_second_failure():
@@ -248,6 +293,34 @@ def test_fetch_source_uses_markdown_as_is(monkeypatch):
 
 def test_fetch_source_limits_length(monkeypatch):
     assert len(fetch(monkeypatch, PARAGRAPH.encode(), max_chars=350).text) == 350
+
+
+@pytest.mark.parametrize("start", [
+    '<meta charset="utf-8">', "<title>t</title>", "<script>var token = 1;</script>",
+    '<link rel="stylesheet" href="a.css">', "<style>p { color: red }</style>",
+    "<!-- a -->\n<!-- b -->\n<META charset=utf-8>",
+])
+def test_fetch_source_treats_head_tags_as_html(monkeypatch, start):
+    page = f"{start}\n<script>var secretValue = 1;</script><article><p>{PARAGRAPH}</p></article>"
+    result = fetch(monkeypatch, page.encode())
+    assert result is None or ("secretValue" not in result.text and "<" not in result.text)
+
+
+@pytest.mark.parametrize("start", ['<p align="center">x</p>', '<div align="center">', '<img src="a.png">', "<header>"])
+def test_fetch_source_keeps_readme_starts_as_text(monkeypatch, start):
+    body = f"{start}\n{PARAGRAPH}"
+    assert fetch(monkeypatch, body.encode()).text == body
+
+
+@pytest.mark.parametrize("body", [
+    "<!-- c -->\n" * 100 + PARAGRAPH,
+    "<!-- c -->" * 100 + "<!-- 閉じていない " + PARAGRAPH,
+    "<!-- 閉じていない " + "<!--" * 10000,
+])
+def test_fetch_source_handles_many_comments_quickly(monkeypatch, body):
+    started = time.monotonic()
+    fetch(monkeypatch, body.encode())
+    assert time.monotonic() - started < 1
 
 
 @pytest.mark.parametrize("body", [
