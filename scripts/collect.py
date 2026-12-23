@@ -23,6 +23,7 @@ import trafilatura
 from yarl import URL  # aiohttp の必須依存。aiohttp が接続先の解析に使うパーサと同じものを使う
 
 from config_loader import load_config
+from report_format import log_line
 from schemas import CollectedArticle, Keywords, Source
 
 OUTPUT_PATH = "/tmp/neura_collected.json"
@@ -264,7 +265,7 @@ async def fetch_hackernews(session: aiohttp.ClientSession, url: str) -> list[Col
         print(f"[WARN]  collect: {name} timeout（スキップ）")
         return []
     except Exception as e:
-        print(f"[WARN]  collect: {name} 取得失敗 {e}（スキップ）")
+        print(f"[WARN]  collect: {name} 取得失敗 {log_line(e)}（スキップ）")
         return []
 
 
@@ -299,7 +300,7 @@ async def fetch_rss(session: aiohttp.ClientSession, url: str, source: str) -> li
         print(f"[WARN]  collect: {source}({url}) timeout（スキップ）")
         return []
     except Exception as e:
-        print(f"[WARN]  collect: {source}({url}) 取得失敗 {e}（スキップ）")
+        print(f"[WARN]  collect: {source}({url}) 取得失敗 {log_line(e)}（スキップ）")
         return []
 
 
@@ -341,7 +342,7 @@ async def fetch_hatena(session: aiohttp.ClientSession, url: str) -> list[Collect
         print(f"[WARN]  collect: {name} timeout（スキップ）")
         return []
     except Exception as e:
-        print(f"[WARN]  collect: {name} 取得失敗 {e}（スキップ）")
+        print(f"[WARN]  collect: {name} 取得失敗 {log_line(e)}（スキップ）")
         return []
 
 

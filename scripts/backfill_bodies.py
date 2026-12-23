@@ -19,7 +19,7 @@ import collect
 import summarize
 from archive import DATA_DIR, load_json, save_json
 from gemini_client import QuotaExceeded
-from report_format import cell, url_cell
+from report_format import cell, log_line, url_cell
 
 DEFAULT_SINCE = "2026-12-01"
 DEFAULT_LIMIT = 10
@@ -79,11 +79,11 @@ def backfill(data_dir: str, since: str, limit: int, dry_run: bool, client,
                 translation = summarize.generate_body(client, title, body)
                 result = "filled" if translation else "model_returned_null"
             except QuotaExceeded as e:
-                print(f"[WARN]  backfill: 上限に達したため残りを中止: {e}")
+                print(f"[WARN]  backfill: 上限に達したため残りを中止: {log_line(e)}")
                 quota_reached = True
                 result = "quota"
             except Exception as e:
-                print(f"[WARN]  backfill: 本文の生成に失敗: {url} ({e})")
+                print(f"[WARN]  backfill: 本文の生成に失敗: {log_line(url)} ({log_line(e)})")
                 result = "model_error"
 
         if translation and not dry_run:
@@ -92,7 +92,7 @@ def backfill(data_dir: str, since: str, limit: int, dry_run: bool, client,
             data["articles"][i]["translation_ja"] = translation
             save_json(path, data)
 
-        print(f"[INFO]  backfill: {result}: {url}")
+        print(f"[INFO]  backfill: {result}: {log_line(url)}")
         report.append({"url": url, "title": title, "body_chars": len(body or ""), "result": result})
     return report
 

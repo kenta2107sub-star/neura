@@ -9,6 +9,8 @@ import json
 import re
 import time
 
+from report_format import log_line
+
 MODEL_NAME = "gemini-3.5-flash-lite"
 _MATERIAL_END = re.compile(r"<\s*/\s*資料\s*>")
 
@@ -68,7 +70,7 @@ def generate_json(client, prompt: str, schema, *, budget: CallBudget | None = No
         except Exception as e:
             if getattr(e, "code", None) == 429:
                 raise QuotaExceeded(f"Gemini API の上限に達した: {e}") from e
-            print(f"[WARN]  gemini_client: Gemini API attempt {attempt}/{attempts} failed: {e}")
+            print(f"[WARN]  gemini_client: Gemini API attempt {attempt}/{attempts} failed: {log_line(e)}")
             if attempt == attempts:
                 raise GeminiError(f"Gemini API が {attempts} 回失敗した") from e
             time.sleep(wait_s)
