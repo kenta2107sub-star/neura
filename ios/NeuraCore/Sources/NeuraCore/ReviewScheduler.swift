@@ -1,6 +1,17 @@
 /// 復習での回答。覚えた、あいまい、忘れた。
 public enum ReviewAnswer: Sendable {
     case remembered, unsure, forgot
+
+    /// 画面に並べる順。
+    public static let choices: [ReviewAnswer] = [.forgot, .unsure, .remembered]
+
+    public var title: String {
+        switch self {
+        case .remembered: "覚えた"
+        case .unsure: "あいまい"
+        case .forgot: "忘れた"
+        }
+    }
 }
 
 /// 復習中の用語1件の予定。
@@ -41,10 +52,15 @@ public enum ReviewScheduler {
         return ReviewState(stage: stage, due: day.adding(days: intervals[stage]), lastReviewed: day)
     }
 
+    /// `day` に回答した語数。
+    static func answered(states: [String: ReviewState], on day: DayKey) -> Int {
+        states.values.filter { $0.lastReviewed == day }.count
+    }
+
     /// `day` に出す用語の ID。期限が古い順で、同じなら ID の順。
     /// `available` にない用語は出さない（記録は残る）。
     public static func queue(states: [String: ReviewState], available: Set<String>, on day: DayKey) -> [String] {
-        let answered = states.values.filter { $0.lastReviewed == day }.count
+        let answered = Self.answered(states: states, on: day)
         return states
             .filter { available.contains($0.key) && $0.value.lastReviewed != day }
             .map { (due: effectiveDue($0.value, on: day), id: $0.key) }

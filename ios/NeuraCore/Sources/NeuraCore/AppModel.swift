@@ -83,6 +83,12 @@ public struct TodayPick: Sendable, Equatable {
         return TodayPick(term: term, isResolved: pick.isResolved)
     }
 
+    /// 今日の用語に「覚える」か「もう知っている」を押した後の文面。押す前は `nil`。
+    public var todayResultText: String? {
+        guard let todayPick, todayPick.isResolved else { return nil }
+        return status(of: todayPick.term.id) == .reviewing ? "明日から復習に出ます" : "復習には出しません"
+    }
+
     /// 今日の残りの復習。出す順。
     public var reviewQueue: [Term] {
         ReviewScheduler.queue(states: reviewStates, available: Set(termsByID.keys), on: today)
@@ -92,6 +98,25 @@ public struct TodayPick: Sendable, Equatable {
     /// 今日より後で、次に復習がある日。
     public var nextReviewDay: DayKey? {
         ReviewScheduler.nextDue(states: reviewStates, available: Set(termsByID.keys), after: today)
+    }
+
+    public var reviewSummary: ReviewSummary {
+        let count = reviewQueue.count
+        if count > 0 { return .due(count) }
+        return reviewStates.isEmpty ? .nothingAdded : .finished(next: nextReviewDay?.displayText(today: today))
+    }
+
+    /// 今日の復習の何語目か。途中で閉じても、続きの番号になる。
+    public var reviewProgress: (position: Int, total: Int) {
+        let answered = ReviewScheduler.answered(states: reviewStates, on: today)
+        return (answered + 1, answered + reviewQueue.count)
+    }
+
+    /// 回答すると、次にいつ出るか。復習中でない用語は `nil`。
+    public func nextIntervalText(after answer: ReviewAnswer, for termID: String) -> String? {
+        guard let state = reviewStates[termID] else { return nil }
+        let days = today.days(until: ReviewScheduler.apply(answer, to: state, on: today).due)
+        return days == 1 ? "明日" : "\(days)日後"
     }
 
     /// 今日の記事。まだなければ、最新の日の記事。
