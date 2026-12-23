@@ -4,19 +4,6 @@ import NeuraCore
 
 // MARK: - 実データ
 
-private let dataDirectory: URL = {
-    // ios/NeuraCore/Tests/NeuraCoreTests/ModelsTests.swift から5つ上がリポジトリの直下
-    var url = URL(fileURLWithPath: #filePath)
-    for _ in 0..<5 { url.deleteLastPathComponent() }
-    return url.appendingPathComponent("docs/data")
-}()
-
-private func realDataFiles(prefix: String) throws -> [URL] {
-    try FileManager.default
-        .contentsOfDirectory(at: dataDirectory, includingPropertiesForKeys: nil)
-        .filter { $0.lastPathComponent.hasPrefix(prefix) && $0.pathExtension == "json" }
-}
-
 private func rawArray(_ file: URL, _ key: String) throws -> [[String: Any]] {
     let object = try JSONSerialization.jsonObject(with: Data(contentsOf: file))
     return try #require((object as? [String: Any])?[key] as? [[String: Any]])
@@ -87,7 +74,8 @@ private func decodeArticle(_ overrides: [String: Any?] = [:]) throws -> Article 
     #expect(try ContentDecoder.digest(data).articles.count == 1)
 }
 
-@Test(arguments: ["ftp://example.com/a", "javascript:alert(1)", "file:///etc/passwd", "example.com/a", ""])
+@Test(arguments: ["ftp://example.com/a", "javascript:alert(1)", "file:///etc/passwd", "example.com/a", "",
+                  "https://", "https:///a", "http:/a", "https:a", "https://?q=1"])
 func skipsArticlesWithoutWebURL(url: String) throws {
     let json = String(decoding: try articleJSON(["url": url]), as: UTF8.self)
     #expect(try ContentDecoder.digest(digestJSON(json)).articles.isEmpty)

@@ -2,7 +2,8 @@ import Foundation
 
 // MARK: - 記事
 
-public enum Category: String, Codable, Sendable {
+// Apple の ObjectiveC モジュールにも Category があるため、この名前にする。
+public enum ArticleCategory: String, Codable, Sendable {
     case news = "ニュース"
     case research = "研究"
     case useCase = "活用事例"
@@ -15,7 +16,7 @@ public struct Article: Codable, Sendable, Equatable {
     public let summary: String
     public let keyPoints: [String]
     public let body: String?
-    public let category: Category?
+    public let category: ArticleCategory?
     public let importance: Int
     public let source: String
     public let publishedAt: Date?
@@ -38,7 +39,7 @@ public struct Article: Codable, Sendable, Equatable {
         keyPoints = try values.decodeIfPresent([String].self, forKey: .keyPoints) ?? []
         let text = try values.decodeIfPresent(String.self, forKey: .body)
         body = text?.isEmpty == true ? nil : text
-        category = try values.decodeIfPresent(String.self, forKey: .category).flatMap(Category.init(rawValue:))
+        category = try values.decodeIfPresent(String.self, forKey: .category).flatMap(ArticleCategory.init(rawValue:))
         importance = try values.decode(Int.self, forKey: .importance)
         source = try values.decode(String.self, forKey: .source)
         publishedAt = try values.decodeIfPresent(String.self, forKey: .publishedAt).flatMap(parseTimestamp)
@@ -256,10 +257,11 @@ private struct Lenient<Value: Decodable>: Decodable {
     }
 }
 
-/// `http` と `https` の URL だけを返す。
+/// ホスト名がある `http` と `https` の URL だけを返す。
 private func webURL(_ text: String) -> URL? {
     guard let url = URL(string: text), let scheme = url.scheme?.lowercased(),
-          scheme == "http" || scheme == "https" else { return nil }
+          scheme == "http" || scheme == "https",
+          url.host()?.isEmpty == false else { return nil }
     return url
 }
 
