@@ -19,6 +19,7 @@ import collect
 import summarize
 from archive import DATA_DIR, load_json, save_json
 from gemini_client import QuotaExceeded
+from report_format import cell, url_cell
 
 DEFAULT_SINCE = "2026-12-01"
 DEFAULT_LIMIT = 10
@@ -96,16 +97,6 @@ def backfill(data_dir: str, since: str, limit: int, dry_run: bool, client,
     return report
 
 
-def _cell(text: str) -> str:
-    """記事由来の文字列が表やMarkdownの記法として解釈されないようにする。"""
-    text = " ".join(text.split()).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    return re.sub(r"([\\`|\[\]*_])", r"\\\1", text)
-
-
-def _url_cell(url: str) -> str:
-    return re.sub(r"[\s|<>\[\]`\\]", lambda m: f"%{ord(m.group()):02X}", url)
-
-
 def format_report(report: list[dict], dry_run: bool) -> str:
     """報告を Markdown の表にする。"""
     mode = "dry run（書き込みなし）" if dry_run else "書き込みあり"
@@ -119,7 +110,7 @@ def format_report(report: list[dict], dry_run: bool) -> str:
         "|---|---|---|---|",
     ]
     lines += [
-        f"| {r['result']} | {r['body_chars']} | {_cell(r['title'])} | {_url_cell(r['url'])} |"
+        f"| {r['result']} | {r['body_chars']} | {cell(r['title'])} | {url_cell(r['url'])} |"
         for r in report
     ]
     return "\n".join(lines) + "\n"

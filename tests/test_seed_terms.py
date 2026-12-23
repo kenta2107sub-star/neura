@@ -126,9 +126,9 @@ def write_seed(tmp_path, items):
     return str(path)
 
 
-def run(tmp_path, items, client, *, mode="build", limit=10):
+def run(tmp_path, items, client, *, mode="build", limit=10, ids=None):
     return bst.run(write_seed(tmp_path, items), str(tmp_path / "terms.json"), mode, limit, client,
-                   interval=0)
+                   interval=0, ids=ids)
 
 
 def saved(tmp_path):
@@ -204,10 +204,13 @@ def test_rejected_term_uses_at_most_two_drafts_and_lists_errors(tmp_path, fetche
 
 def test_each_item_gets_at_most_four_requests(tmp_path, fetched, monkeypatch):
     monkeypatch.setattr("gemini_client.time.sleep", lambda _: None)
-    client = FakeClient(RuntimeError("x"), RuntimeError("x"), draft())
+    broken = RuntimeError("broken answer")
+    wrong = {**draft(), "short": ""}
+    # 1件目は4回を使い切る。2件目は新しい予算で始まる
+    client = FakeClient(broken, wrong, broken, broken, broken, draft())
     report = run(tmp_path, [item(1), item(2)], client)
     assert results(report) == {"term-1": "rejected", "term-2": "built"}
-    assert bst.ITEM_BUDGET == 4
+    assert client.calls == 6
 
 
 def test_related_ids_limited_to_built_terms(tmp_path, fetched):
@@ -309,3 +312,116 @@ def test_report_escapes_model_and_page_text():
     for text in (build, check):
         assert "<img" not in text and "\n## 見出し" not in text and "[a](" not in text
     assert "|x" not in check
+
+
+# ── 項目を指定したやり直し ──
+
+def test_ids_processes_only_those_items_in_seed_order(tmp_path, fetched):
+    report = run(tmp_path, [item(1), item(2), item(3)], FakeClient(draft(), draft()),
+                 limit=1, ids=["term-3", "term-2"])
+    assert [(r["id"], r["result"]) for r in report["results"]] == [
+        ("term-2", "built"), ("term-3", "built")]
+    assert report["remaining"] == ["term-1"]
+
+
+def test_ids_rebuilds_an_existing_term_and_keeps_added_at(tmp_path, fetched):
+    run(tmp_path, [item(1), item(2)], FakeClient(draft(), draft()))
+    data = load_terms(tmp_path / "terms.json")
+    data["terms"][0]["added_at"] = "2026-01-01"
+    save_terms(tmp_path / "terms.json", data, bst.datetime.now(bst.JST))
+    client = FakeClient({**draft(), "short": "作り直した説明"})
+    report = run(tmp_path, [item(1), item(2)], client, ids=["term-1"])
+    term = saved(tmp_path)["term-1"]
+    assert results(report) == {"term-1": "built"}
+    assert (term["short"], term["added_at"]) == ("作り直した説明", "2026-01-01")
+    assert [t["id"] for t in load_terms(tmp_path / "terms.json")["terms"]] == ["term-1", "term-2"]
+
+
+@pytest.mark.parametrize("answer", ["wrong", "quota"])
+def test_failed_rebuild_keeps_the_old_term(tmp_path, fetched, answer):
+    run(tmp_path, [item(1)], FakeClient(draft()))
+    before = (tmp_path / "terms.json").read_text(encoding="utf-8")
+    wrong = {**draft(), "short": ""}
+    client = FakeClient(TooMany("limit")) if answer == "quota" else FakeClient(wrong, wrong)
+    report = run(tmp_path, [item(1)], client, ids=["term-1"])
+    assert results(report) == {"term-1": "quota" if answer == "quota" else "rejected"}
+    assert (tmp_path / "terms.json").read_text(encoding="utf-8") == before
+
+
+def test_unknown_id_stops_before_network_and_gemini(tmp_path, fetched):
+    client = FakeClient()
+    with pytest.raises(ValueError, match="nope"):
+        run(tmp_path, [item(1)], client, ids=["term-1", "nope"])
+    assert fetched == [] and client.calls == 0
+
+
+def test_ids_limit_check_sources_too(tmp_path, fetched):
+    run(tmp_path, [item(1), item(2)], None, mode="check-sources", ids=["term-2"])
+    assert fetched == ["https://example.com/2"]
+
+
+@pytest.mark.parametrize("raw, code", [("nope", 1), (" , ", 1)])
+def test_main_exits_1_on_bad_ids(tmp_path, fetched, raw, code):
+    with pytest.raises(SystemExit) as e:
+        bst.main(["--mode=check-sources", f"--ids={raw}", f"--seed={write_seed(tmp_path, [item(1)])}"])
+    assert e.value.code == code
+    assert fetched == []
+
+
+def test_main_accepts_comma_separated_and_empty_ids(tmp_path, fetched):
+    seed = write_seed(tmp_path, [item(1), item(2), item(3)])
+    bst.main(["--mode=check-sources", "--ids= term-3 ,term-1,", f"--seed={seed}"])
+    assert fetched == ["https://example.com/1", "https://example.com/3"]
+    fetched.clear()
+    bst.main(["--mode=check-sources", "--ids=", f"--seed={seed}"])
+    assert len(fetched) == 3
+
+
+# ── 作成済みの用語の更新 ──
+
+def test_build_refreshes_base_terms_from_seed_but_not_kind(tmp_path, fetched):
+    run(tmp_path, [item(1)], FakeClient(draft()))
+    changed = item(1, name="新しい名前", full_name="New Name", aliases=["新しい別名"],
+                   field="製造・材料", order=9, kind="comparison",
+                   source_urls=["https://example.com/1", "https://example.org/1"])
+    report = run(tmp_path, [changed], FakeClient())
+    term = saved(tmp_path)["term-1"]
+    assert (term["name"], term["full_name"], term["aliases"], term["field"], term["order"]) == (
+        "新しい名前", "New Name", ["新しい別名"], "製造・材料", 9)
+    assert term["kind"] == "term"
+    assert report["refresh_errors"] == []
+
+
+def test_refresh_keeps_old_values_when_the_term_would_be_invalid(tmp_path, fetched):
+    run(tmp_path, [item(1)], FakeClient(draft()))
+    data = load_terms(tmp_path / "terms.json")
+    data["terms"][0]["short"] = ""  # 手で壊した用語は、更新せずに報告する
+    save_terms(tmp_path / "terms.json", data, bst.datetime.now(bst.JST))
+    report = run(tmp_path, [item(1, name="新しい名前")], FakeClient())
+    assert saved(tmp_path)["term-1"]["name"] == "用語1"
+    assert [e["id"] for e in report["refresh_errors"]] == ["term-1"]
+    assert "term-1" in bst.format_report(report).split("更新できなかった用語")[1]
+
+
+def test_ambiguous_aliases_are_not_in_the_seed():
+    aliases = {a for t in real_seed() for a in t["aliases"]}
+    assert not aliases & {"DOE", "PI", "情報学", "微調整", "MAS", "MI", "Token",
+                          "Informatics", "Chunk", "Embedding", "Guardrails", "関数呼び出し"}
+
+
+# ── ワークフロー ──
+
+def workflow(name):
+    with open(os.path.join(ROOT, ".github", "workflows", name), encoding="utf-8") as f:
+        return f.read()
+
+
+@pytest.mark.parametrize("name", ["terms_seed.yml", "backfill.yml"])
+def test_rerun_pushes_a_different_branch(name):
+    assert re.search(r'GITHUB_RUN_ATTEMPT.*-gt 1[\s\S]*BRANCH="\$BRANCH-\$GITHUB_RUN_ATTEMPT"', workflow(name))
+
+
+def test_seed_workflow_passes_ids_and_key_only_for_build():
+    text = workflow("terms_seed.yml")
+    assert "GEMINI_API_KEY: ${{ inputs.mode == 'build' && secrets.GEMINI_API_KEY || '' }}" in text
+    assert "IDS: ${{ inputs.ids }}" in text and '--ids="$IDS"' in text

@@ -61,6 +61,10 @@ jobs:
             exit 0
           fi
           BRANCH="codex/backfill-$GITHUB_RUN_ID"
+          # 再実行は別のブランチにする（同じ名前には push できない）
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            BRANCH="$BRANCH-$GITHUB_RUN_ATTEMPT"
+          fi
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
           git checkout -b "$BRANCH"

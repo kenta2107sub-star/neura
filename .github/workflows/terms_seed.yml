@@ -16,6 +16,11 @@ on:
         required: true
         default: '10'
         type: string
+      ids:
+        description: 'この id の項目だけを処理する（カンマ区切り。作成済みは作り直す）'
+        required: false
+        default: ''
+        type: string
       ref:
         description: '続きから始めるブランチ（前回の codex/terms-seed-<番号>）'
         required: true
@@ -51,11 +56,12 @@ jobs:
       - name: Check sources or build terms
         # 入力値はシェルの文字列に埋め込まず、env を経由して渡す
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ inputs.mode == 'build' && secrets.GEMINI_API_KEY || '' }}
           MODE: ${{ inputs.mode }}
           LIMIT: ${{ inputs.limit }}
+          IDS: ${{ inputs.ids }}
         run: |
-          python scripts/build_seed_terms.py --mode="$MODE" --limit="$LIMIT" \
+          python scripts/build_seed_terms.py --mode="$MODE" --limit="$LIMIT" --ids="$IDS" \
             --report="$RUNNER_TEMP/terms_seed_report.md"
 
       - name: Upload report
@@ -75,6 +81,10 @@ jobs:
             exit 0
           fi
           BRANCH="codex/terms-seed-$GITHUB_RUN_ID"
+          # 再実行は別のブランチにする（同じ名前には push できない）
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            BRANCH="$BRANCH-$GITHUB_RUN_ATTEMPT"
+          fi
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
           git checkout -b "$BRANCH"

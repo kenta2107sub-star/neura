@@ -18,8 +18,8 @@ from datetime import datetime
 import aiohttp
 
 import collect
-from backfill_bodies import _cell, _url_cell
 from gemini_client import CallBudget, QuotaExceeded
+from report_format import cell, url_cell
 from term_builder import JST, build_term, fetch_source
 from terms_store import (
     FIELDS,
@@ -32,6 +32,7 @@ from terms_store import (
     load_terms,
     normalize_name,
     save_terms,
+    validate_term,
 )
 
 SEED_PATH = "config/terms_seed.json"
@@ -41,6 +42,8 @@ DEFAULT_INTERVAL = 5
 ITEM_BUDGET = 4  # 1項目で使う Gemini の呼び出し回数の上限
 FETCH_CONCURRENCY = 5
 RELATED_MAX = 4
+# 作成済みの用語にも seed の値を反映する項目（kind は表の有無が変わるため含めない）
+REFRESHED_KEYS = ("name", "full_name", "aliases", "field", "order")
 SEED_KEYS = ("id", "name", "full_name", "aliases", "field", "kind", "order",
              "related_ids", "source_urls")
 QUOTE_SHOWN_MAX = 1000
@@ -117,6 +120,16 @@ def load_seed(path) -> list[dict]:
     return sorted(seed, key=lambda t: t["order"])
 
 
+def select_items(seed: list[dict], ids: list[str] | None) -> list[dict]:
+    """ids の項目を seed の順で返す（ids が None なら全件）。無い id があれば ValueError。"""
+    if ids is None:
+        return seed
+    unknown = sorted(set(ids) - {item["id"] for item in seed})
+    if unknown or not ids:
+        raise ValueError(f"基礎リストにない id です: {', '.join(unknown) or '（指定が空）'}")
+    return [item for item in seed if item["id"] in ids]
+
+
 async def _fetch_all(urls: list[str], max_chars: int = 20000) -> list:
     """collect.main と同じ公開IPに固定した接続で、同時5件まで取得する。"""
     connector = aiohttp.TCPConnector(resolver=collect.PublicInternetResolver(), use_dns_cache=False)
@@ -147,38 +160,59 @@ def check_sources(seed: list[dict]) -> dict:
     return {"mode": "check-sources", "results": results}
 
 
-def _refresh_related(data: dict, seed: list[dict]) -> bool:
-    """基礎の用語の related_ids を、作成済みの id だけにして seed から入れ直す。変えたら True。"""
+def _refresh_terms(data: dict, seed: list[dict]) -> tuple[bool, list[dict]]:
+    """作成済みの基礎の用語に seed の値を反映する。related_ids は作成済みの id だけにする。
+
+    反映すると規則に反する用語は元のままにする。(変えたか, 反映できなかった用語) を返す。
+    """
     present = {t.get("id") for t in data["terms"]}
-    related = {item["id"]: item["related_ids"] for item in seed}
-    changed = False
-    for term in data["terms"]:
-        if term.get("origin") == "base" and term.get("id") in related:
-            ids = [r for r in related[term["id"]] if r in present]
-            if term.get("related_ids") != ids:
-                term["related_ids"] = ids
-                changed = True
-    return changed
+    items = {item["id"]: item for item in seed}
+    changed, failed = False, []
+    for i, term in enumerate(data["terms"]):
+        item = items.get(term.get("id"))
+        if term.get("origin") != "base" or item is None:
+            continue
+        updated = {
+            **term,
+            **{k: item[k] for k in REFRESHED_KEYS},
+            "related_ids": [r for r in item["related_ids"] if r in present],
+        }
+        if updated == term:
+            continue
+        errors = validate_term(updated, present)
+        if errors:
+            failed.append({"id": term["id"], "errors": errors})
+        else:
+            data["terms"][i] = updated
+            changed = True
+    return changed, failed
 
 
-def build(seed: list[dict], terms_path, limit: int, client, *, interval: float) -> dict:
+def build(seed: list[dict], terms_path, limit: int, client, *, interval: float,
+          ids: list[str] | None = None) -> dict:
     """未作成の項目を順に最大 limit 件作り、項目ごとの結果を返す。
 
+    ids を指定した場合は、その項目だけを件数の制限なく作る。作成済みの項目は、
+    成功したときだけ置き換える（added_at は最初の値のまま）。
     result は built / rejected / no_sources / quota / skipped。
     """
+    items = select_items(seed, ids)
     data = load_terms(terms_path)
+    changed, refresh_errors = _refresh_terms(data, seed)
     results, attempted, quota_reached = [], 0, False
-    for item in seed:
+    for item in items:
         entry = {"id": item["id"], "name": item["name"], "errors": [], "evidence": [], "sources": []}
         results.append(entry)
-        if any(t.get("id") == item["id"] for t in data["terms"]):
+        index = next((i for i, t in enumerate(data["terms"]) if t.get("id") == item["id"]), None)
+        if index is not None and ids is None:
             entry.update(result="skipped", errors=["作成済み"])
             continue
+        others = [t for i, t in enumerate(data["terms"]) if i != index]
         names = [*item["aliases"], *([item["full_name"]] if item["full_name"] else [])]
-        if find_duplicate(item["name"], names, data["terms"]):
+        if find_duplicate(item["name"], names, others):
             entry.update(result="skipped", errors=["名前が既存の用語と重なります"])
             continue
-        if attempted >= limit:
+        if ids is None and attempted >= limit:
             entry.update(result="skipped", errors=["今回の件数の外"])
             continue
         attempted += 1
@@ -206,30 +240,36 @@ def build(seed: list[dict], terms_path, limit: int, client, *, interval: float) 
             entry["result"] = "rejected" if report["attempts"] else "no_sources"
         else:
             entry["result"] = "built"
-            data["terms"].append(term)
-            _refresh_related(data, seed)
+            if index is None:
+                data["terms"].append(term)
+            else:
+                term["added_at"] = data["terms"][index].get("added_at", term["added_at"])
+                data["terms"][index] = term
+            _, refresh_errors = _refresh_terms(data, seed)
             # 途中で止まってもできた分が残るように、1件ごとに保存する
             save_terms(terms_path, data, datetime.now(JST))
+            changed = False
         print(f"[INFO]  build_seed_terms: {entry['result']}: {item['id']}")
 
-    if _refresh_related(data, seed):
+    if changed:
         save_terms(terms_path, data, datetime.now(JST))
     present = {t.get("id") for t in data["terms"]}
     return {
-        "mode": "build", "results": results,
+        "mode": "build", "results": results, "refresh_errors": refresh_errors,
         "remaining": [t["id"] for t in seed if t["id"] not in present],
     }
 
 
 def run(seed_path, terms_path, mode: str, limit: int, client, *,
-        interval: float = DEFAULT_INTERVAL) -> dict:
+        interval: float = DEFAULT_INTERVAL, ids: list[str] | None = None) -> dict:
     """基礎リストを検査してから mode を実行する。不正な場合は何も取得せず ValueError。"""
     if mode not in MODES:
         raise ValueError(f"mode は {' / '.join(MODES)} のいずれかにしてください: {mode}")
     seed = load_seed(seed_path)
+    items = select_items(seed, ids)
     if mode == "check-sources":
-        return check_sources(seed)
-    return build(seed, terms_path, limit, client, interval=interval)
+        return check_sources(items)
+    return build(seed, terms_path, limit, client, interval=interval, ids=ids)
 
 
 def _check_report(results: list[dict]) -> list[str]:
@@ -244,7 +284,7 @@ def _check_report(results: list[dict]) -> list[str]:
     ]
     lines += [
         f"| {'ok' if r['ok'] else 'failed'} | {r['id']} | {r['chars']} "
-        f"| {_cell(r['title'])} | {_url_cell(r['url'])} |"
+        f"| {cell(r['title'])} | {url_cell(r['url'])} |"
         for r in results
     ]
     return lines
@@ -252,9 +292,9 @@ def _check_report(results: list[dict]) -> list[str]:
 
 def _quote_line(item) -> str:
     if not isinstance(item, dict):
-        return f"- {_cell(str(item)[:QUOTE_SHOWN_MAX])}"
+        return f"- {cell(str(item)[:QUOTE_SHOWN_MAX])}"
     target, index, quote = (str(item.get(k)) for k in ("target", "source_index", "quote"))
-    return f"- {_cell(target[:40])}（資料 {_cell(index[:10])}）: {_cell(quote[:QUOTE_SHOWN_MAX])}"
+    return f"- {cell(target[:40])}（資料 {cell(index[:10])}）: {cell(quote[:QUOTE_SHOWN_MAX])}"
 
 
 def _build_report(report: dict) -> list[str]:
@@ -274,15 +314,20 @@ def _build_report(report: dict) -> list[str]:
         "|---|---|---|---|",
     ]
     lines += [
-        f"| {r['result']} | {r['id']} | {_cell(r['name'])} | {_cell('、'.join(r['errors']))} |"
+        f"| {r['result']} | {r['id']} | {cell(r['name'])} | {cell('、'.join(r['errors']))} |"
         for r in results
     ]
     for r in results:
         if not (r["evidence"] or r["sources"]):
             continue
         lines += ["", f"### {r['id']}（{r['result']}）", ""]
-        lines += [f"- 資料 {i}: {_url_cell(url)}" for i, url in enumerate(r["sources"])]
+        lines += [f"- 資料 {i}: {url_cell(url)}" for i, url in enumerate(r["sources"])]
         lines += [_quote_line(item) for item in r["evidence"]]
+    if report.get("refresh_errors"):
+        lines += ["", "### 更新できなかった用語（元の値のまま）", ""]
+        lines += [
+            f"- {cell(str(e['id']))}: {cell('、'.join(e['errors']))}" for e in report["refresh_errors"]
+        ]
     return lines
 
 
@@ -307,13 +352,17 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--mode", choices=MODES, required=True)
     parser.add_argument("--limit", type=_number, default=DEFAULT_LIMIT, help="build で1回に作る件数")
     parser.add_argument("--interval", type=float, default=DEFAULT_INTERVAL, help="項目の間の待ち時間（秒）")
+    parser.add_argument("--ids", default="", help="この id の項目だけを処理する（カンマ区切り）")
     parser.add_argument("--seed", default=SEED_PATH)
     parser.add_argument("--terms", default=TERMS_PATH)
     parser.add_argument("--report", help="報告を書き出すファイル")
     args = parser.parse_args(argv)
+    ids = None
+    if args.ids.strip():
+        ids = [i.strip() for i in args.ids.split(",") if i.strip()]
 
     try:
-        load_seed(args.seed)  # クライアントを作る前に検査する
+        select_items(load_seed(args.seed), ids)  # クライアントを作る前に検査する
         client = None
         if args.mode == "build":
             api_key = os.environ.get("GEMINI_API_KEY")
@@ -322,7 +371,8 @@ def main(argv: list[str] | None = None) -> None:
             from google import genai  # 遅延import（モジュール読込を軽量に保つ）
 
             client = genai.Client(api_key=api_key)
-        report = run(args.seed, args.terms, args.mode, args.limit, client, interval=args.interval)
+        report = run(args.seed, args.terms, args.mode, args.limit, client,
+                     interval=args.interval, ids=ids)
     except ValueError as e:
         print(f"[ERROR] build_seed_terms: {e}")
         sys.exit(1)
