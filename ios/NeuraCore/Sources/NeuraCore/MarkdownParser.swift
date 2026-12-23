@@ -32,6 +32,10 @@ public enum MarkdownParser {
     private static let headingLimit = 120
     /// 改行が失われた本文を分けるときの、段落の長さの目安。
     private static let repairedParagraphLength = 300
+    /// これより列が多い表は、表にしない（行を列の数だけ埋めるため、重くなる）。
+    private static let columnLimit = 30
+    /// コードの開始行の、言語名などの長さの上限。
+    private static let fenceInfoLimit = 40
 
     public static func parse(_ source: String) -> [MarkdownBlock] {
         // 本文は約21万字になることがある。記号はすべて ASCII なので、バイトのまま調べる
@@ -52,12 +56,15 @@ public enum MarkdownParser {
                     index += 1
                 }
                 if index == lines.count, code.last == "" { code.removeLast() }
-                builder.blocks.append(.code(language: fence.language, text: code.joined(separator: "\n")))
+                let text = code.joined(separator: "\n")
+                if !text.allSatisfy(\.isWhitespace) {
+                    builder.blocks.append(.code(language: fence.language, text: text))
+                }
             } else if line.isBlank {
                 builder.blankLine()
             } else if line.isSetextUnderline, let title = builder.paragraph.popLast() {
                 builder.flush()
-                builder.heading(level: nil, text: title)
+                builder.heading(level: nil, text: title.trimmingCharacters(in: .whitespaces))
             } else if line.isDivider {
                 builder.flush()
                 builder.blocks.append(.divider)
@@ -70,17 +77,29 @@ public enum MarkdownParser {
             } else if let item = line.listItem {
                 builder.listItem(item, indent: line.indent)
             } else if line.hasPipe, index + 1 < lines.count, lines[index + 1].isTableSeparator {
-                builder.flush()
-                let header = line.cells.map(removingImages)
-                var rows: [[String]] = []
+                let header = line.cells
                 index += 2
+                // 列の数が合わない表と、列が多すぎる表は、段落にする
+                guard header.count == lines[index - 1].cells.count, header.count <= columnLimit else {
+                    if builder.paragraph.isEmpty { builder.flush() }
+                    builder.paragraph += [line.trimmedEnd, lines[index - 1].trimmedEnd]
+                    continue
+                }
+                builder.flush()
+                var rows: [[String]] = []
                 while index < lines.count, lines[index].hasPipe {
-                    let cells = lines[index].cells.prefix(header.count).map(removingImages)
-                    rows.append(cells + Array(repeating: "", count: header.count - cells.count))
+                    var cells = lines[index].cells
+                    // 余った列は、文字を失わないように最後の列へつなげる
+                    if cells.count > header.count {
+                        cells[(header.count - 1)...] = [cells[(header.count - 1)...].joined(separator: " | ")]
+                    }
+                    cells += Array(repeating: "", count: header.count - cells.count)
+                    rows.append(cells.map(removingImages))
                     index += 1
                 }
-                if header.contains(where: { !$0.isEmpty }) || rows.contains(where: { $0.contains { !$0.isEmpty } }) {
-                    builder.blocks.append(.table(header: header, rows: rows))
+                let titles = header.map(removingImages)
+                if titles.contains(where: { !$0.isEmpty }) || rows.contains(where: { $0.contains { !$0.isEmpty } }) {
+                    builder.blocks.append(.table(header: titles, rows: rows))
                 }
                 continue
             } else if !builder.items.isEmpty, !builder.afterBlank, line.indent > 0 {
@@ -333,15 +352,18 @@ public enum MarkdownParser {
     private static func closings(of open: Unicode.Scalar, _ close: Unicode.Scalar, in bytes: [UInt8]) -> [Int: Int] {
         var result: [Int: Int] = [:]
         var stack: [Int] = []
+        var lineEnd = -1
         var index = 0
         while index < bytes.count {
+            if bytes[index] == 0x0A { lineEnd = index }
             if bytes[index] == UInt8(ascii: "\\") {
                 index += 1
             } else if bytes[index] == UInt8(ascii: open) {
                 stack.append(index)
             } else if bytes[index] == UInt8(ascii: close), let start = stack.popLast() {
                 // `[...]` は、直後に `(` があるものだけがリンクや画像になる
-                if close != "]" || (index + 1 < bytes.count && bytes[index + 1] == UInt8(ascii: "(")) {
+                // `(...)` の URL は、行をまたがない
+                if close == "]" ? index + 1 < bytes.count && bytes[index + 1] == UInt8(ascii: "(") : start > lineEnd {
                     result[start] = index
                 }
             }
@@ -427,15 +449,28 @@ public enum MarkdownParser {
             return index
         }
 
+        /// 短い ASCII で、`` ` `` も文の区切りの記号もないもの。`main.py` のような区切りではない `.` は許す。
+        private static func isInfoString(_ info: String) -> Bool {
+            let bytes = Array(info.utf8)
+            guard bytes.count <= fenceInfoLimit else { return false }
+            return bytes.indices.allSatisfy { index in
+                switch bytes[index] {
+                case UInt8(ascii: "`"), UInt8(ascii: "!"), UInt8(ascii: "?"), 0x80...: false
+                case UInt8(ascii: "."), UInt8(ascii: ","): index + 1 < bytes.count && !isSpace(bytes[index + 1])
+                default: true
+                }
+            }
+        }
+
         var openingFence: (marker: UInt8, length: Int, indent: Int, language: String?)? {
             guard start < end, bytes[start] == UInt8(ascii: "`") || bytes[start] == UInt8(ascii: "~") else { return nil }
             let marker = bytes[start]
             let length = run(of: marker, at: start)
-            let info = bytes[(start + length)..<end]
-            // ``` の後に ` があれば、行内コード
-            guard length >= 3, !(marker == UInt8(ascii: "`") && info.contains(marker)) else { return nil }
-            let language = info.split(whereSeparator: Self.isSpace).first.map { String(decoding: $0, as: UTF8.self) }
-            return (marker, length, indent, language)
+            guard length >= 3 else { return nil }
+            let language = string(skippingSpaces(start + length), end)
+            // 文章が続く行は、本文として残す
+            guard Self.isInfoString(language) else { return nil }
+            return (marker, length, indent, language.isEmpty ? nil : language)
         }
 
         func closes(_ fence: (marker: UInt8, length: Int, indent: Int, language: String?)) -> Bool {

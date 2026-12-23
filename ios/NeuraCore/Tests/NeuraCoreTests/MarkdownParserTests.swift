@@ -110,7 +110,7 @@ func dividers(line: String) {
 
 @Test func raggedTableRowsArePadded() {
     #expect(parse("a|b|c\n-|-|-\n|1|\n|1|2|3|4|\n後") == [
-        .table(header: ["a", "b", "c"], rows: [["1", "", ""], ["1", "2", "3"]]),
+        .table(header: ["a", "b", "c"], rows: [["1", "", ""], ["1", "2", "3 | 4"]]),
         .paragraph("後"),
     ])
 }
@@ -121,6 +121,53 @@ func dividers(line: String) {
 
 @Test func pipeLineWithoutSeparatorIsAParagraph() {
     #expect(parse("| a | b |\n| c | d |") == [.paragraph("| a | b |\n| c | d |")])
+}
+
+@Test(arguments: [
+    "a|b\n-|", "a\n-|-", String(repeating: "a|", count: 31) + "\n" + String(repeating: "-|", count: 31),
+])
+func tableNeedsMatchingColumnsAndAtMostThirty(source: String) {
+    #expect(parse(source) == [.paragraph(source)])
+}
+
+@Test func thirtyColumnTableIsATable() {
+    let header = String(repeating: "a|", count: 30)
+    let separator = String(repeating: "-|", count: 30)
+    let cells = Array(repeating: "a", count: 30)
+    #expect(parse("\(header)\n\(separator)\n\(header)") == [.table(header: cells, rows: [cells])])
+}
+
+@Test func loneFenceIsDropped() {
+    #expect(parse("```") == [])
+    #expect(parse("前\n```sh") == [.paragraph("前")])
+    #expect(parse("~~~\n  \n\n~~~\n後") == [.paragraph("後")])
+}
+
+@Test(arguments: [
+    "``` これは本文です", "```Run this command. Then wait", "```is it ok?", "```done!",
+    "~~~ a`b", "```" + String(repeating: "a", count: 41),
+])
+func textOnAFenceLineIsKept(line: String) {
+    #expect(parse(line) == [.paragraph(line)])
+}
+
+@Test(arguments: ["swift", "python:src/main.py", "js title=app.js", "ts {1,3}", String(repeating: "a", count: 40)])
+func infoStringIsKeptWhole(info: String) {
+    #expect(parse("``` \(info)\nx\n```") == [.code(language: info, text: "x")])
+}
+
+@Test func oneLineBodyStartingWithAFenceIsKept() {
+    let body = "```python を使うと、次のように書けます。`print(1)` です。"
+    #expect(parse(body) == [.paragraph(body)])
+}
+
+@Test func imageURLCannotSpanLines() {
+    #expect(parse("![図](\n本文\n)後") == [.paragraph("![図](\n本文\n)後")])
+    #expect(parse("[![図](u)](\n本文)") == [.paragraph("[](\n本文)")])
+}
+
+@Test func setextTitleIsTrimmed() {
+    #expect(parse("   題  \n===") == [.heading(level: 1, text: "題")])
 }
 
 @Test func rawHTMLStaysText() {
@@ -168,6 +215,46 @@ func longParagraphIsSplitAtSentenceEnds(end: String) {
     #expect(parts.map(\.count) == [3000, 3000, 1])
     #expect(parts.joined() == source)
     #expect(paragraphs(String(repeating: "a", count: 3000)).count == 1)
+}
+
+// MARK: - 乱数の入力
+
+/// 種が同じなら、同じ列になる乱数（SplitMix64）。
+private struct Random: RandomNumberGenerator {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+private func allText(_ block: MarkdownBlock) -> [String] {
+    switch block {
+    case let .heading(_, text), let .paragraph(text), let .quote(text): [text]
+    case let .list(items): items.map(\.text)
+    case let .code(language, text): [language ?? "", text]
+    case let .table(header, rows): header + rows.flatMap { $0 }
+    case .divider: []
+    }
+}
+
+@Test func randomInputKeepsText() {
+    let pieces = ["#", "`", "~", "|", "-", "*", ">", "!", "[", "]", "(", ")", " ", "\n", "あ", "。", "```", "\n|-|\n"]
+    var random = Random(state: 1)
+    for _ in 0..<5000 {
+        let length = Int.random(in: 0...60, using: &random)
+        let source = (0..<length).map { _ in pieces.randomElement(using: &random)! }.joined()
+        let blocks = parse(source)
+        // 画像の書き方がなければ、本文の文字はすべて残る
+        if !source.contains("![") {
+            let kept = blocks.flatMap(allText).joined().count { $0 == "あ" }
+            #expect(kept == source.count { $0 == "あ" }, "\(source.debugDescription)")
+        }
+    }
 }
 
 // MARK: - 改行が失われた本文
@@ -226,6 +313,8 @@ private func realBodies() throws -> [String] {
     String(repeating: "- a\n", count: 50_000), "a\n" + String(repeating: "  b\n", count: 50_000),
     "- a\n" + String(repeating: "  b\n", count: 50_000), String(repeating: "> ![](u)\n", count: 20_000),
     "## " + String(repeating: "a。## b ", count: 30_000),
+    String(repeating: "a|", count: 50_000) + "\n-|-\n" + String(repeating: "|\n", count: 50_000),
+    String(repeating: "![](", count: 30_000) + "\n" + String(repeating: ")", count: 30_000),
 ])
 func repetitiveInputParsesUnderOneSecond(source: String) {
     #expect(ContinuousClock().measure { _ = parse(source) } < .seconds(1))
