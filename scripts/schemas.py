@@ -100,4 +100,4 @@ class DigestMeta(TypedDict):
 class DigestIndex(TypedDict):
     """日付インデックス（docs/data/index.json）。"""
 
-    digests: list[DigestMeta]  # 降順・最大100件
+    digests: list[DigestMeta]  # 降順・全件（件数の上限なし）

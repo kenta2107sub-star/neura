@@ -36,6 +36,7 @@ def write_digest(path, articles=None, **override):
 def test_rebuild_index_lists_every_digest_file():
     index = archive.rebuild_index("docs/data")
     files = {p.stem for p in Path("docs/data").glob("2*.json")}
+    assert files
     assert {d["file"] for d in index["digests"]} == files
     keys = [(d["date"], d["time"]) for d in index["digests"]]
     assert keys == sorted(keys, reverse=True)
@@ -83,6 +84,8 @@ def test_rebuild_index_skips_broken_file(tmp_path, capsys):
         b'{"date": null, "time": "19:00", "articles": []}',
         b'{"date": "2026-12-23", "time": "19:00"}',  # articles が無い
         b'{"date": "2026-12-23", "time": "19:00", "articles": ["x"]}',
+        b'{"date": "2026-12-23", "time": "19:00", "articles": {}}',  # articles が配列ではない
+        b'{"date": "2026-12-23", "time": "19:00", "articles": ""}',
     ],
 )
 def test_rebuild_index_skips_malformed_digest(tmp_path, capsys, content):

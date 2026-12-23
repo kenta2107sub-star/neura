@@ -60,7 +60,10 @@ def rebuild_index(data_dir: str) -> dict:
             date, time_str = daily["date"], daily.get("time", "")
             if not isinstance(date, str) or not isinstance(time_str, str):
                 raise TypeError("date / time が文字列ではありません")
-            digests.append(build_index_meta(date, time_str, file_key, daily["articles"]))
+            articles = daily["articles"]
+            if not isinstance(articles, list):
+                raise TypeError("articles が配列ではありません")
+            digests.append(build_index_meta(date, time_str, file_key, articles))
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             print(f"[WARN]  archive: {path} を読み込めないため index から除外 ({e!r})")
     digests.sort(key=lambda d: (d["date"], d["time"]), reverse=True)
