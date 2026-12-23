@@ -40,7 +40,9 @@ BLOCK_TAGS = frozenset((
     "figcaption", "figure", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li",
     "nav", "ol", "p", "section", "summary", "table", "tbody", "thead", "tr", "ul",
 ))
-HIDDEN_TAGS = ("script", "style")
+HIDDEN_TAGS = ("script", "style", "template", "noscript", "svg", "math")
+# <pre> の中にあってもコードとして扱えるタグ。ほかのタグがある <pre> は照合に使わない
+PRE_TAGS = ("br", "span", "code", "a", "b", "i", "em", "strong")
 
 PROMPT = (
     "次の README にもとづいて、GitHub のリポジトリ {repo} の使い方を日本語でまとめてください。\n"
@@ -204,18 +206,29 @@ class _Readme(HTMLParser):
         self.inline: list[str] = []  # <pre> の外の <code>
         self._code: list[str] = []  # 開いている <pre> か <code> の中身
         self._pre = self._inline = self._hidden = 0
+        self._bad_pre = self._bad_inline = False  # 照合に使わない <pre>・<code>
 
     def handle_starttag(self, tag, attrs):
+        if self._pre and tag not in PRE_TAGS:
+            self._bad_pre = True
         if tag in HIDDEN_TAGS:
+            if self._inline:
+                self._bad_inline = True
             self._hidden += 1
+        elif self._hidden:
+            return
         elif tag == "pre":
             if not self._pre:
                 self._code = []
                 self.visible.append("\n```\n")
+                self._bad_pre = bool(self._inline)
+                if self._inline:
+                    self._bad_inline = True
             self._pre += 1
         elif tag == "code" and not self._pre:
             if not self._inline:
                 self._code = []
+                self._bad_inline = False
             self._inline += 1
         elif tag == "br":
             self._add("\n")
@@ -227,15 +240,18 @@ class _Readme(HTMLParser):
     def handle_endtag(self, tag):
         if tag in HIDDEN_TAGS:
             self._hidden = max(self._hidden - 1, 0)
+        elif self._hidden:
+            return
         elif tag == "pre" and self._pre:
             self._pre -= 1
             if not self._pre:
                 block = "".join(self._code).strip("\n")
-                self.pre_blocks.append(block)
+                if not self._bad_pre:
+                    self.pre_blocks.append(block)
                 self.visible.append("\n```\n")
         elif tag == "code" and self._inline and not self._pre:
             self._inline -= 1
-            if not self._inline:
+            if not self._inline and not self._bad_inline:
                 self.inline.append("".join(self._code))
         elif tag in BLOCK_TAGS and tag != "br":
             self.visible.append("\n")

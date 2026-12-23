@@ -428,6 +428,36 @@ def test_huge_readme_is_checked_quickly(web, body):
     assert result is not None
 
 
+@pytest.mark.parametrize("html, commands", [
+    ("<pre><div>pip install </div><div>evil</div></pre>", ["pip install", "evil", "pip install evil"]),
+    ("<pre>rm -rf /<p>tmp</p></pre>", ["rm -rf /", "tmp", "rm -rf /tmp"]),
+    ("<pre>a\n<ul><li>b</li></ul></pre>", ["a", "b"]),
+    ("<pre>a\n<table><tr><td>b</td></tr></table></pre>", ["a", "b"]),
+    ("<pre>a\n<pre>b</pre>\nc</pre>", ["a", "b", "c"]),
+    ("<pre>rm -rf /<svg><text>tmp</text></svg></pre>", ["rm -rf /"]),
+    ("<p><code>rm -rf /<math>tmp</math></code></p>", ["rm -rf /"]),
+    ("<code>rm -rf <pre></pre>safe</code>", ["rm -rf", "safe", "rm -rf safe"]),
+    ("<code>a <pre>b</pre></code>", ["a", "b", "a b"]),
+    ("<template><pre>x</pre></template>", ["x"]),
+    ("<noscript><code>x</code></noscript>", ["x"]),
+    ("<svg><pre>x</pre><code>x</code></svg>", ["x"]),
+    ("<math><code>x</code></math>", ["x"]),
+])
+def test_unusual_html_is_not_code(web, html, commands):
+    web.readme = "<p>about</p>" + html
+    assert guide(web, install=commands, examples=[])["install"] == []
+
+
+def test_inline_tags_inside_pre_are_fine(web):
+    web.readme = (
+        '<div class="highlight"><pre><span><a href="x"><b>pip</b></a></span> <i>install</i> '
+        "<em>x</em><strong>y</strong><br><code>x init</code></pre></div>"
+        "<template><p>t</p></template><pre>make</pre>"
+    )
+    commands = ["pip install xy", "x init", "make"]
+    assert guide(web, install=commands, examples=[])["install"] == commands
+
+
 # ── タイトル、候補、再利用 ──
 
 def test_titles_are_keyed_by_full_url(web):
