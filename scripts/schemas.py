@@ -101,3 +101,39 @@ class DigestIndex(TypedDict):
     """日付インデックス（docs/data/index.json）。"""
 
     digests: list[DigestMeta]  # 降順・全件（件数の上限なし）
+
+
+class TermSource(TypedDict):
+    """用語の出典（terms.json の sources 要素）。"""
+
+    title: str
+    url: str  # https
+    retrieved_at: str  # YYYY-MM-DD
+
+
+class TermTable(TypedDict):
+    """比較・方法一覧の表（列は4つまで）。"""
+
+    columns: list[str]
+    rows: list[list[str]]
+
+
+class Term(TypedDict):
+    """用語1件（docs/data/terms.json の terms 要素）。"""
+
+    id: str  # 英小文字・数字・ハイフン。公開後は変えない
+    name: str
+    full_name: Optional[str]
+    aliases: list[str]
+    field: str  # terms_store.FIELDS のいずれか
+    kind: str  # "term" | "comparison" | "methods"
+    origin: str  # "base" | "article"
+    order: Optional[int]  # 基礎リストの出題順。article は None
+    short: str  # 80字以内
+    detail: str  # 200〜400字
+    use_cases: list[str]  # 1〜3件
+    table: Optional[TermTable]  # comparison と methods は必須
+    related_ids: list[str]
+    source_article_url: Optional[str]  # article は必須
+    sources: list[TermSource]  # 1件以上。comparison と methods は2件以上
+    added_at: str  # YYYY-MM-DD
