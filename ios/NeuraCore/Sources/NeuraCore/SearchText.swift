@@ -24,7 +24,8 @@ struct SearchText: Sendable {
 
     /// `needle` を含むか。`wholeWord` のときは、前後に英数字が続かない箇所だけを一致とする。
     static func contains(_ needle: [UInt8], in text: [UInt8], wholeWord: Bool = false) -> Bool {
-        text.withUnsafeBytes { text in
+        guard !needle.isEmpty else { return false }
+        return text.withUnsafeBytes { text in
             needle.withUnsafeBytes { needle in
                 guard let start = text.baseAddress, let target = needle.baseAddress else { return false }
                 var offset = 0

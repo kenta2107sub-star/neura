@@ -5,9 +5,7 @@ public struct TermMatcher: Sendable {
     private let entries: [(term: Term, names: [Name])]
 
     public init(terms: [Term]) {
-        entries = terms.map { term in
-            (term, ([term.name, term.fullName ?? ""] + term.aliases).compactMap(Name.init))
-        }
+        entries = terms.map { ($0, Self.names(of: $0)) }
     }
 
     /// 記事に出る用語を、`init` に渡した順で返す。
@@ -18,11 +16,16 @@ public struct TermMatcher: Sendable {
 
     /// 用語が出る記事を、新しい順に `limit` 件まで返す。
     public func articles(for term: Term, in library: ArticleLibrary, limit: Int = 10) -> [LibraryArticle] {
-        let names = entries.first { $0.term.id == term.id }?.names ?? []
+        guard limit > 0 else { return [] }
+        let names = Self.names(of: term)
         let found = zip(library.articles, library.texts).lazy
             .filter { _, text in names.contains { $0.appears(in: text) } }
             .map(\.0)
         return Array(found.prefix(limit))
+    }
+
+    private static func names(of term: Term) -> [Name] {
+        ([term.name, term.fullName ?? ""] + term.aliases).compactMap(Name.init)
     }
 
     private struct Name: Sendable {

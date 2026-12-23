@@ -85,3 +85,18 @@ func namesAndTextIgnoreWidth(name: String, text: String) throws {
     let perTerm = ContinuousClock().measure { _ = matcher.articles(for: terms[0], in: library) }
     #expect(perTerm < .seconds(1), "\(perTerm)")
 }
+
+@Test func listsArticlesByTheNamesOfThePassedTerm() throws {
+    let library = try ArticleLibrary(digests: [makeDigest("2026-12-23", [makeArticle(title: "検索拡張生成の話")])])
+    let matcher = try TermMatcher(terms: [makeTerm("RAG")])
+    // matcher が知らない用語でも、別名が増えた用語でも、渡した用語の名前で探す
+    #expect(try matcher.articles(for: makeTerm("検索拡張生成"), in: library).count == 1)
+    #expect(try matcher.articles(for: makeTerm("RAG", aliases: ["検索拡張生成"]), in: library).count == 1)
+}
+
+@Test(arguments: [0, -1])
+func nonPositiveLimitReturnsNoArticles(limit: Int) throws {
+    let library = try ArticleLibrary(digests: [makeDigest("2026-12-23", [makeArticle(title: "RAG")])])
+    let term = try makeTerm("RAG")
+    #expect(TermMatcher(terms: [term]).articles(for: term, in: library, limit: limit).isEmpty)
+}
