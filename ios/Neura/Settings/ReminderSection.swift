@@ -10,18 +10,19 @@ struct ReminderSection: View {
     @State private var isEnabling = false
 
     var body: some View {
+        // `Section` に付けた処理は、行ごとに呼ばれることがある。部品に付ける
         Section("通知") {
             Toggle("毎日の通知", isOn: $isOn)
                 .accessibilityIdentifier("reminder-switch")
+                .onAppear { show() }
+                .onChange(of: isOn) { switchChanged() }
+                // iOS の設定で許可を取り消すと、画面の外で変わる
+                .onChange(of: reminder.isEnabled) { show() }
             DatePicker("時刻", selection: $time, displayedComponents: .hourAndMinute)
+                .onChange(of: time) { timeChanged() }
             ReminderProblemRows()
         }
         .disabled(isEnabling)
-        .onAppear { show() }
-        .onChange(of: isOn) { switchChanged() }
-        .onChange(of: time) { timeChanged() }
-        // iOS の設定で許可を取り消すと、画面の外で変わる
-        .onChange(of: reminder.isEnabled) { show() }
     }
 
     /// 保存されている設定を画面に出す。

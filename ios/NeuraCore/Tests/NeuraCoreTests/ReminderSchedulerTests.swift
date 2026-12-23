@@ -13,6 +13,8 @@ import Testing
     private(set) var pending: [String: DailyNotification] = [:]
     /// 予約の途中で止める。
     var beforeAdd: (@MainActor () async -> Void)?
+    /// 予約の有無を答える前に止める。
+    var beforePendingAnswer: (@MainActor () async -> Void)?
 
     func permission() async -> ReminderPermission { state }
 
@@ -27,6 +29,11 @@ import Testing
         await beforeAdd?()
         if let addError { throw addError }
         pending[notification.id] = notification
+    }
+
+    func isPending(id: String) async -> Bool {
+        await beforePendingAnswer?()
+        return pending[id] != nil
     }
 
     func remove(id: String) { pending[id] = nil }
@@ -148,6 +155,42 @@ import Testing
             await scheduler.check()
             #expect(!scheduler.isEnabled && scheduler.problem == nil)
             #expect(await scheduler.enable(hour: 7, minute: 5))
+        }
+    }
+
+    /// 端末の移行などで予約だけが消えても、設定はオンのまま残る。
+    @Test func missingNotificationIsAddedAgain() async throws {
+        try await withDefaults { defaults in
+            await ReminderScheduler(center: FakeCenter(), defaults: defaults).enable(hour: 7, minute: 5)
+            let center = FakeCenter()
+            center.state = .allowed
+            let scheduler = ReminderScheduler(center: center, defaults: defaults)
+            await scheduler.check()
+            #expect(center.times == [morning])
+            #expect(scheduler.isEnabled && scheduler.time == morning && scheduler.problem == nil)
+
+            // 予約があれば、何もしない
+            center.addError = CocoaError(.featureUnsupported)
+            await scheduler.check()
+            #expect(scheduler.problem == nil)
+
+            // オフなら予約しない
+            center.addError = nil
+            scheduler.disable()
+            await scheduler.check()
+            #expect(center.pending.isEmpty)
+        }
+    }
+
+    @Test func turningOffDuringTheCheckLeavesNothing() async throws {
+        try await withDefaults { defaults in
+            let center = FakeCenter()
+            let scheduler = ReminderScheduler(center: center, defaults: defaults)
+            await scheduler.enable(hour: 7, minute: 5)
+            center.remove(id: DailyNotification(time: morning).id)
+            center.beforePendingAnswer = { scheduler.disable() }
+            await scheduler.check()
+            #expect(!scheduler.isEnabled && center.pending.isEmpty)
         }
     }
 

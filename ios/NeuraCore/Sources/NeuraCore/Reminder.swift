@@ -53,12 +53,14 @@ public enum ReminderPermission: Sendable {
     /// まだ決めていなければ、許可を求める表示を出す。
     func requestPermission() async throws -> Bool
     func add(_ notification: DailyNotification) async throws
+    func isPending(id: String) async -> Bool
     func remove(id: String)
 }
 
 /// iOS の通知を使わない代わり。UI テストで使う。
 @MainActor public final class InMemoryNotificationCenter: NotificationCenterProtocol {
     private let isAllowed: Bool
+    private var pending: Set<String> = []
 
     public init(isAllowed: Bool) {
         self.isAllowed = isAllowed
@@ -66,6 +68,7 @@ public enum ReminderPermission: Sendable {
 
     public func permission() async -> ReminderPermission { isAllowed ? .allowed : .denied }
     public func requestPermission() async throws -> Bool { isAllowed }
-    public func add(_ notification: DailyNotification) async throws {}
-    public func remove(id: String) {}
+    public func add(_ notification: DailyNotification) async throws { pending.insert(notification.id) }
+    public func isPending(id: String) async -> Bool { pending.contains(id) }
+    public func remove(id: String) { pending.remove(id) }
 }

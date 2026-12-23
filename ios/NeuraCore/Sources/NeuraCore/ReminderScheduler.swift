@@ -62,11 +62,15 @@ public enum ReminderProblem: Sendable {
         }
     }
 
-    /// iOS の設定で許可が変わっていないかを確かめる。画面に戻るたびに呼ぶ。
+    /// iOS の設定で許可が変わっていないかと、予約が残っているかを確かめる。画面に戻るたびに呼ぶ。
     public func check() async {
         await run {
+            let request = self.timesDisabled
             let permission = await self.center.permission()
             if self.isEnabled, permission != .allowed { self.turnOff() }
+            if self.isEnabled, await !self.center.isPending(id: DailyNotification(time: self.time).id) {
+                await self.schedule(self.time, request: request)
+            }
             if permission == .denied {
                 self.problem = .denied
             } else if self.problem == .denied {

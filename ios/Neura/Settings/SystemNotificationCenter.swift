@@ -22,6 +22,15 @@ final class SystemNotificationCenter: NotificationCenterProtocol {
         try await UNUserNotificationCenter.current().add(Self.request(for: notification))
     }
 
+    func isPending(id: String) async -> Bool {
+        await Self.pendingIDs().contains(id)
+    }
+
+    /// 予約そのものは別の処理に渡せないので、`id` だけを取り出す。
+    nonisolated private static func pendingIDs() async -> [String] {
+        await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
+    }
+
     func remove(id: String) {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
     }
