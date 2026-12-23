@@ -174,7 +174,7 @@ READMEドリフト検出：`有効`
 iOSアプリ・学習データ（上から順）
 
 1. ユーザーがMacから作業ブランチをGitHubへpushする。`main` への反映はPRごとに承認を得る（手動ワークフローは `main` に入ってから実行できる）
-2. **`main` に反映する前に**、作業ブランチを選んで「Neura Daily Digest」を1回実行し、新しいモデルの要約と本文を数件、OSSの結果、実行の概要を確認する（用語は `waiting_for_seed` になる）。Discordに1回投稿され、Geminiの無料枠を使い、ブランチにコミットが加わる。このコミットはPRの前に捨てる。手順は `neura_setup.md` 5-0
+2. **`main` に反映する前に**、確認専用のブランチ `codex/model-check` で「Neura Daily Digest」を1回実行し、新しいモデルの要約と本文を数件、OSSの結果、実行の概要を確認する（用語は `waiting_for_seed` になる）。Discordに1回投稿され、Geminiの無料枠を使う。確認後にブランチを消す。手順は `neura_setup.md` 5-0
 3. 「Neura Backfill Bodies」を dry run で実行し、数件の結果を確認してから書き込む（対象36件）。**本文が空になった原因は未解明のまま**で、dry runの結果の件数（`filled` / `fetch_failed` / `model_returned_null` など）が切り分けの手がかりになる。`filled` が多ければ、まとめて処理するStage 2の応答側、`fetch_failed` が多ければ取得側、`model_returned_null` が多ければ1件ずつでもモデルが空を返すことを疑う。件数を記録してから書き込む
 4. 「Neura Terms Seed」を `check-sources` で実行する（出典URL 137件はまだ一度も取得していない）
 5. 基礎リスト60項目を `build` で作り、ユーザーが確認してから `main` に反映する。最初の反映の後に作り直す場合は、毎日の処理と `terms.json` が競合することがある。次の19時の実行より前にマージするか、両方の用語と新しいほうの `updated_at` を残す

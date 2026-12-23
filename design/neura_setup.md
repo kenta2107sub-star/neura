@@ -226,23 +226,26 @@ ls docs/data/
 
 この章の手順は、2026-12-23時点でGitHub Actions上でも実際のGeminiでも実行していない。「Run workflow」は、ワークフローのファイルが `main` に入ってから表示される。毎日19時の配信とは時間を離して実行する。
 
-### 5-0. `main` に反映する前の確認（作業ブランチで1回）
+### 5-0. `main` に反映する前の確認（確認用ブランチで1回）
 
-作業ブランチ（`codex/neura-learning-data`）をGitHubへpushした後、PRを作る前に行う。
+PRを作る前に、確認専用のブランチ（`codex/model-check`）で配信処理を1回動かす。作業ブランチ（`codex/neura-learning-data`）には影響しない。
 
-> この実行は、Discordに1回投稿し、Geminiの無料枠を使い、作業ブランチにコミット（`chore: add daily digest …`、追加があれば `chore: add learning data …`）を加える。このコミットは確認用で、PRを作る前に捨てる。
+> この実行は、Discordに1回投稿し、Geminiの無料枠を使い、確認用ブランチにコミット（`chore: add daily digest …`、追加があれば `chore: add learning data …`）を加える。確認が終わったらブランチごと消す。
 
-1. GitHubリポジトリ → Actions → 「Neura Daily Digest」→「Run workflow」で、**Use workflow from** に作業ブランチを選んで実行する
-2. 作業ブランチに加わった `docs/data/{日付}_{HH}.json` で、新しいモデルの要約（`summary_ja`）と本文（`translation_ja`）を数件読む。Discordの投稿でも要約を確認できる
-3. 実行の概要（Summary）で、用語とOSSの結果、`Add learning data` のログで `[WARN]` を確認する。用語は `terms.json` がまだないため `waiting_for_seed` になる（正常）。用語の解説は、5-2の報告と、反映後の最初の配信で確認する
-4. 最後の「Retry Pages deployment」は、作業ブランチではPagesが動かないため、約3分待って警告を出して終わる（正常）
-5. 確認が終わったら、ブランチに加わったコミットを捨てる。Macの作業ブランチに pull せず、手元のコミットでGitHub側を上書きする
+1. 確認用ブランチをGitHubに作る
 
 ```bash
-git switch codex/neura-learning-data
-git fetch origin
-git log --oneline HEAD..origin/codex/neura-learning-data   # 確認用のコミットだけであることを見る
-git push --force-with-lease origin codex/neura-learning-data
+git push origin codex/neura-learning-data:refs/heads/codex/model-check
+```
+
+2. GitHubリポジトリ → Actions → 「Neura Daily Digest」→「Run workflow」で、**Use workflow from** に `codex/model-check` を選んで実行する
+3. 確認用ブランチに加わった `docs/data/{日付}_{HH}.json` で、新しいモデルの要約（`summary_ja`）と本文（`translation_ja`）を数件読む。Discordの投稿でも要約を確認できる
+4. 実行の概要（Summary）で、用語とOSSの結果、`Add learning data` のログで `[WARN]` を確認する。用語は `terms.json` がまだないため `waiting_for_seed` になる（正常）。用語の解説は、5-2の報告と、反映後の最初の配信で確認する
+5. 最後の「Retry Pages deployment」は、確認用ブランチではPagesが動かないため、約3分待って警告を出して終わる（正常）
+6. 確認が終わったら、確認用ブランチを消す
+
+```bash
+git push origin --delete codex/model-check
 ```
 
 ### 5-1. 過去の本文の補完

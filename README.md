@@ -195,7 +195,7 @@ pip install --require-hashes --no-build-isolation -r requirements.txt
 | Neura Backfill Bodies（`backfill.yml`） | 2026-12-01 以降の空の全文翻訳を補う | `limit`（既定10、古い順）、`dry_run`（既定は有効） |
 | Neura Terms Seed（`terms_seed.yml`） | 基礎リストの出典の確認と解説の作成 | `mode`（`check-sources`／`build`）、`limit`、`ids`、`ref` |
 
-`main` に反映する前に、作業ブランチを選んで「Neura Daily Digest」を1回実行し、新しいモデルの結果を確認します。注意点と手順は [`design/neura_setup.md`](design/neura_setup.md) の5-0にあります。
+`main` に反映する前に、確認専用のブランチで「Neura Daily Digest」を1回実行し、新しいモデルの結果を確認します。注意点と手順は [`design/neura_setup.md`](design/neura_setup.md) の5-0にあります。
 
 最初は backfill を dry run、terms seed を `check-sources` で実行します。書き込んだ結果は実行ごとの新しい `codex/*` ブランチに置かれるので、確認してから `main` に反映します。手順は [`design/neura_setup.md`](design/neura_setup.md) の5章にあります。
 
