@@ -109,6 +109,7 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
             #expect(app.model.matcher.terms(in: app.model.library.articles[0].article).map(\.id) == ["RAG"])
             #expect(app.model.lastUpdated == noon)
             #expect(!app.model.lastUpdateFailed)
+            #expect(app.model.updateFailureText == nil)
             #expect(!app.model.isUpdating)
         }
     }
@@ -150,6 +151,7 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
             #expect(!app.model.lastUpdateFailed)
             await app.model.refresh(force: false)
             #expect(app.model.lastUpdateFailed)
+            #expect(app.model.updateFailureText == "更新できませんでした")
             #expect(app.model.hasContent)
             #expect(app.model.lastUpdated == noon)
         }
@@ -234,6 +236,8 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
             await app.client.set("2026-12-23_19.json", .status(500))
             await app.model.refresh(force: false)
             #expect(app.model.lastUpdateFailed)
+            #expect(app.model.updateFailureText == "更新できなかった内容があります")
+            #expect(!app.model.termsFailed)
             app.advance(minutes: 14)
             await app.model.refresh(force: false)
             #expect(await app.indexRequests() == 1)
@@ -245,8 +249,83 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
             await app.client.set("terms.json", .status(404))
             await app.model.refresh(force: false)
             #expect(!app.model.lastUpdateFailed)
+            #expect(!app.model.termsFailed)
             #expect(app.model.hasContent)
             #expect(app.model.todayPick == nil)
+        }
+    }
+
+    @Test func failedTermsAreToldApartFromUnpublishedOnes() async throws {
+        try await withApp { app in
+            await app.client.set("terms.json", .status(500))
+            await app.model.refresh(force: false)
+            #expect(app.model.termsFailed)
+            #expect(app.model.terms.isEmpty && app.model.hasContent)
+            #expect(app.model.updateFailureText == "更新できなかった内容があります")
+            try await app.serve([rag])
+            await app.model.refresh(force: true)
+            #expect(!app.model.termsFailed)
+        }
+    }
+
+    /// 最初の取得では、すべて届くのを待たずに出す。
+    @Test(.timeLimit(.minutes(1))) func contentAppearsBeforeTheUpdateEnds() async throws {
+        try await withApp { app in
+            let days = (1...12).map { today.adding(days: -$0).description }
+            try await app.serve([rag], days: days)
+            let last = try #require(days.last)
+            await app.client.hold("\(last)_19.json")
+            let updating = Task { await app.model.refresh(force: false) }
+            while !app.model.hasContent { try await Task.sleep(for: .milliseconds(5)) }
+            #expect(app.model.isUpdating)
+            #expect(app.model.library.articles.count >= 5)
+            #expect(app.model.todaysArticles?.day == today.adding(days: -1))
+            #expect(app.model.todayPick?.term.id == "RAG")
+            #expect(app.model.lastUpdated == noon)
+            #expect(!app.model.lastUpdateFailed)
+            let version = app.model.contentVersion
+
+            await app.client.release()
+            await updating.value
+            #expect(app.model.library.articles.count == 12)
+            // 途中で出した分は並びを変えず、読み直すのは終わりの1回だけ
+            #expect(app.model.library.articles.map(\.deliveredOn.description) == days)
+            #expect(app.model.contentVersion == version + 1)
+        }
+    }
+
+    @Test func checkingAllFetchesCorrectionsOfOldArticles() async throws {
+        try await withApp { app in
+            let days = ["2026-12-23", "2026-12-01"]
+            try await app.serve([rag], days: days)
+            await app.model.refresh(force: false)
+            await app.client.set("2026-12-01_19.json", .ok(try digest("2026-12-01", ["https://example.com/new"])))
+            await app.model.refresh(force: true)
+            #expect(app.model.library.article(id: "https://example.com/new") == nil)
+            await app.model.refresh(force: true, checksAll: true)
+            #expect(app.model.library.article(id: "https://example.com/new") != nil)
+        }
+    }
+
+    @Test func everyUpdateHasItsOwnNumber() async throws {
+        try await withApp { app in
+            let initial = app.model.updateCount
+            await app.model.refresh(force: false)
+            await app.model.refresh(force: false)
+            #expect(app.model.updateCount == initial + 1)
+            await app.model.refresh(force: true)
+            #expect(app.model.updateCount == initial + 2)
+        }
+    }
+
+    @Test func repeatedTermIDsKeepTheFirst() async throws {
+        let repeated = TermSpec(id: "RAG", origin: .article, related: ["ROS"])
+        try await withApp([rag, ros, repeated]) { app in
+            await app.model.refresh(force: false)
+            #expect(app.model.terms.map(\.id) == ["RAG", "ROS"])
+            #expect(app.model.term(id: "RAG")?.origin == .base)
+            #expect(app.model.glossary.sections(matching: "").flatMap(\.terms).map(\.id) == ["RAG", "ROS"])
+            #expect(app.model.matcher.terms(in: app.model.library.articles[0].article).map(\.id) == ["RAG"])
         }
     }
 
@@ -537,13 +616,14 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
             #expect(app.model.todayPick?.isResolved == false)
             app.model.toggleFavorite("a")
             #expect(app.model.favorites.isEmpty)
-            // 今日の用語を保存できなくても、画面には出す
+            // 今日の用語を保存できなくても、画面には出す。同じ用語をまた選ぶので、知らせない
+            app.model.errorMessage = nil
             app.advance(days: 1)
             app.model.dayChanged()
             #expect(app.model.todayPick?.term.id == "RAG")
+            #expect(app.model.errorMessage == nil)
 
             app.records.saveError = nil
-            app.model.errorMessage = nil
             app.model.learnToday()
             #expect(app.model.errorMessage == nil)
             #expect(app.model.todayPick?.isResolved == true)

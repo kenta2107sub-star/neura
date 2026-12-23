@@ -27,9 +27,7 @@ private struct TermResultList: View {
 
     var body: some View {
         List {
-            if model.lastUpdateFailed, model.hasContent {
-                UpdateFailureNotice()
-            }
+            if model.hasContent { UpdateFailureNotice() }
             ForEach(sections) { section in
                 Section {
                     ForEach(section.terms) { TermRow(term: $0) }
@@ -46,6 +44,11 @@ private struct TermResultList: View {
     @ViewBuilder private var message: some View {
         if !model.hasContent {
             NoContentView()
+        } else if model.terms.isEmpty, model.termsFailed {
+            ContentUnavailableView(
+                "用語を取得できませんでした。引き下げて更新してください", systemImage: "exclamationmark.triangle")
+                // 文の上からでも、一覧を引き下げられるようにする
+                .allowsHitTesting(false)
         } else if model.terms.isEmpty {
             ContentUnavailableView(
                 "用語はまだありません", systemImage: "character.book.closed",

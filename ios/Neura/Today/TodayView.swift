@@ -38,7 +38,7 @@ private struct TodayList: View {
     var body: some View {
         List {
             if model.hasContent {
-                if model.lastUpdateFailed { TodayUpdateFailure() }
+                UpdateFailureNotice()
                 TodayTermSection()
                 TodayReviewSection()
                 TodayArticleSection()
@@ -48,22 +48,6 @@ private struct TodayList: View {
         .overlay {
             if !model.hasContent { NoContentView() }
         }
-    }
-}
-
-/// 更新に失敗して、保存済みの内容を出していることを知らせる。
-private struct TodayUpdateFailure: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label("更新できませんでした", systemImage: "exclamationmark.triangle")
-            if let text = model.lastUpdatedText { Text("最終更新：\(text)") }
-        }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("update-failure")
     }
 }
 

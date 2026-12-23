@@ -24,17 +24,20 @@ struct NoContentView: View {
     }
 }
 
-/// 保存済みの内容を出しているときに、更新の失敗を知らせる。
+/// 内容を出しているときに、更新の失敗を知らせる。失敗していなければ何も出さない。
 struct UpdateFailureNotice: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label("更新できなかった内容があります", systemImage: "exclamationmark.triangle")
-            if let text = model.lastUpdatedText { Text("最終更新：\(text)") }
+        if let failure = model.updateFailureText {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(failure, systemImage: "exclamationmark.triangle")
+                if let text = model.lastUpdatedText { Text("最終更新：\(text)") }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("update-failure")
         }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .accessibilityElement(children: .combine)
     }
 }

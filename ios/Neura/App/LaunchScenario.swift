@@ -11,6 +11,8 @@ enum LaunchScenario: String {
     case offline
     /// 記事はあるが、用語はまだ公開されていない。
     case emptyGlossary
+    /// 記事はあるが、用語を取得できない。
+    case failedTerms
     /// `standard` の3語すべてを、前の日に覚え始めた。
     case review
     /// 内容は `standard` と同じで、通知が許可されない。
@@ -66,6 +68,9 @@ struct FixtureClient: HTTPClient {
         }
         if scenario == .emptyGlossary, name == "terms" {
             return HTTPResult(status: 404, data: Data(), etag: nil)
+        }
+        if scenario == .failedTerms, name == "terms" {
+            return HTTPResult(status: 500, data: Data(), etag: nil)
         }
         guard let file = Bundle.main.url(forResource: "fixture-\(name)", withExtension: "json") else {
             return HTTPResult(status: 404, data: Data(), etag: nil)

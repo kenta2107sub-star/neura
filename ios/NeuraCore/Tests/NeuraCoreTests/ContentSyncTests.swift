@@ -24,6 +24,16 @@ private func entry(_ file: String, _ date: String? = nil) -> DigestEntry {
     #expect(SyncPlanner.files(index: index, cached: [], todayJST: DayKey("2026-12-23")!) == ["2026-12-23_19"])
 }
 
+@Test func planChecksEveryStoredDigestWhenAsked() {
+    let index = ["2026-12-23_19", "2026-11-01_19", "2026-10-01_19"].map { entry($0) }
+    // 一覧から消えても、端末にある配信は確かめる
+    let cached: Set = ["2026-11-01_19", "2026-09-01_19"]
+    let today = DayKey("2026-12-23")!
+    #expect(SyncPlanner.files(index: index, cached: cached, todayJST: today, checksAll: true) == [
+        "2026-12-23_19", "2026-11-01_19", "2026-10-01_19", "2026-09-01_19",
+    ])
+}
+
 // MARK: - 更新
 
 /// 2026-12-23 09:00 JST。
@@ -45,8 +55,15 @@ private func server(_ files: [String] = three) -> FakeClient {
     return FakeClient(responses)
 }
 
-private func sync(_ store: ContentStore, _ client: FakeClient) -> ContentSync {
-    ContentSync(store: store, client: client, baseURL: base)
+private func sync(
+    _ store: ContentStore, _ client: FakeClient, publishInterval: Duration = .seconds(3)
+) -> ContentSync {
+    ContentSync(store: store, client: client, baseURL: base, publishInterval: publishInterval)
+}
+
+/// 2026-12-10 から前の `count` 日分。新しい順。
+private func oldFiles(_ count: Int) -> [String] {
+    (0..<count).map { "\(DayKey("2026-12-10")!.adding(days: -$0))_19" }
 }
 
 @Test func firstRunDownloadsEverything() async throws {
@@ -296,6 +313,150 @@ private func sync(_ store: ContentStore, _ client: FakeClient) -> ContentSync {
         #expect(result.failed == 0 && !result.indexFailed && !result.termsFailed)
         #expect(await client.names.filter { $0 == "index.json" }.count == 2)
         #expect(store.lastUpdated == later)
+    }
+}
+
+// MARK: - 通信できないとき
+
+@Test func stopsStartingRequestsAfterFiveConnectionErrors() async throws {
+    try await withStore { store, _ in
+        let files = oldFiles(20)
+        let client = server(files)
+        for file in files { await client.set("\(file).json", nil) }
+        await client.setDelay(.milliseconds(200))
+        await client.setDelay(.zero, for: "terms.json")
+        let result = await sync(store, client).run(now: now)
+        // 5件目の失敗までに始めた分だけを要求する
+        #expect(await client.names.count == 2 + 8)
+        #expect(result == SyncResult(updated: 2, failed: 20, indexFailed: false, termsFailed: false))
+    }
+}
+
+@Test(arguments: [FakeClient.Response.status(500), .unusable])
+func errorsOfSingleFilesDoNotStopTheOthers(response: FakeClient.Response) async throws {
+    try await withStore { store, _ in
+        let files = oldFiles(20)
+        let client = server(files)
+        for file in files { await client.set("\(file).json", response) }
+        let result = await sync(store, client).run(now: now)
+        #expect(await client.names.count == 22)
+        #expect(result.failed == 20)
+    }
+}
+
+@Test func connectionErrorsWithSuccessesBetweenDoNotStop() async throws {
+    try await withStore { store, _ in
+        let files = oldFiles(20)
+        let client = server(files)
+        for file in files.prefix(4) + files.suffix(4) { await client.set("\(file).json", nil) }
+        let result = await sync(store, client).run(now: now)
+        #expect(await client.names.count == 22)
+        #expect(result == SyncResult(updated: 14, failed: 8, indexFailed: false, termsFailed: false))
+    }
+}
+
+// MARK: - すべての配信の確認
+
+@Test func checkingAllUpdatesOnlyChangedDigests() async throws {
+    try await withStore { store, _ in
+        let files = oldFiles(30)
+        _ = await sync(store, server(files)).run(now: now)
+        let client = server(files)
+        for file in files { await client.set("\(file).json", .status(304)) }
+        let corrected = files[25]
+        await client.set("\(corrected).json", .ok(digestData(String(corrected.prefix(10))), etag: "corrected"))
+        await client.setDelay(.milliseconds(1))
+        let result = await sync(store, client).run(now: now, checksAll: true)
+        // 一覧、用語、直した配信
+        #expect(result == SyncResult(updated: 3, failed: 0, indexFailed: false, termsFailed: false))
+        #expect(await client.names.count == 32)
+        #expect(await client.maxActive == 4)
+        #expect(await client.sentETags["\(corrected).json"] == "\(corrected)-1")
+        #expect(store.etag(for: corrected) == "corrected")
+        #expect(store.digestFiles() == Set(files))
+    }
+}
+
+@Test func checkingAllStopsAfter429() async throws {
+    try await withStore { store, _ in
+        let files = oldFiles(30)
+        _ = await sync(store, server(files)).run(now: now)
+        let client = server(files)
+        await client.set("terms.json", .status(429))
+        await client.setDelay(.milliseconds(200))
+        await client.setDelay(.zero, for: "terms.json")
+        let result = await sync(store, client).run(now: now, checksAll: true)
+        #expect(await client.names.count == 5)
+        #expect(result.failed == 28)
+        #expect(store.digestFiles() == Set(files))
+    }
+}
+
+// MARK: - 途中の表示
+
+/// 途中の合図のたびに、保存されている配信の数を覚える。
+private actor ProgressLog {
+    private(set) var digests: [Int] = []
+    private(set) var results: [SyncResult] = []
+
+    func add(_ result: SyncResult, _ store: ContentStore) {
+        digests.append(store.digestFiles().count)
+        results.append(result)
+    }
+}
+
+@Test(arguments: [(Duration.zero, [5, 30, 55]), (.seconds(60), [5])])
+func longSyncReportsProgressInSteps(interval: Duration, expected: [Int]) async throws {
+    try await withStore { store, _ in
+        let client = server(oldFiles(60))
+        // 用語が先に届くようにする
+        await client.setDelay(.milliseconds(100))
+        await client.setDelay(.zero, for: "terms.json")
+        let log = ProgressLog()
+        let result = await sync(store, client, publishInterval: interval).run(now: now) { await log.add($0, store) }
+        #expect(await log.digests == expected)
+        // 一覧、用語、5件の配信
+        #expect(await log.results.first == SyncResult(updated: 7))
+        #expect(result.updated == 62)
+    }
+}
+
+@Test(.timeLimit(.minutes(1))) func progressWaitsForTheTerms() async throws {
+    try await withStore { store, _ in
+        let files = oldFiles(20)
+        let client = server(files)
+        await client.hold("terms.json")
+        await client.hold("\(files[19]).json")
+        let log = ProgressLog()
+        let syncing = sync(store, client)
+        let running = Task { await syncing.run(now: now) { await log.add($0, store) } }
+        while store.digestFiles().count < 19 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(await log.digests.isEmpty)
+        await client.release("terms.json")
+        while await log.digests.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(await log.results == [SyncResult(updated: 21)])
+        await client.release()
+        _ = await running.value
+        #expect(await log.digests == [19])
+    }
+}
+
+/// 終わったときに読み込むので、短い更新と、内容が変わらない更新では知らせない。
+@Test func shortOrUnchangedSyncReportsNoProgress() async throws {
+    try await withStore { store, _ in
+        let log = ProgressLog()
+        let files = oldFiles(5)
+        let client = server(files)
+        await client.setDelay(.milliseconds(20))
+        await client.setDelay(.zero, for: "terms.json")
+        _ = await sync(store, client).run(now: now) { await log.add($0, store) }
+        #expect(store.digestFiles().count == 5)
+
+        let more = server(oldFiles(20))
+        _ = await sync(store, more).run(now: now)
+        for name in oldFiles(20).map({ "\($0).json" }) + ["terms.json"] { await more.set(name, .status(304)) }
+        _ = await sync(store, more).run(now: now, checksAll: true) { await log.add($0, store) }
+        #expect(await log.digests.isEmpty)
     }
 }
 

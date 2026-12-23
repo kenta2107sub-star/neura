@@ -3,10 +3,14 @@ import NeuraCore
 
 /// ファイル名ごとに決めた応答を返す。応答がないものは、通信できないことにする。
 actor FakeClient: HTTPClient {
-    enum Response {
+    enum Response: Sendable {
         case ok(Data, etag: String? = nil)
         case status(Int)
+        /// 通信はできたが、応答を使えない。
+        case unusable
     }
+
+    private struct UnusableResponse: Error {}
 
     private var responses: [String: Response]
     private var delays: [String: Duration] = [:]
@@ -25,7 +29,8 @@ actor FakeClient: HTTPClient {
         self.responses = responses
     }
 
-    func set(_ name: String, _ response: Response) {
+    /// `nil` なら、通信できないことにする。
+    func set(_ name: String, _ response: Response?) {
         responses[name] = response
     }
 
@@ -38,8 +43,9 @@ actor FakeClient: HTTPClient {
         held.insert(name)
     }
 
-    func release() {
-        held = []
+    /// `name` がなければ、すべて返す。
+    func release(_ name: String? = nil) {
+        if let name { held.remove(name) } else { held = [] }
     }
 
     func waitForRequest() async {
@@ -58,6 +64,7 @@ actor FakeClient: HTTPClient {
         switch responses[name] {
         case let .ok(data, etag): return HTTPResult(status: 200, data: data, etag: etag)
         case let .status(status): return HTTPResult(status: status, data: Data(), etag: nil)
+        case .unusable: throw UnusableResponse()
         case nil: throw URLError(.notConnectedToInternet)
         }
     }

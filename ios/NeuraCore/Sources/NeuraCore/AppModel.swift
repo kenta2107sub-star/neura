@@ -21,8 +21,10 @@ public struct TodayPick: Sendable, Equatable {
     public private(set) var contentVersion = 0
     /// 内容を最後に更新できた日時。
     public private(set) var lastUpdated: Date?
-    /// 最後の更新で、取得できないものがあったか。
-    public private(set) var lastUpdateFailed = false
+    /// 更新を始めるたびに変わる。
+    public private(set) var updateCount = 0
+    /// 最後の更新の結果。更新中は、画面に出した内容までの結果。
+    private var lastResult = SyncResult()
 
     // MARK: 個人の記録
 
@@ -45,6 +47,8 @@ public struct TodayPick: Sendable, Equatable {
     @ObservationIgnored private var waitTime = AppModel.updateInterval
     @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private var loadCount = 0
+    /// 実行中の更新で保存したファイルのうち、画面に出した数。
+    @ObservationIgnored private var shownUpdates = 0
 
     private static let updateInterval: TimeInterval = 15 * 60
     private static let retryInterval: TimeInterval = 60
@@ -76,6 +80,17 @@ public struct TodayPick: Sendable, Equatable {
 
     public var hasContent: Bool { !library.articles.isEmpty || !terms.isEmpty }
     public var isUpdating: Bool { updating != nil }
+
+    /// 最後の更新で、取得できないものがあったか。
+    public var lastUpdateFailed: Bool { lastResult.failed > 0 }
+    /// 最後の更新で、用語を取得できなかったか。まだ公開されていないときは含まない。
+    public var termsFailed: Bool { lastResult.termsFailed }
+
+    /// 最後の更新で取得できないものがあったときの文面。
+    public var updateFailureText: String? {
+        guard lastUpdateFailed else { return nil }
+        return lastResult.indexFailed ? "更新できませんでした" : "更新できなかった内容があります"
+    }
 
     /// 選べる用語がないときと、今日の用語が用語集から消えたときは `nil`。
     public var todayPick: TodayPick? {
@@ -166,7 +181,7 @@ public struct TodayPick: Sendable, Equatable {
         terms = content.terms
         glossary = content.glossary
         matcher = content.matcher
-        termsByID = Dictionary(content.terms.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        termsByID = Dictionary(uniqueKeysWithValues: content.terms.map { ($0.id, $0) })
         contentVersion += 1
         lastUpdated = content.lastUpdated
         isLoaded = true
@@ -175,27 +190,38 @@ public struct TodayPick: Sendable, Equatable {
 
     /// 新しい内容を取得する。`force` でなければ、前回から15分は何もしない。
     /// 前回に一覧を取得できなかったときは、1分だけ待つ。
+    /// `checksAll` なら、直近3日より前の配信も、直されていないかを確かめる。
+    /// 更新中に呼ぶと、その更新が終わるのを待つだけで、新しく始めない。
     /// 呼び出した画面が閉じても、更新は続ける。
-    public func refresh(force: Bool) async {
+    public func refresh(force: Bool, checksAll: Bool = false) async {
         if let updating { return await updating.value }
         let start = now()
         if !force, let lastAttempt,
            (0..<waitTime).contains(start.timeIntervalSince(lastAttempt)) { return }
         lastAttempt = start
+        updateCount += 1
         let task = Task {
-            await update(now: start)
+            await update(now: start, checksAll: checksAll)
             updating = nil
         }
         updating = task
         await task.value
     }
 
-    private func update(now start: Date) async {
-        let result = await sync.run(now: start)
-        if result.updated > 0 || !isLoaded { await load() }
+    private func update(now start: Date, checksAll: Bool) async {
+        shownUpdates = 0
+        // 最初の取得は長くかかるので、すべて届くのを待たずに出す。新しい順に届き、後の分は一覧の下に加わる
+        let result = await sync.run(now: start, checksAll: checksAll) { await self.show($0) }
+        await show(result)
         if !result.indexFailed { lastUpdated = start }
         waitTime = result.indexFailed ? Self.retryInterval : Self.updateInterval
-        lastUpdateFailed = result.failed > 0
+    }
+
+    /// 前に出した後に保存されたものがあれば、読み込んで出す。
+    private func show(_ result: SyncResult) async {
+        if result.updated > shownUpdates || !isLoaded { await load() }
+        shownUpdates = result.updated
+        lastResult = result
     }
 
     private struct Content: Sendable {
@@ -207,7 +233,8 @@ public struct TodayPick: Sendable, Equatable {
 
         init(_ store: ContentStore) {
             library = ArticleLibrary(digests: store.digests())
-            terms = store.terms()
+            var seen = Set<String>()
+            terms = store.terms().filter { seen.insert($0.id).inserted }
             glossary = TermGlossary(terms: terms)
             matcher = TermMatcher(terms: terms)
             lastUpdated = store.lastUpdated
@@ -219,8 +246,8 @@ public struct TodayPick: Sendable, Equatable {
         today = DayKey(date: now(), timeZone: deviceTimeZone())
         todayJST = DayKey(date: now(), timeZone: Self.japan)
         pick = TermPicker.pick(today: today, terms: terms, status: statuses, previous: records.dailyPick)
-        // 保存できなくても、選んだ用語は出す
-        if let pick, pick != records.dailyPick { save { try records.setDailyPick(pick) } }
+        // 保存できなくても、選んだ用語は出す。次も同じように選ぶので、失敗は知らせない
+        if let pick, pick != records.dailyPick { try? records.setDailyPick(pick) }
     }
 
     // MARK: - 記録の操作

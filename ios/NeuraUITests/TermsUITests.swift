@@ -102,6 +102,17 @@ final class TermsUITests: XCTestCase {
     }
 
     @MainActor
+    func testFailedTermsShowHowToRetry() {
+        let app = XCUIApplication.launch(scene: "failedTerms")
+        app.tab("用語").tap()
+        let message = app.staticTexts["用語を取得できませんでした。引き下げて更新してください"]
+        XCTAssertTrue(message.waitForExistence(timeout: uiTimeout))
+        let notice = app.descendants(matching: .any)["update-failure"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(notice.label.contains("更新できなかった内容があります"))
+    }
+
+    @MainActor
     func testFirstLaunchOfflineShowsRetry() {
         let app = XCUIApplication.launch(scene: "offline")
         app.tab("用語").tap()

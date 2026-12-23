@@ -20,8 +20,6 @@ struct SettingsView: View {
                 }
             }
         }
-        // 更新で決まった今日の用語を、保存できないことがある
-        .saveErrorAlert()
     }
 }
 
@@ -34,11 +32,12 @@ private struct UpdateSection: View {
         Section("更新") {
             LabeledContent("最終更新", value: model.lastUpdatedText ?? "まだ更新していません")
             if model.isUpdating {
-                ProgressView("更新中")
+                // 同じ部品を使い回すと、2回目から動かないことがある
+                ProgressView("更新中").id(model.updateCount)
             } else {
                 Button("今すぐ更新") { update() }
                 if hasUpdated {
-                    Text(model.lastUpdateFailed ? "更新できませんでした" : "更新しました")
+                    Text(model.updateFailureText ?? "更新しました")
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("update-result")
                 }
@@ -48,7 +47,8 @@ private struct UpdateSection: View {
 
     private func update() {
         Task {
-            await model.refresh(force: true)
+            // 前に取得した記事が後から直されていれば、それも取り直す
+            await model.refresh(force: true, checksAll: true)
             hasUpdated = true
         }
     }

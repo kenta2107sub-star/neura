@@ -41,9 +41,7 @@ private struct ArticleResultList: View {
 
     var body: some View {
         List {
-            if model.lastUpdateFailed, !model.library.articles.isEmpty {
-                UpdateFailureNotice()
-            }
+            if !model.library.articles.isEmpty { UpdateFailureNotice() }
             ForEach(search.sections ?? []) { section in
                 Section {
                     ForEach(section.articles) { ArticleRow(article: $0) }
