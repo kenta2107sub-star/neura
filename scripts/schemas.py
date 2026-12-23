@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, TypedDict
+from typing import NotRequired, Optional, TypedDict
 
 
 class Source(TypedDict):
@@ -56,6 +56,24 @@ class CollectedArticle(TypedDict):
     body_text: Optional[str]
 
 
+class OssExample(TypedDict):
+    """OSS の使用例1件。"""
+
+    description: str
+    code: str  # README にある文字列
+
+
+class OssGuide(TypedDict):
+    """OSS の使い方（記事の oss 要素）。"""
+
+    repo: str  # "owner/name"
+    what: str  # 150字以内
+    install: list[str]  # README にある導入コマンド。最大5件
+    examples: list[OssExample]  # 最大3件
+    license: Optional[str]  # GitHub API の spdx_id。取得できなければ None
+    source_url: str
+
+
 class Article(TypedDict):
     """summarize.py が出力する最終記事オブジェクト。"""
 
@@ -68,6 +86,7 @@ class Article(TypedDict):
     url: str
     source: str
     published_at: str
+    oss: NotRequired[OssGuide]
 
 
 class DigestTitle(TypedDict):

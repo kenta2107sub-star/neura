@@ -176,18 +176,27 @@ async def fetch_public_bytes(
     *,
     allowed_schemes: tuple[str, ...],
     max_bytes: int,
+    headers: dict[str, str] | None = None,
 ) -> bytes:
-    """公開IPに固定した接続で、上限付きレスポンスを取得する。"""
+    """公開IPに固定した接続で、上限付きレスポンスを取得する。
+
+    headers は raw_url と同じホストにだけ送る。別のホスト（スキームやポートの違いも含む）
+    へ転送された時点で外し、戻されても付け直さない。
+    """
     current_url = validate_public_url(raw_url, allowed_schemes)
     for redirect_count in range(MAX_REDIRECTS + 1):
-        async with session.get(current_url, timeout=HTTP_TIMEOUT, allow_redirects=False) as response:
+        extra = {"headers": headers} if headers else {}
+        async with session.get(current_url, timeout=HTTP_TIMEOUT, allow_redirects=False, **extra) as response:
             if 300 <= response.status < 400 and response.headers.get("Location"):
                 if redirect_count == MAX_REDIRECTS:
                     raise UnsafeUrlError("too many redirects")
-                current_url = validate_public_url(
+                next_url = validate_public_url(
                     urljoin(current_url, response.headers["Location"]),
                     allowed_schemes,
                 )
+                if URL(next_url).origin() != URL(current_url).origin():
+                    headers = None
+                current_url = next_url
                 continue
             response.raise_for_status()
             return await read_limited(response, max_bytes)

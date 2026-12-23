@@ -230,3 +230,58 @@ def test_public_resolver_rejects_private_dns_results(monkeypatch):
 
     with pytest.raises(collect.UnsafeUrlError):
         asyncio.run(collect.PublicInternetResolver().resolve("example.com", 443))
+
+
+# ── fetch_public_bytes の headers ──
+
+
+class _RecordingSession(_FakeSession):
+    def __init__(self, responses):
+        super().__init__(responses)
+        self.calls = []
+
+    def get(self, url, **kwargs):
+        self.calls.append((url, kwargs.get("headers")))
+        return super().get(url)
+
+
+def _redirect(location):
+    return _FakeResponse(status=302, headers={"Location": location})
+
+
+def _fetch_with_headers(session, **kwargs):
+    return asyncio.run(collect.fetch_public_bytes(
+        session, "https://api.github.com/repos/o/r/readme",
+        allowed_schemes=("http", "https"), max_bytes=100, **kwargs,
+    ))
+
+
+def test_fetch_public_bytes_keeps_headers_on_same_host():
+    session = _RecordingSession([_redirect("/repositories/1/readme"), _FakeResponse()])
+    headers = {"Authorization": "Bearer secret"}
+
+    assert _fetch_with_headers(session, headers=headers) == b"ok"
+    assert [h for _, h in session.calls] == [headers, headers]
+
+
+@pytest.mark.parametrize("location", [
+    "https://evil.example/x",
+    "https://api.github.com.evil.example/x",
+    "http://api.github.com/x",  # 同じホストでも平文には送らない
+])
+def test_fetch_public_bytes_drops_headers_once_redirect_leaves_host(location):
+    session = _RecordingSession([
+        _redirect(location), _redirect("https://api.github.com/back"), _FakeResponse(),
+    ])
+    headers = {"Authorization": "Bearer secret"}
+
+    assert _fetch_with_headers(session, headers=headers) == b"ok"
+    assert [h for _, h in session.calls] == [headers, None, None]  # 戻っても付けない
+
+
+def test_fetch_public_bytes_sends_no_headers_by_default():
+    session = _RecordingSession([_FakeResponse()])
+
+    _fetch_with_headers(session)
+
+    assert session.calls[0][1] is None
