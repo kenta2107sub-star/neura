@@ -1,6 +1,14 @@
 /// 用語の学習の状態。記録がない用語は未学習とする。
 public enum TermStatus: String, Codable, Sendable {
     case unlearned, reviewing, known
+
+    public var title: String {
+        switch self {
+        case .unlearned: "未学習"
+        case .reviewing: "復習中"
+        case .known: "知っている"
+        }
+    }
 }
 
 /// ある日の「今日覚える用語」。
@@ -41,14 +49,7 @@ public enum TermPicker {
         return DailyPick(day: today, termID: term.id, origin: term.origin, isResolved: false)
     }
 
-    /// 基礎リストは `order` の順、記事の用語は新しい順。同じなら `id` の順。
     private static func next(_ origin: TermOrigin, in terms: [Term]) -> Term? {
-        terms.filter { $0.origin == origin }.min { a, b in
-            switch origin {
-            // `order` がない用語は後にする
-            case .base: (a.order ?? .max, a.id) < (b.order ?? .max, b.id)
-            case .article: a.addedAt == b.addedAt ? a.id < b.id : a.addedAt > b.addedAt
-            }
-        }
+        terms.filter { $0.origin == origin }.min(by: Term.precedes)
     }
 }

@@ -22,6 +22,11 @@ struct SearchText: Sendable {
         return Array(text.folding(options: options, locale: nil).precomposedStringWithCanonicalMapping.utf8)
     }
 
+    /// 検索欄の文字列を、空白で区切った語に分ける。
+    static func words(in query: String) -> [[UInt8]] {
+        query.split(whereSeparator: \.isWhitespace).map { bytes(String($0), ignoringCase: true) }
+    }
+
     /// `needle` を含むか。`wholeWord` のときは、前後に英数字が続かない箇所だけを一致とする。
     static func contains(_ needle: [UInt8], in text: [UInt8], wholeWord: Bool = false) -> Bool {
         guard !needle.isEmpty else { return false }

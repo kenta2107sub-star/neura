@@ -40,6 +40,13 @@ private func query(
     #expect(library.article(id: "https://example.com/none") == nil)
 }
 
+@Test func articleIsFoundByURL() throws {
+    let library = try library()
+    // 末尾の `/` だけが違っても、同じ記事
+    #expect(library.article(url: URL(string: "https://example.com/3/")!)?.article.title == "RAG の事例")
+    #expect(library.article(url: URL(string: "https://example.com/none")!) == nil)
+}
+
 @MainActor
 @Suite struct ArticleSearchTests {
     @Test func sectionsAreGroupedByDeliveryDay() async throws {

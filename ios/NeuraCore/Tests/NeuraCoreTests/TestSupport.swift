@@ -51,12 +51,17 @@ func makeDigest(_ date: String, _ time: String, _ articles: [Article]) throws ->
     return try ContentDecoder.digest(JSONSerialization.data(withJSONObject: object))
 }
 
-func makeTerm(_ name: String, fullName: String? = nil, aliases: [String] = []) throws -> Term {
+func makeTerm(
+    _ name: String, fullName: String? = nil, aliases: [String] = [], field: String = "分野",
+    origin: TermOrigin = .base, order: Int? = nil, short: String = "一言", detail: String = "詳しい説明",
+    addedAt: String = "2026-12-23"
+) throws -> Term {
     var term: [String: Any] = [
-        "id": name, "name": name, "aliases": aliases, "field": "分野", "kind": "term", "origin": "base",
-        "short": "一言", "detail": "詳しい説明", "sources": [Any](), "added_at": "2026-12-23",
+        "id": name, "name": name, "aliases": aliases, "field": field, "kind": "term", "origin": origin.rawValue,
+        "short": short, "detail": detail, "sources": [Any](), "added_at": addedAt,
     ]
     term["full_name"] = fullName
+    term["order"] = order
     let data = try JSONSerialization.data(withJSONObject: ["schema_version": 1, "terms": [term]])
     return try ContentDecoder.terms(data)[0]
 }

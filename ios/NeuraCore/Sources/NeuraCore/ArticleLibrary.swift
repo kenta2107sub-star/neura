@@ -55,10 +55,13 @@ public struct ArticleLibrary: Sendable {
         articles.first { $0.id == id }
     }
 
+    public func article(url: URL) -> LibraryArticle? {
+        article(id: Self.key(for: url))
+    }
+
     /// 空白で区切った語を、すべて含む記事を返す。
     public func search(_ query: String, filter: ArticleFilter, favorites: Set<String>) -> [LibraryArticle] {
-        let words = query.split(whereSeparator: \.isWhitespace)
-            .map { SearchText.bytes(String($0), ignoringCase: true) }
+        let words = SearchText.words(in: query)
         return zip(articles, texts).compactMap { item, text in
             let selected = switch filter {
             case .all: true

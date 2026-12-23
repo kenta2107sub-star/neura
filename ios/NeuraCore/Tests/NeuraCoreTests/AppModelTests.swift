@@ -11,6 +11,7 @@ private struct TermSpec {
     let id: String
     var origin = TermOrigin.base
     var order: Int?
+    var related: [String] = []
 }
 
 private let rag = TermSpec(id: "RAG", order: 1)
@@ -22,6 +23,7 @@ private func terms(_ specs: [TermSpec]) throws -> Data {
         var term: [String: Any] = [
             "id": spec.id, "name": spec.id, "field": "分野", "kind": "term", "origin": spec.origin.rawValue,
             "short": "一言", "detail": "詳しい説明", "sources": [Any](), "added_at": "2026-12-23",
+            "related_ids": spec.related,
         ]
         term["order"] = spec.order
         return term
@@ -315,6 +317,49 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
             await app.model.refresh(force: false)
             app.model.markKnown("RAG")
             #expect(app.model.todayPick?.isResolved == true)
+        }
+    }
+
+    @Test func termsAreFoundByID() async throws {
+        let specs = [TermSpec(id: "RAG", order: 1, related: ["MoE", "消えた用語", "RAG", "ROS", "MoE"]), ros, moe]
+        try await withApp(specs) { app in
+            #expect(app.model.term(id: "RAG") == nil)
+            await app.model.refresh(force: false)
+            let term = try #require(app.model.term(id: "RAG"))
+            #expect(app.model.term(id: "消えた用語") == nil)
+            // 関連する用語は、データの順。ない用語、自分、重複は除く
+            #expect(app.model.relatedTerms(to: term).map(\.id) == ["MoE", "ROS"])
+            #expect(app.model.glossary.sections(matching: "").flatMap(\.terms).map(\.id) == ["RAG", "ROS", "MoE"])
+        }
+    }
+
+    @Test func nextReviewTextFollowsTheSchedule() async throws {
+        try await withApp { app in
+            await app.model.refresh(force: false)
+            #expect(app.model.nextReviewText(of: "RAG") == nil)
+            app.model.addToReview("RAG")
+            #expect(app.model.nextReviewText(of: "RAG") == "12月24日(木)")
+            // 期限を過ぎて残っている間は、今日出る
+            app.advance(days: 3)
+            app.model.dayChanged()
+            #expect(app.model.nextReviewText(of: "RAG") == "今日")
+            app.model.answer(.remembered, for: "RAG")
+            #expect(app.model.nextReviewText(of: "RAG") == "12月29日(火)")
+            app.model.removeFromReview("RAG")
+            #expect(app.model.nextReviewText(of: "RAG") == nil)
+        }
+    }
+
+    /// 上限の20語に入らなかった用語は、翌日以降に出る。
+    @Test func nextReviewOverTheDailyLimitIsTomorrow() async throws {
+        let specs = (10...30).map { TermSpec(id: "T\($0)") }
+        try await withApp(specs) { app in
+            await app.model.refresh(force: false)
+            for spec in specs { app.model.addToReview(spec.id) }
+            app.advance(days: 1)
+            app.model.dayChanged()
+            #expect(app.model.nextReviewText(of: "T29") == "今日")
+            #expect(app.model.nextReviewText(of: "T30") == "12月25日(金)")
         }
     }
 

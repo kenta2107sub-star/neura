@@ -15,6 +15,7 @@ public struct TodayPick: Sendable, Equatable {
 
     public private(set) var library = ArticleLibrary(digests: [])
     public private(set) var terms: [Term] = []
+    public private(set) var glossary = TermGlossary(terms: [])
     public private(set) var matcher = TermMatcher(terms: [])
     /// 内容を読み込むたびに変わる。内容から計算した結果を、作り直すかの判断に使う。
     public private(set) var contentVersion = 0
@@ -107,6 +108,25 @@ public struct TodayPick: Sendable, Equatable {
         statuses[termID, default: .unlearned]
     }
 
+    /// 用語集にない用語は `nil`。
+    public func term(id: String) -> Term? {
+        termsByID[id]
+    }
+
+    /// 関連する用語のうち、用語集にあるもの。
+    public func relatedTerms(to term: Term) -> [Term] {
+        var seen: Set = [term.id]
+        return term.relatedIDs.filter { seen.insert($0).inserted }.compactMap { termsByID[$0] }
+    }
+
+    /// 復習中の用語が次に出る日の文面。
+    public func nextReviewText(of termID: String) -> String? {
+        guard let state = reviewStates[termID] else { return nil }
+        if reviewQueue.contains(where: { $0.id == termID }) { return "今日" }
+        return ReviewScheduler.nextDue(states: [termID: state], available: [termID], after: today)?
+            .displayText(today: today)
+    }
+
     // MARK: - 読み込みと更新
 
     /// 端末に保存した内容を読み込む。
@@ -119,6 +139,7 @@ public struct TodayPick: Sendable, Equatable {
         guard current == loadCount else { return }
         library = content.library
         terms = content.terms
+        glossary = content.glossary
         matcher = content.matcher
         termsByID = Dictionary(content.terms.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         contentVersion += 1
@@ -155,12 +176,14 @@ public struct TodayPick: Sendable, Equatable {
     private struct Content: Sendable {
         let library: ArticleLibrary
         let terms: [Term]
+        let glossary: TermGlossary
         let matcher: TermMatcher
         let lastUpdated: Date?
 
         init(_ store: ContentStore) {
             library = ArticleLibrary(digests: store.digests())
             terms = store.terms()
+            glossary = TermGlossary(terms: terms)
             matcher = TermMatcher(terms: terms)
             lastUpdated = store.lastUpdated
         }
