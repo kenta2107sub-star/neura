@@ -18,6 +18,8 @@ Phase 8以降：iOSアプリと学習データの追加（Neura側はローカ�
 最終更新：2026-12-23
 ```
 
+**Mac で続ける場合は、最初に `design/plans/2026-12-23-mac-handover.md` を読む。** iOSアプリの画面までのコードは `codex/neura-ios-core` にある。アプリ本体は Xcode で未ビルド。
+
 2026-12-23：iOSアプリの設計書 `design/neura_ios_design.md`（承認済み）と実装計画2件（`design/plans/`）を作成し、実装を始めた。
 
 - Neura側（本文の作り直しと補完、一覧の全件化、用語、OSSの使い方、設計書とREADMEの更新）：実装済み。テストは外部APIを模擬したもので、**GitHub Actions、実際のGemini、実際のGitHub APIのREADME応答（描画済みHTML）では未検証**
