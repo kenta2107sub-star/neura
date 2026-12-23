@@ -9,6 +9,8 @@ enum LaunchScenario: String {
     case longArticle
     /// 保存した内容がなく、通信もできない。
     case offline
+    /// 記事はあるが、用語はまだ公開されていない。
+    case emptyGlossary
 
     static func requested(in arguments: [String]) -> LaunchScenario? {
         guard let flag = arguments.firstIndex(of: "-uiTesting") else { return nil }
@@ -42,6 +44,9 @@ struct FixtureClient: HTTPClient {
         let name = url.deletingPathExtension().lastPathComponent
         if scenario == .longArticle, name == "2026-12-22_19" {
             return HTTPResult(status: 200, data: try LongArticle.digest(), etag: nil)
+        }
+        if scenario == .emptyGlossary, name == "terms" {
+            return HTTPResult(status: 404, data: Data(), etag: nil)
         }
         guard let file = Bundle.main.url(forResource: "fixture-\(name)", withExtension: "json") else {
             return HTTPResult(status: 404, data: Data(), etag: nil)

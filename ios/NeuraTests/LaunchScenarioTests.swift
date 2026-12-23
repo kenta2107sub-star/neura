@@ -33,4 +33,20 @@ import Testing
         await model.refresh(force: false)
         #expect(model.lastUpdateFailed && !model.hasContent)
     }
+
+    @Test func emptyGlossarySceneHasOnlyArticles() async {
+        let model = LaunchScenario.emptyGlossary.makeModel()
+        await model.refresh(force: false)
+        #expect(!model.lastUpdateFailed && model.hasContent)
+        #expect(model.terms.isEmpty && model.todayPick == nil)
+    }
+
+    /// UI テストが使う、表のある用語と、記事から加えた用語。
+    @Test func standardSceneHasATableAndAnArticleTerm() async throws {
+        let model = LaunchScenario.standard.makeModel()
+        await model.refresh(force: false)
+        #expect(model.term(id: "llm-slm")?.table?.columns.count == 4)
+        let url = try #require(model.term(id: "moe")?.sourceArticleURL)
+        #expect(model.library.article(url: url) != nil)
+    }
 }
