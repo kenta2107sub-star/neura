@@ -46,7 +46,7 @@
 
 | フィールド | 型 | 必須 | 制約 | 説明 |
 |---|---|---|---|---|
-| `digests` | `DigestMeta[]` | ✅ | 降順ソート・最大100件 | 各実行スロットのメタ情報一覧 |
+| `digests` | `DigestMeta[]` | ✅ | 降順ソート・全件 | 各実行スロットのメタ情報一覧 |
 | `digests[].date` | `string` | ✅ | YYYY-MM-DD（JST） | 対象日付 |
 | `digests[].time` | `string` | ✅ | HH:00（JST） | 実行時刻 |
 | `digests[].file` | `string` | ✅ | `YYYY-MM-DD_HH` | 日次JSONのファイル名（拡張子なし）。フェッチ先は `docs/data/${file}.json` |
@@ -54,8 +54,7 @@
 | `digests[].categories` | `dict[str,int]` | ✅ | 存在するカテゴリのみ | カテゴリ別件数 |
 | `digests[].titles` | `{t:string,c:string}[]` | ✅ | 最大10件 | ホームに表示する記事タイトル一覧 |
 
-- `archive.py` が各実行後に更新する。同一 `(date, time)` キーは上書き、異なるキーは追記。
-- 100件を超えた場合は末尾（最古）から削除する
+- `archive.py` が各実行後に、全日次JSONから作り直す。件数の上限はない。読めないファイルは `[WARN]` を出して除く
 - `docs/index.html` が起動時にfetchする
 - 検索（SCR-03）は `digests[].file` を列挙して各日次JSONを並列取得する
 - **後方互換**：`file` フィールドがない旧エントリは `date` フィールドをファイル名として使用する
@@ -105,6 +104,18 @@
 | `url` | `string` | ✅ | `https://` or `http://` で始まる | 元記事URL |
 | `source` | `string` | ✅ | 下記5値のいずれか | 情報ソース名 |
 | `published_at` | `string` | ✅ | ISO 8601 UTC | 元記事の公開日時 |
+| `oss` | `OssGuide` | ❌ | OSSを扱う記事だけ | `learn.py` が後から加える（下記） |
+
+**`oss`（OssGuide）の形式**：
+
+| フィールド | 型 | 制約 |
+|---|---|---|
+| `repo` | `string` | `owner/name` |
+| `what` | `string` | 150字以内 |
+| `install` | `string[]` | READMEにある導入コマンド。最大5件。空もある |
+| `examples` | `{description, code}[]` | 最大3件。`code` はREADMEにある文字列。空もある |
+| `license` | `string \| null` | GitHub APIの `spdx_id`。取得できないか `NOASSERTION` なら `null` |
+| `source_url` | `string` | `https://github.com/{repo}` |
 
 **`category` の許容値**：`"ニュース"` / `"研究"` / `"活用事例"` / `"ツール"`
 
@@ -211,6 +222,60 @@
 
 ---
 
+### 1-5. `docs/data/terms.json`（用語データ / FR-10）
+
+```json
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-23T10:00:00Z",
+  "terms": [
+    {
+      "id": "rag",
+      "name": "RAG",
+      "full_name": "Retrieval-Augmented Generation",
+      "aliases": ["検索拡張生成"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 7,
+      "short": "一言の説明",
+      "detail": "もう少し詳しい説明",
+      "use_cases": ["仕事での例"],
+      "table": null,
+      "related_ids": [],
+      "source_article_url": null,
+      "sources": [{"title": "出典名", "url": "https://...", "retrieved_at": "2026-12-23"}],
+      "added_at": "2026-12-23"
+    }
+  ]
+}
+```
+
+（`detail` は形式の例で、実際は200〜400字。）
+
+| フィールド | 規則 |
+|---|---|
+| `id` | 英小文字・数字をハイフンでつないだ形。公開後は変えない |
+| `name` / `full_name` / `aliases` | 名前は必須。正式名称は文字列か `null` |
+| `field` | 「AIの基礎」「RAG・データ」「エージェント・開発ツール」「設計・開発手法」「製造・材料」「ロボット・現場」 |
+| `kind` | `term` / `comparison` / `methods` |
+| `origin` / `order` | `base` は1以上の整数の `order`、`article` は `null` |
+| `short` / `detail` / `use_cases` | 80字以内 / 200〜400字 / 1〜3件 |
+| `table` | `comparison` と `methods` は必須。列は4つまで、1行以上 |
+| `related_ids` | ファイル内にある自分以外の `id` |
+| `source_article_url` | `article` は必須（http/https） |
+| `sources` | `title`・`url`（https）・`retrieved_at`。1件以上、`comparison` と `methods` は2件以上 |
+
+ファイルがなければ空データとして扱う。JSONが壊れている、`schema_version` が1でないなどの場合は `ValueError` とし、上書きしない。保存は一時ファイルからの置き換えで行う。
+
+---
+
+### 1-6. `config/terms_seed.json`（基礎リスト / FR-10）
+
+`{"terms": [...]}` の形で60項目を持つ。各項目は `id`・`name`・`full_name`・`aliases`・`field`・`kind`・`order`・`related_ids`（4件まで）・`source_urls`（https。`comparison` と `methods` は2件以上）の9つ。実行前に全項目を検査し、違反があれば何も取得せず終了する。出典URLは項目ごとの合計で143件、重複を除くと137件。2026-12-23時点で、実際に取得できるかは未確認。
+
+---
+
 ## 2. Pythonスクリプト仕様
 
 ### 2-1. スクリプト間のデータ受け渡し方式
@@ -221,6 +286,8 @@
 collect.py  → /tmp/neura_collected.json     → summarize.py
 collect.py  → /tmp/neura_collect_status.json → archive.py（docs/data/collect_status.json に書き出し）
 summarize.py → /tmp/neura_summarized.json   → notify.py + archive.py
+collect.py  → /tmp/neura_collected.json     → learn.py（記事の本文と元のタイトル）
+archive.py  → docs/data/{今日}_{HH}.json     → learn.py
 ```
 
 ---
@@ -407,6 +474,8 @@ async def main():
 
 応答はストリームで読み、上限を超えた時点で接続を中止する。危険な接続先、DNS解決失敗、リダイレクト上限超過、応答上限超過はいずれも外部URLの取得失敗として扱う。
 
+`fetch_public_bytes()` は任意の `headers` を受け取る（`learn.py` が GitHub API の認証に使う）。ヘッダーは最初のURLと同じスキーム・ホスト・ポートにだけ送り、別の接続先へ転送された時点で外し、戻されても付け直さない。
+
 **`fetch_hackernews(url: str)`**
 ```python
 # 1. GET {url}（既定: https://hacker-news.firebaseio.com/v0/topstories.json）→ ID配列
@@ -534,7 +603,9 @@ def matches_ai_keyword(title: str, source: str, keywords: dict) -> bool:
 ### 2-4. `scripts/summarize.py`（FR-02）
 
 #### 役割
-`/tmp/neura_collected.json` を読み込み、Gemini Flash API を**2段階**で呼び出して要約・全文翻訳・カテゴリ・重要度を生成し、`/tmp/neura_summarized.json` に保存する。
+`/tmp/neura_collected.json` を読み込み、Gemini Flash API を**2段階**で呼び出して要約・全文翻訳・カテゴリ・重要度を生成し、`/tmp/neura_summarized.json` に保存する。モデルは `gemini_client.MODEL_NAME`（`gemini-3.5-flash-lite`）。
+
+`gemini-2.5-flash` への要求は2026-12-01から自動で移行先に回されるため、指定を移行先にそろえた。`temperature` などの廃止された指定は送らない。2026年12月の本文の欠落との因果関係は未確認である。
 
 #### 定数
 
@@ -632,29 +703,31 @@ if len(result_sorted) < slot_max:
 
 バックフィルは最大1回のみ（無限ループ防止）。`remaining` が空、またはバックフィルの
 Stage 1選定結果が0件の場合はそのまま既存の `result_sorted` を採用する
-（Gemini APIコール回数の上限は通常時2回・不足時最大4回）。
+（再試行と本文の作り直しを除くGemini APIコール回数は、通常時2回・不足時最大4回）。
 
 #### `_call_gemini` ヘルパー（APIリトライ共通化）
 
 API例外のみリトライ対象。JSONパース失敗はリトライしない（→ `_call_gemini_json` を使う）。
 
 ```python
-def _call_gemini(client, prompt: str, types) -> str:
-    """最大3回リトライ・30秒間隔。API例外のみリトライ対象。全失敗時は sys.exit(1)。"""
-    for attempt in range(1, 4):
+def _call_gemini(client, prompt: str, types, response_schema=None, timeout: int = GEMINI_TIMEOUT_SELECT) -> str:
+    """最大5回・60秒間隔。全失敗時は sys.exit(1)。"""
+    for attempt in range(1, 6):
         try:
             response = client.models.generate_content(
-                model="gemini-2.5-flash",
+                model=MODEL_NAME,
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
-                    temperature=0.3,
+                    response_schema=response_schema,
+                    max_output_tokens=32768,
+                    http_options=types.HttpOptions(timeout=timeout * 1000),  # ミリ秒指定
                 ),
             )
             return response.text
-        except Exception as e:
-            if attempt < 3:
-                time.sleep(30)
+        except Exception:
+            if attempt < 5:
+                time.sleep(60)
     sys.exit(1)
 ```
 
@@ -795,6 +868,10 @@ GeminiのStage 2出力は信頼しない。`normalize_url()` をキーに、Stag
 
 未知URL、空URL、選定外の収集URL、正規化後に重複するURLは採用しない。これらは `[WARN]` の件数ログだけを残し、Discord通知とアーカイブJSONには含めない。補充時も、補充用に選定した記事だけで別の対応表を作り、同じ検証を適用する。
 
+#### 本文の作り直し（`regenerate_missing_bodies`）
+
+記事の選定と並べ替えが終わった後に実行する。`translation_ja` が空で、収集時の `body_text` がある記事だけが対象。1記事専用のプロンプト（`BODY_PROMPT`。本文は5000文字まで、`<資料>` で囲む）で作り直し、`translation_ja` だけを入れ替える。`generate_json` は最大2回試す。HTTP 429なら残りを中止し、ほかの失敗はその記事を空のまま残して次へ進む。
+
 #### 出力ファイル形式（`/tmp/neura_summarized.json`）
 
 ```json
@@ -818,12 +895,13 @@ GeminiのStage 2出力は信頼しない。`normalize_url()` をキーに、Stag
 | 状況 | 挙動 |
 |---|---|
 | `GEMINI_API_KEY` 未設定 | `[ERROR] GEMINI_API_KEY is not set` をログ出力してexit(1) |
-| Gemini API 失敗（例外） | `[WARN]` をログ出力して30秒待機後リトライ（最大3回）。3回失敗で exit(1) |
+| Gemini API 失敗（例外） | `[WARN]` をログ出力して60秒待機後リトライ（最大5回）。5回失敗で exit(1) |
 | JSONパース失敗（Stage 2） | `[WARN]` をログ出力して30秒待機後リトライ（最大3回）。3回連続失敗で exit(1) |
 | Gemini が非標準カテゴリを返却 | `response_schema` の enum 制約により発生しにくい。それでも非標準値が来た場合は `normalize_category` でマッピング。未知値は `[WARN]` ログ出力後 `select_articles` でフィルタ |
 | Gemini が同じ URL を重複返却 | URL 正規化後に先着1件のみ残して除去（`[WARN] Gemini重複 N件を除去`） |
 | Gemini が未知URL・選定外URLを返却 | その出力を破棄し、収集済み選定記事の元URLだけを出力に使用する |
 | 有効カテゴリの記事が0件 | `[ERROR] 有効カテゴリの記事が0件` をログ出力して exit(1)（後続の notify.py が実行されない） |
+| 本文の作り直しの失敗 | `[WARN]` をログ出力し、`translation_ja` を空のまま保存する |
 | 選出件数が5件未満 | そのまま続行（`[WARN] Only {n} articles selected`） |
 
 ---
@@ -955,63 +1033,27 @@ def main():
     save_json(daily_path, daily_data)
     print(f"[INFO] Created {daily_path}")
 
-    # 2. index.jsonを更新（件数・カテゴリ内訳を集計して追記）
-    from collections import Counter
-    cats = Counter(a["category"] for a in articles)
-    titles = [{"t": a.get("title_ja",""), "c": a.get("category","")} for a in articles[:10]]
-    meta = {
-        "date": today,
-        "time": time_str,
-        "file": file_key,
-        "count": len(articles),
-        "categories": dict(cats),
-        "titles": titles,
-    }
-
-    index_path = "docs/data/index.json"
-    index = load_json(index_path) if os.path.exists(index_path) else {"digests": []}
-    # 同一 (date, time) の既存エントリを除去してから先頭に追加
-    key = (today, time_str)
-    index["digests"] = [d for d in index["digests"] if (d["date"], d.get("time","")) != key]
-    index["digests"].insert(0, meta)
-    index["digests"] = index["digests"][:100]
-    save_json(index_path, index)
-    print(f"[INFO] Updated index.json: {len(index['digests'])} digests")
+    # 2. index.json を全日次JSONから作り直す（件数の上限なし）
+    index = rebuild_index("docs/data")
+    save_json("docs/data/index.json", index)
 
     # 3. git commit & push
-    run_git_commands(today)
+    commit_and_push(f"chore: add daily digest {today}", ["docs/data/"])
 
-def run_git_commands(today: str):
-    commit_commands = [
-        ["git", "config", "user.email", "github-actions[bot]@users.noreply.github.com"],
-        ["git", "config", "user.name", "github-actions[bot]"],
-        ["git", "add", "docs/data/"],
-        ["git", "commit", "-m", f"chore: add daily digest {today}"],
-    ]
-    for cmd in commit_commands:
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        if result.returncode != 0:
-            print(f"[ERROR] Git command failed: {' '.join(cmd)}")
-            print(result.stderr)
-            sys.exit(1)
+def rebuild_index(data_dir: str) -> dict:
+    """[0-9][0-9][0-9][0-9]-*.json を全件読み、(date, time) の降順で返す。
+    date・time・articles の型が不正、または読めないファイルは [WARN] を出して除く。
+    各エントリは date, time, file, count, categories, titles（先頭10件）。
+    """
 
-    # push が non-fast-forward で失敗した場合（設定画面が同タイミングで
-    # config/config.json を更新した等）、pull --rebase 後に1回だけ再試行する
-    push = subprocess.run(["git", "push"], capture_output=True, text=True)
-    if push.returncode != 0:
-        print("[WARN]  archive: git push 失敗（non-fast-forward の可能性）→ git pull --rebase 後に1回だけ再試行")
-        print(push.stderr)
-        rebase = subprocess.run(["git", "pull", "--rebase"], capture_output=True, text=True)
-        if rebase.returncode != 0:
-            print("[ERROR] Git command failed: git pull --rebase")
-            print(rebase.stderr)
-            sys.exit(1)
-        retry = subprocess.run(["git", "push"], capture_output=True, text=True)
-        if retry.returncode != 0:
-            print("[ERROR] Git command failed: git push (retry)")
-            print(retry.stderr)
-            sys.exit(1)
+def commit_and_push(message: str, paths: list[str]) -> None:
+    """github-actions[bot] として paths だけを add・commit して push する。learn.py も使う。
+    add・commit の失敗は exit(1)。push が non-fast-forward 等で失敗した場合は、
+    git pull --rebase 後に1回だけ再試行し、失敗すれば exit(1)。
+    """
 ```
+
+`save_json` は `<パス>.tmp` に書いてから `os.replace` で置き換える。途中で失敗しても元のファイルは残る。
 
 #### エラーハンドリング
 
@@ -1043,6 +1085,90 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 ```
 
 `allowed_mentions` はトップレベルに置く。`@everyone`、`@here`、ユーザーまたはロールへのメンション表記はタイトルとして表示するが、Discordには解析・通知させない。
+
+---
+
+### 2-8. `scripts/gemini_client.py`
+
+| 名前 | 内容 |
+|---|---|
+| `MODEL_NAME` | `gemini-3.5-flash-lite` |
+| `CallBudget(limit)` | 1回の実行で使える呼び出し回数。再試行も1回に数え、残りがなければ `QuotaExceeded` |
+| `generate_json(client, prompt, schema, budget, timeout_s=120, attempts=2, wait_s=10)` | JSONを生成してパースする。HTTP 429は待たずに `QuotaExceeded`、ほかの失敗は `attempts` 回試して `GeminiError` |
+| `strip_material_end(text)` | 資料の中の `</資料>` を、入れ子も含めて取り除く |
+
+---
+
+### 2-9. `scripts/terms_store.py`（FR-10）
+
+`load_terms` / `save_terms` は §1-5 の規則で読み書きする。`validate_term(term, known_ids)` は違反の説明を返す。`find_duplicate` は名前・正式名称・別名を NFKC、小文字化、空白・ハイフン・中黒の除去でそろえて比べる（`ＲＡＧ`・`rag`・`RAG` は同じ）。
+
+---
+
+### 2-10. `scripts/term_builder.py`（FR-10）
+
+- `fetch_source`：`fetch_public_bytes`（http/https、2 MiBまで）で取得する。HTMLは `trafilatura` で本文を取り出し、テキストはそのまま使う。PDFと、本文が300字未満のページは使わない。20,000字まで
+- `build_term`：`https` でない出典と同じ内容の出典を除き、足りなければGeminiを呼ばない。Geminiには `short`・`detail`・`use_cases`・`table`・`evidence`（対象、出典番号、引用）を返させ、ほかの項目は基礎リストと取得結果から決める。違反があれば内容を添えて1回だけ作り直す
+- `verify_evidence`：`short`・`detail`・表の各行に引用があること、引用が10字以上で指定の出典の本文に含まれること（NFKC後、空白を除いて比較）、比較と方法の一覧は2件以上の異なる出典から引用していることを確かめる
+
+この検査は引用が出典にあることを確かめるだけで、解説の意味の正しさ、引用が説明を裏づけていること、出典の信頼性は保証しない。引用は `terms.json` に保存せず、手動実行の報告に載せる。`use_cases` は検査しない。
+
+---
+
+### 2-11. `scripts/build_seed_terms.py`（FR-10、手動）
+
+引数は `--mode check-sources|build`、`--limit`（10）、`--interval`（項目の間の待ち5秒）、`--ids`、`--seed`、`--terms`、`--report`。
+
+- `check-sources`：全出典を同時5件まで取得し、ok/failedと字数を報告する。Geminiを呼ばず、書き込まない
+- `build`：`order` の順に未作成の項目を作る。1項目のGemini呼び出しは最大4回（作成2回 × API再試行2回）。1件できるごとに保存する。上限に達したら残りを `quota` として終え、次の実行で続きから作る
+- 作成済みの基礎の用語には、`name`・`full_name`・`aliases`・`field`・`order`・`related_ids` を基礎リストの値で反映する（規則に反する場合は元のまま報告する）
+- 結果は `built` / `rejected` / `no_sources` / `quota` / `skipped`
+
+---
+
+### 2-12. `scripts/article_terms.py`（FR-10）
+
+1. 同じ日に記事由来の用語を加えていれば何もしない
+2. 配信記事（要約、要点、収集時の本文の先頭1000字）から、候補を最大3つ挙げさせる。配信記事にないURLの候補と、名前がその記事に出てこない候補は捨てる
+3. 既存の用語と、基礎リストの未作成の項目に重なる候補を除く
+4. Wikipedia API（`ja`、なければ `en`。曖昧さ回避は使わない）と、記事の本文（`https`、300字以上。収集時の最大5000字）を出典にする
+5. 正式名称と別名は、出典に出てくるものだけを残す。`id` は英数字の名前から作り、作れないか重なる場合は `term-` ＋名前の SHA-256 の先頭10桁
+6. `build_term` で最初に合格した1語を加える（`kind` は `term`）
+
+---
+
+### 2-13. `scripts/oss_enricher.py`（FR-11）
+
+- `repo_from_url`：`github.com` の `/{owner}/{name}` だけをリポジトリとみなす。`features`・`topics` などGitHub自体のページは除く
+- URLがリポジトリでない記事は、分類が「ツール」「活用事例」の場合だけページ内のリンクを調べ、名前が元のタイトルか `title_ja` に含まれる候補を最大3件とる
+- READMEは、GitHub が描画した HTML を取得する（`Accept: application/vnd.github.html+json`）。Markdown は自分で解析しない。表示される文章の先頭20,000字（コードブロックは ```` ``` ```` で区切る）をGeminiに渡す。コメントと `script`・`style`・`template`・`noscript`・`svg`・`math` の中身は使わない。HTMLでない、タグが閉じていない、文章がない場合は使い方を作らない
+- `install` と `code` は、1つの `<pre>` の連続する行全体か、`<pre>` の外の1つの `<code>` 全体と一致するものだけを残す。共通の字下げと行頭の `$ ` は除いて比べ、行末の `\` で続くコマンドの途中は採用しない。空やコメント行（`#`・`//`）だけの値は採用しない
+- 中に `br`・`span`・`code`・`a`・`b`・`i`・`em`・`strong` 以外の要素がある `<pre>` は照合に使わない。非表示の要素を含む `<code>` も使わない
+- 実際の GitHub API の応答では未確認（テストは模擬の HTML）
+- `what` が150字を超える場合は150字以内の最後の文末で切り、切れなければ使い方を作らない
+- Geminiの呼び出しは1リポジトリ1回（再試行なし）。同じリポジトリは1回だけ処理して使い回す
+
+「READMEにある」ことは、コマンドの安全性を保証しない。
+
+---
+
+### 2-14. `scripts/learn.py`（FR-10・FR-11）
+
+```
+当日（JST）の docs/data/{日付}_{HH}.json のうち、時刻が最も新しいものを対象にする（なければ終了）
+  → 用語の処理（呼び出し最大4回）。追加できた場合だけ terms.json を保存
+  → OSSの処理（呼び出し最大5回）。追加できた場合だけ日次JSONを保存
+     用語がAPIの上限（429）に達した日は省く
+  → 変更したファイルだけを "chore: add learning data {日付}" でコミットして push
+```
+
+`GEMINI_API_KEY` がなければ何もしない。`/tmp/neura_collected.json` が読めなければ本文なしで続ける。用語とOSSは独立していて、片方の失敗はもう片方を止めない。`terms.json` が壊れている場合は上書きせず、用語の処理だけを失敗にする。`index.json` は変えない。
+
+---
+
+### 2-15. `scripts/backfill_bodies.py`（FR-12、手動）
+
+引数は `--since`（2026-12-01）、`--until`（今日JST）、`--limit`（10、古い順）、`--dry-run`。本文は公開IPに固定した接続で取り直し、§2-4の1記事用プロンプトで `translation_ja` を作る。1件ごとに保存し、ほかの項目は変えない。HTTP 429なら残りを `quota` とする。取得や生成に失敗し続ける記事は毎回先頭に来るため、件数が `limit` に達する場合は `limit` を大きくする。
 
 ---
 
@@ -1490,7 +1616,7 @@ async function saveSettings(config, prevSchedules) {
 
 ```python
 # scripts/schemas.py（共通型定義ファイル。types.pyは標準ライブラリと衝突するため不可）
-from typing import TypedDict, Optional
+from typing import NotRequired, Optional, TypedDict
 
 class Source(TypedDict):
     name: str
@@ -1533,6 +1659,7 @@ class Article(TypedDict):
     url: str
     source: str
     published_at: str
+    oss: NotRequired[OssGuide]  # OssExample・OssGuide は §1-2 の oss の形
 
 class DailyDigest(TypedDict):
     date: str            # YYYY-MM-DD
@@ -1545,7 +1672,9 @@ class DigestMeta(TypedDict):
     categories: dict[str, int] # カテゴリ別件数（存在するカテゴリのみ）
 
 class DigestIndex(TypedDict):
-    digests: list[DigestMeta]  # 降順・最大100件
+    digests: list[DigestMeta]  # 降順・全件（件数の上限なし）
+
+# 用語（§1-5）：TermSource・TermTable・Term も scripts/schemas.py に定義する
 ```
 
 ### 4-2. フロントエンド型（JSDoc形式）
@@ -1578,7 +1707,7 @@ class DigestIndex(TypedDict):
  * @property {Object.<string, number>} categories  - カテゴリ別件数
  *
  * @typedef {Object} DigestIndex
- * @property {DigestMeta[]} digests  - 降順・最大100件
+ * @property {DigestMeta[]} digests  - 降順・全件
  */
 
 /**
@@ -1640,6 +1769,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write        # git push のために必要
+      actions: write         # Pages デプロイ失敗時の再実行に必要
 
     steps:
       - name: Checkout
@@ -1676,9 +1806,29 @@ jobs:
       - name: Archive to GitHub Pages (FR-04)
         run: python scripts/archive.py
         # GITHUB_TOKEN はcheckout時に自動設定されるため env: 不要
+
+      - name: Add learning data (terms and OSS)
+        continue-on-error: true   # 失敗しても配信は成功にする
+        timeout-minutes: 25
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # README・ライセンスの取得に使う
+        run: python scripts/learn.py
+
+      - name: Retry Pages deployment if it fails
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          # HEAD は push できていない場合があるので、リモートにある最後のコミットを監視する
+          SHA=$(git rev-parse "origin/$BRANCH")
+          # 以下、そのコミットの "pages build and deployment" を確認し、失敗なら再実行する
 ```
 
-`daily.yml`、`remind.yml`、`weekly.yml` はすべて同じルールを適用する。`actions/checkout` と `actions/setup-python` の参照は、検証済みリリースの40文字完全SHAに固定する。依存更新時にActionsを更新する場合も、タグやブランチ参照へ戻さない。
+手動の `terms_seed.yml` と `backfill.yml` の入力と出力は `neura_architecture.md` を参照する。どちらも `permissions: contents: write` で、結果は `main` ではなく実行ごとの `codex/*` ブランチへ push する。
+
+すべてのワークフローに同じルールを適用する。`actions/checkout` と `actions/setup-python` の参照は、検証済みリリースの40文字完全SHAに固定する。依存更新時にActionsを更新する場合も、タグやブランチ参照へ戻さない。
 
 ---
 
@@ -1690,7 +1840,7 @@ jobs:
 | ERR-02 | FR-05 | フロントエンド | 存在しない `?date=` を指定 | SCR-02にエラーメッセージ＋「← 一覧に戻る」を表示 |
 | ERR-03 | FR-05 | フロントエンド | 当日13時前にアクセス（JSONがまだ存在しない） | ERR-02と同じメッセージを表示 |
 | ERR-04 | FR-01 | `collect.py` | 全収集ソースが失敗 | `[ERROR] All sources failed` をログ出力してexit(1) |
-| ERR-05 | FR-02 | `summarize.py` | Gemini APIタイムアウト（最大3回リトライ後exit(1)）・JSONパース失敗（Stage 2で最大3回リトライ後exit(1)） | `[ERROR]` をログ出力してexit(1)、Discord通知なし |
+| ERR-05 | FR-02 | `summarize.py` | Gemini APIタイムアウト（最大5回試行後exit(1)）・JSONパース失敗（Stage 2で最大3回リトライ後exit(1)） | `[ERROR]` をログ出力してexit(1)、Discord通知なし |
 | ERR-06 | FR-03 | `notify.py` | Discord Webhook失敗 | `[ERROR]` をログ出力してexit(1) |
 | ERR-07 | FR-04 | `archive.py` | gitコミット失敗 | `[ERROR]` をログ出力してexit(1) |
 | ERR-08 | FR-06 | フロントエンド（SCR-04） | GitHub API 401（PAT認証失敗） | バナー表示：`"GitHub PATの認証に失敗しました。PATが正しいか確認してください。"` |
@@ -1700,6 +1850,9 @@ jobs:
 | ERR-12 | FR-06 | フロントエンド（SCR-04） | URL が空または `https://` 以外 | ソースセクション上部に表示：`"URLが未入力またはhttps://で始まっていないソースがあります。"` 該当行URL欄を赤枠表示 |
 | ERR-13 | - | - | 欠番（`daily.yml` のcron式を更新する旧仕様を廃止したため未使用） | - |
 | ERR-14 | FR-06 | フロントエンド（SCR-04） | cron-job.org API の PATCH 失敗（APIキー無効・ジョブID誤り・CORS等） | バナー表示：`"設定は保存しましたが、cron-job.org のスケジュール更新に失敗しました。APIキーとジョブIDを確認してください。"`。`config.json` は保存済みだが、成功トーストで直後に消さない。次回以降に対象全ジョブの同期が成功した場合のみ解除する |
+| ERR-15 | FR-10・FR-11 | `learn.py` | 用語またはOSSの処理の失敗、読めないファイル | `[WARN]` をログ出力し、できた分だけ保存する。ワークフローは成功 |
+| ERR-16 | FR-02・FR-10〜12 | 本文の作り直し・用語・OSS・補完 | Gemini APIの上限（HTTP 429） | 待たずに残りを中止する |
+| ERR-17 | FR-10・FR-12 | `build_seed_terms.py`・`backfill_bodies.py` | APIキー未設定（`check-sources` は不要）、基礎リストが不正 | `[ERROR]` をログ出力してexit(1) |
 
 > ERR-04〜07はすべてGitHub Actionsのログおよびワークフロー失敗通知で検知する。
 > - ERR-04・ERR-05：Pythonスクリプトのexit(1)によりワークフローが失敗状態になる。GitHub Actionsのデフォルト失敗通知（メール等）で検知する
