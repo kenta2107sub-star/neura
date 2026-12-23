@@ -15,11 +15,11 @@ import time
 from datetime import datetime, timezone, timedelta
 
 from config_loader import DEFAULT_GEMINI_PROMPT, load_config
+from gemini_client import MODEL_NAME, QuotaExceeded, generate_json
 from schemas import Article, CollectedArticle
 
 INPUT_PATH = "/tmp/neura_collected.json"
 OUTPUT_PATH = "/tmp/neura_summarized.json"
-MODEL_NAME = "gemini-2.5-flash"
 GEMINI_TIMEOUT_SELECT = 30      # NF-01：Stage 1（軽量な選定処理）
 GEMINI_TIMEOUT_TRANSLATE = 120  # NF-01：Stage 2（本文フル翻訳の重い処理。30秒では504 DEADLINE_EXCEEDEDが多発したため）
 BODY_MAX_CHARS_SELECT = 700      # Stage 1 選定用（タイトル＋冒頭のみ）
@@ -206,7 +206,6 @@ def _call_gemini(client, prompt: str, types, response_schema=None, timeout: int 
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
                     response_schema=response_schema,
-                    temperature=0.3,
                     max_output_tokens=32768,
                     http_options=types.HttpOptions(timeout=timeout * 1000),  # ミリ秒指定（NF-01）
                 ),
@@ -239,6 +238,53 @@ def _call_gemini_json(client, prompt: str, types, response_schema=None, max_retr
                 time.sleep(retry_wait)
     print("[ERROR] Gemini API failed after all retries")
     sys.exit(1)
+
+
+def regenerate_missing_bodies(
+    client,
+    results: list[Article],
+    collected: list[CollectedArticle],
+    template: str,
+    types,
+    schema,
+) -> list[Article]:
+    """本文を取得できたのに translation_ja が空の記事だけを、1回作り直す。
+
+    入れ替えるのは translation_ja だけ。失敗は記録に残すだけで、記事の保存は止めない。
+    """
+    originals = {normalize_url(a["url"]): a for a in collected}
+    regenerated = list(results)
+
+    for i, article in enumerate(results):
+        if (article.get("translation_ja") or "").strip():
+            continue
+        key = normalize_url(article["url"])
+        original = originals.get(key)
+        if not original or not (original.get("body_text") or "").strip():
+            continue
+
+        print(f"[INFO]  summarize: 本文が空のため作り直し: {article['url']}")
+        try:
+            raw = generate_json(client, build_prompt([original], template), schema,
+                                timeout_s=GEMINI_TIMEOUT_TRANSLATE)
+            body = next(
+                (item.get("translation_ja") for item in raw
+                 if isinstance(item, dict) and isinstance(item.get("url"), str)
+                 and normalize_url(item["url"]) == key),
+                None,
+            )
+            if not isinstance(body, str) or not body.strip():
+                print(f"[WARN]  summarize: 作り直しても本文が空: {article['url']}")
+                continue
+            regenerated[i] = {**article, "translation_ja": body.replace("\\n", "\n")}
+        except QuotaExceeded as e:
+            # 続けても失敗するため、残りの作り直しは中止する
+            print(f"[WARN]  summarize: 上限に達したため本文の作り直しを中止: {article['url']} ({e})")
+            break
+        except Exception as e:
+            print(f"[WARN]  summarize: 本文の作り直しに失敗: {article['url']} ({e})")
+
+    return regenerated
 
 
 def main() -> None:
@@ -358,6 +404,10 @@ def main() -> None:
 
     if len(result_sorted) < slot_max:
         print(f"[WARN]  summarize: Only {len(result_sorted)} articles selected")
+
+    result_sorted = regenerate_missing_bodies(
+        client, result_sorted, articles, config["gemini_prompt"], types, article_schema,
+    )
 
     save_json(OUTPUT_PATH, result_sorted)
     print(f"[INFO]  summarize: 完了 → {len(result_sorted)}件選出 → {OUTPUT_PATH}")

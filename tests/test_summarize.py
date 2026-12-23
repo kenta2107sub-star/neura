@@ -230,6 +230,7 @@ def test_main_stage1_select_n_buffers_slot_max_capped_at_select_max(tmp_path, mo
 
     with patch("summarize.load_config", return_value=config_narrow_genres), \
          patch("summarize._call_gemini", return_value=stage1_urls) as mock_stage1, \
+         patch("summarize.generate_json", return_value=[]), \
          patch("summarize._call_gemini_json", return_value=gemini_result):
         summarize.main()
 
@@ -394,6 +395,7 @@ def test_main_backfills_shortfall_from_unused_articles(tmp_path, monkeypatch):
 
     with patch("summarize.load_config", return_value=config_single_genre), \
          patch("summarize._call_gemini", side_effect=[stage1_urls, backfill_urls]) as mock_stage1, \
+         patch("summarize.generate_json", return_value=[]), \
          patch("summarize._call_gemini_json", side_effect=[stage2_result, backfill_result]) as mock_stage2:
         summarize.main()
 
@@ -434,6 +436,7 @@ def test_main_skips_backfill_when_no_articles_remain(tmp_path, monkeypatch):
 
     with patch("summarize.load_config", return_value=config_single_genre), \
          patch("summarize._call_gemini", return_value=stage1_urls) as mock_stage1, \
+         patch("summarize.generate_json", return_value=[]), \
          patch("summarize._call_gemini_json", return_value=stage2_result):
         summarize.main()
 
@@ -487,3 +490,127 @@ def test_main_exits_when_zero_articles_after_filter(tmp_path, monkeypatch):
         with pytest.raises(SystemExit) as exc:
             summarize.main()
     assert exc.value.code == 1
+
+
+# ── 空の本文の作り直し ──────────────────────────────────────────
+
+def _result(url, translation=None, **extra):
+    return {"url": url, "title_ja": "元の題", "summary_ja": "元の要約", "key_points": [],
+            "translation_ja": translation, "category": "ニュース", "importance": 3, **extra}
+
+
+def _regen_client(*responses):
+    """responses の順に応答する Gemini クライアント。例外を渡すと送出する。"""
+    import json as json_mod
+    from unittest.mock import MagicMock
+
+    client = MagicMock()
+    client.models.generate_content.side_effect = [
+        r if isinstance(r, Exception) else MagicMock(text=json_mod.dumps(r, ensure_ascii=False))
+        for r in responses
+    ]
+    return client
+
+
+def test_regenerate_only_articles_with_fetched_body():
+    collected = [
+        _collected(url="https://x.com/1", body="本文1"),
+        _collected(url="https://x.com/2", body=None),
+        _collected(url="https://x.com/3", body="本文3"),
+    ]
+    results = [_result("https://x.com/1"), _result("https://x.com/2"), _result("https://x.com/3", "既存の訳")]
+    client = _regen_client([_result("https://x.com/1", "新しい訳\\n2行目")])
+
+    out = summarize.regenerate_missing_bodies(client, results, collected, "{articles}", None, None)
+
+    assert client.models.generate_content.call_count == 1
+    prompt = client.models.generate_content.call_args.kwargs["contents"]
+    assert "本文1" in prompt and "本文3" not in prompt
+    assert [a["translation_ja"] for a in out] == ["新しい訳\n2行目", None, "既存の訳"]
+
+
+def test_regenerate_keeps_other_fields():
+    collected = [_collected(url="https://x.com/1")]
+    client = _regen_client([_result("https://x.com/1", "訳", title_ja="別の題", importance=5)])
+
+    out = summarize.regenerate_missing_bodies(
+        client, [_result("https://x.com/1")], collected, "{articles}", None, None)
+
+    assert out == [_result("https://x.com/1", "訳")]
+
+
+def test_regenerate_failure_keeps_null_and_logs(capsys):
+    collected = [_collected(url="https://x.com/1")]
+    client = _regen_client([_result("https://x.com/1", "")])
+
+    out = summarize.regenerate_missing_bodies(
+        client, [_result("https://x.com/1")], collected, "{articles}", None, None)
+
+    assert out[0]["translation_ja"] is None
+    assert client.models.generate_content.call_count == 1  # 記事ごとに1回だけ
+    log = capsys.readouterr().out
+    assert "[WARN]" in log and "https://x.com/1" in log
+
+
+def test_regenerate_api_error_continues_with_next_article(capsys):
+    collected = [_collected(url="https://x.com/1"), _collected(url="https://x.com/2")]
+    client = _regen_client(RuntimeError("x"), RuntimeError("x"), [_result("https://x.com/2", "訳2")])
+
+    with patch("time.sleep"):
+        out = summarize.regenerate_missing_bodies(
+            client, [_result("https://x.com/1"), _result("https://x.com/2")],
+            collected, "{articles}", None, None)
+
+    assert [a["translation_ja"] for a in out] == [None, "訳2"]
+    assert "https://x.com/1" in capsys.readouterr().out
+
+
+def test_regenerate_stops_on_quota(capsys):
+    from google.genai import errors
+
+    collected = [_collected(url="https://x.com/1"), _collected(url="https://x.com/2")]
+    client = _regen_client(errors.APIError(429, {"error": {"message": "q", "status": "RESOURCE_EXHAUSTED"}}))
+    results = [_result("https://x.com/1"), _result("https://x.com/2")]
+
+    out = summarize.regenerate_missing_bodies(client, results, collected, "{articles}", None, None)
+
+    assert out == results
+    assert client.models.generate_content.call_count == 1
+    assert "上限" in capsys.readouterr().out
+
+
+def test_call_gemini_does_not_send_temperature():
+    from unittest.mock import MagicMock
+
+    from google.genai import types
+
+    client = MagicMock()
+    client.models.generate_content.return_value.text = "ok"
+
+    summarize._call_gemini(client, "prompt", types)
+
+    kwargs = client.models.generate_content.call_args.kwargs
+    assert kwargs["config"].temperature is None
+    assert kwargs["model"] == "gemini-3.5-flash-lite"
+
+
+def test_main_saves_regenerated_body(tmp_path, monkeypatch):
+    """main が保存の直前に、空の本文を作り直して保存すること。"""
+    import json as json_mod
+
+    collected_path = tmp_path / "collected.json"
+    collected_path.write_text(json_mod.dumps([_collected(url="https://x.com/0")]), encoding="utf-8")
+    output_path = tmp_path / "out.json"
+    monkeypatch.setattr(summarize, "INPUT_PATH", str(collected_path))
+    monkeypatch.setattr(summarize, "OUTPUT_PATH", str(output_path))
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy")
+    _mock_google_genai(monkeypatch)
+
+    with patch("summarize.load_config", return_value=config_loader.DEFAULT_CONFIG), \
+         patch("summarize._call_gemini", return_value='["https://x.com/0"]'), \
+         patch("summarize._call_gemini_json", return_value=[_result("https://x.com/0")]), \
+         patch("summarize.generate_json", return_value=[_result("https://x.com/0", "訳")]):
+        summarize.main()
+
+    saved = json_mod.loads(output_path.read_text(encoding="utf-8"))
+    assert saved[0]["translation_ja"] == "訳"
