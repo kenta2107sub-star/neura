@@ -60,3 +60,42 @@ func makeTerm(_ name: String, fullName: String? = nil, aliases: [String] = []) t
     let data = try JSONSerialization.data(withJSONObject: ["schema_version": 1, "terms": [term]])
     return try ContentDecoder.terms(data)[0]
 }
+
+// MARK: - 端末内の保存
+
+/// 使い終わったら消す、まだ作られていないフォルダを持つ保存先。
+func withStore(_ body: (ContentStore, URL) throws -> Void) throws {
+    let directory = temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    try body(ContentStore(directory: directory), directory)
+}
+
+func withStore(_ body: (ContentStore, URL) async throws -> Void) async throws {
+    let directory = temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    try await body(ContentStore(directory: directory), directory)
+}
+
+private func temporaryDirectory() -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("neura-\(UUID().uuidString)")
+}
+
+func digestData(_ date: String) -> Data {
+    Data(#"{"date":"\#(date)","time":"19:00","articles":[]}"#.utf8)
+}
+
+/// `day` がなければ、ファイル名の先頭を日付にする。
+func indexData(_ files: [String], day: String? = nil) -> Data {
+    let entries = files.map {
+        #"{"file":"\#($0)","date":"\#(day ?? String($0.prefix(10)))","time":"19:00","count":0}"#
+    }
+    return Data(#"{"digests":[\#(entries.joined(separator: ","))]}"#.utf8)
+}
+
+func termsData(_ names: [String]) -> Data {
+    let terms = names.map {
+        #"{"id":"\#($0)","name":"\#($0)","field":"分野","kind":"term","origin":"base","short":"一言","#
+            + #""detail":"詳しい説明","sources":[],"added_at":"2026-12-23"}"#
+    }
+    return Data(#"{"schema_version":1,"terms":[\#(terms.joined(separator: ","))]}"#.utf8)
+}

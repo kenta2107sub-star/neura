@@ -1,0 +1,280 @@
+import Foundation
+import Testing
+import NeuraCore
+
+// MARK: - 取得する対象
+
+private func entry(_ file: String, _ date: String? = nil) -> DigestEntry {
+    DigestEntry(file: file, date: DayKey(date ?? String(file.prefix(10)))!, time: "19:00", count: 1)
+}
+
+@Test func plansMissingNewestFirstPlusLastThreeDays() {
+    let index = [
+        "2026-12-19_19", "2026-12-23_19", "2026-12-20_19", "2026-12-21_13", "2026-12-18_19",
+        "2026-12-22_19", "2026-12-21_19", "2026-12-23_19",
+    ].map { entry($0) }
+    let cached: Set = ["2026-12-23_19", "2026-12-22_19", "2026-12-21_19", "2026-12-20_19", "2026-12-19_19"]
+    #expect(SyncPlanner.files(index: index, cached: cached, todayJST: DayKey("2026-12-23")!) == [
+        "2026-12-23_19", "2026-12-22_19", "2026-12-21_19", "2026-12-21_13", "2026-12-18_19",
+    ])
+}
+
+@Test func planSkipsUnsafeFileNames() {
+    let index = ["../x", "2026-12-23_19.json", "a", "2026-12-23_19"].map { entry($0, "2026-12-23") }
+    #expect(SyncPlanner.files(index: index, cached: [], todayJST: DayKey("2026-12-23")!) == ["2026-12-23_19"])
+}
+
+// MARK: - 更新
+
+/// 2026-12-23 09:00 JST。
+private let now = date("2026-12-23T00:00:00Z")
+private let base = URL(string: "https://example.com/data/")!
+private let three = ["2026-12-23_19", "2026-12-22_19", "2026-12-10_19"]
+
+private func date(_ text: String) -> Date { try! Date(text, strategy: .iso8601) }
+
+/// 3件の配信と用語を返すサーバー。
+private func server(_ files: [String] = three) -> FakeClient {
+    var responses: [String: FakeClient.Response] = [
+        "index.json": .ok(indexData(files), etag: "index-1"),
+        "terms.json": .ok(termsData(["RAG"]), etag: "terms-1"),
+    ]
+    for file in files {
+        responses["\(file).json"] = .ok(digestData(String(file.prefix(10))), etag: "\(file)-1")
+    }
+    return FakeClient(responses)
+}
+
+private func sync(_ store: ContentStore, _ client: FakeClient) -> ContentSync {
+    ContentSync(store: store, client: client, baseURL: base)
+}
+
+@Test func firstRunDownloadsEverything() async throws {
+    try await withStore { store, _ in
+        let client = server()
+        let result = await sync(store, client).run(now: now)
+        #expect(result == SyncResult(updated: 5, failed: 0, indexFailed: false, termsFailed: false))
+        #expect(store.digestFiles() == Set(three))
+        #expect(store.terms().map(\.name) == ["RAG"])
+        #expect(store.lastUpdated == now)
+        #expect(await client.urls.first == URL(string: "https://example.com/data/index.json"))
+        #expect(await client.urls.count == 5)
+        #expect(await client.sentETags.allSatisfy { $0.value == nil })
+    }
+}
+
+@Test func rejectsUnsafeFileNames() async throws {
+    try await withStore { store, directory in
+        let client = server(["2026-12-23_19"])
+        await client.set("index.json", .ok(indexData(["../x", "2026-12-23_19", "..%2Fx"], day: "2026-12-23")))
+        let result = await sync(store, client).run(now: now)
+        #expect(result == SyncResult(updated: 3, failed: 0, indexFailed: false, termsFailed: false))
+        #expect(await client.names.sorted() == ["2026-12-23_19.json", "index.json", "terms.json"])
+        let outside = directory.appendingPathComponent("x.json")
+        #expect(!FileManager.default.fileExists(atPath: outside.path))
+    }
+}
+
+@Test func partialFailureKeepsOthersAndRetriesOnlyMissing() async throws {
+    try await withStore { store, _ in
+        let client = server()
+        await client.set("2026-12-10_19.json", .status(429))
+        let first = await sync(store, client).run(now: now)
+        #expect(first == SyncResult(updated: 4, failed: 1, indexFailed: false, termsFailed: false))
+        #expect(store.digests().map(\.date.description) == ["2026-12-22", "2026-12-23"])
+
+        let again = server()
+        _ = await sync(store, again).run(now: now)
+        // 直近3日分（23、22）と、端末にない1件だけを配信として要求する
+        #expect(await again.names.sorted() == [
+            "2026-12-10_19.json", "2026-12-22_19.json", "2026-12-23_19.json", "index.json", "terms.json",
+        ])
+        #expect(store.digestFiles() == Set(three))
+
+        // すべて揃った後は、古い配信を要求しない
+        let third = server()
+        _ = await sync(store, third).run(now: now)
+        #expect(await third.names.sorted() == [
+            "2026-12-22_19.json", "2026-12-23_19.json", "index.json", "terms.json",
+        ])
+    }
+}
+
+@Test func stopsStartingRequestsAfter429() async throws {
+    try await withStore { store, _ in
+        let files = (1...20).map { String(format: "2026-11-%02d_19", $0) }
+        let client = server(files)
+        await client.set("terms.json", .status(429))
+        await client.setDelay(.milliseconds(200))
+        await client.setDelay(.zero, for: "terms.json")
+        let result = await sync(store, client).run(now: now)
+        // 429 の前に始めた分（最大4件）より後は要求しない
+        let requested = await client.names.count
+        #expect(requested == 5)
+        #expect(result == SyncResult(updated: 4, failed: 18, indexFailed: false, termsFailed: true))
+    }
+}
+
+@Test func nothingElseIsRequestedAfter429OnTheIndex() async throws {
+    try await withStore { store, _ in
+        _ = await sync(store, server()).run(now: now)
+        let client = server()
+        await client.set("index.json", .status(429))
+        let result = await sync(store, client).run(now: now.addingTimeInterval(60))
+        #expect(await client.names == ["index.json"])
+        // 一覧、用語、直近の2件
+        #expect(result == SyncResult(updated: 0, failed: 4, indexFailed: true, termsFailed: true))
+        #expect(store.lastUpdated == now)
+    }
+}
+
+@Test func failedIndexStillUsesTheStoredOne() async throws {
+    try await withStore { store, _ in
+        let client = server()
+        await client.set("2026-12-10_19.json", .status(500))
+        _ = await sync(store, client).run(now: now)
+
+        let again = server()
+        await again.set("index.json", .status(500))
+        let result = await sync(store, again).run(now: now.addingTimeInterval(60))
+        #expect(result == SyncResult(updated: 4, failed: 1, indexFailed: true, termsFailed: false))
+        #expect(store.digestFiles() == Set(three))
+        #expect(store.lastUpdated == now)
+    }
+}
+
+@Test func brokenJSONKeepsOldFile() async throws {
+    try await withStore { store, _ in
+        _ = await sync(store, server()).run(now: now)
+        let client = server()
+        await client.set("index.json", .ok(Data("{".utf8), etag: "index-2"))
+        await client.set("terms.json", .ok(Data("<html>".utf8), etag: "terms-2"))
+        await client.set("2026-12-23_19.json", .ok(Data("{".utf8), etag: "x"))
+        // 中の日付がファイル名と違う
+        await client.set("2026-12-22_19.json", .ok(digestData("2026-12-01"), etag: "y"))
+        let result = await sync(store, client).run(now: now.addingTimeInterval(60))
+        #expect(result == SyncResult(updated: 0, failed: 4, indexFailed: true, termsFailed: true))
+        #expect(store.digests().map(\.date.description) == ["2026-12-10", "2026-12-22", "2026-12-23"])
+        #expect(store.terms().map(\.name) == ["RAG"])
+        #expect(store.etag(for: "index.json") == "index-1")
+        #expect(store.etag(for: "2026-12-23_19") == "2026-12-23_19-1")
+        #expect(store.lastUpdated == now)
+    }
+}
+
+@Test func missingTermsFileKeepsArticlesWorking() async throws {
+    try await withStore { store, _ in
+        let client = server()
+        await client.set("terms.json", .status(404))
+        let result = await sync(store, client).run(now: now)
+        #expect(result == SyncResult(updated: 4, failed: 1, indexFailed: false, termsFailed: true))
+        #expect(store.digestFiles() == Set(three))
+        #expect(store.terms() == [])
+        #expect(store.lastUpdated == now)
+    }
+}
+
+@Test func notModifiedKeepsFile() async throws {
+    try await withStore { store, _ in
+        _ = await sync(store, server()).run(now: now)
+        let client = server()
+        for name in ["index.json", "terms.json", "2026-12-23_19.json", "2026-12-22_19.json"] {
+            await client.set(name, .status(304))
+        }
+        let later = now.addingTimeInterval(60)
+        let result = await sync(store, client).run(now: later)
+        #expect(result == SyncResult(updated: 0, failed: 0, indexFailed: false, termsFailed: false))
+        #expect(await client.sentETags == [
+            "index.json": "index-1", "terms.json": "terms-1",
+            "2026-12-23_19.json": "2026-12-23_19-1", "2026-12-22_19.json": "2026-12-22_19-1",
+        ])
+        #expect(store.digestFiles() == Set(three))
+        #expect(store.terms().map(\.name) == ["RAG"])
+        #expect(store.lastUpdated == later)
+    }
+}
+
+@Test func brokenStoredFileIsDownloadedAgainWithoutETag() async throws {
+    try await withStore { store, directory in
+        _ = await sync(store, server()).run(now: now)
+        try Data("{".utf8).write(to: directory.appendingPathComponent("digests/2026-12-10_19.json"))
+        let client = server()
+        _ = await sync(store, client).run(now: now)
+        #expect(await client.sentETags["2026-12-10_19.json"] == .some(nil))
+        #expect(store.digestFiles() == Set(three))
+    }
+}
+
+@Test func notModifiedWithoutAStoredFileIsAFailure() async throws {
+    try await withStore { store, _ in
+        let client = server()
+        await client.set("terms.json", .status(304))
+        let result = await sync(store, client).run(now: now)
+        #expect(result == SyncResult(updated: 4, failed: 1, indexFailed: false, termsFailed: true))
+    }
+}
+
+@Test func offlineReturnsFailureWithoutThrowing() async throws {
+    try await withStore { store, _ in
+        let client = FakeClient([:])
+        let result = await sync(store, client).run(now: now)
+        #expect(result == SyncResult(updated: 0, failed: 2, indexFailed: true, termsFailed: true))
+        #expect(await client.names == ["index.json", "terms.json"])
+        #expect(store.lastUpdated == nil)
+    }
+}
+
+@Test func lastThreeDaysAreCountedInJST() async throws {
+    try await withStore { store, _ in
+        let files = ["2026-12-22_19", "2026-12-21_19"]
+        _ = await sync(store, server(files)).run(now: now)
+        let client = server(files)
+        // 2026-12-24 00:30 JST。UTC ではまだ23日
+        _ = await sync(store, client).run(now: date("2026-12-23T15:30:00Z"))
+        #expect(await client.names.sorted() == ["2026-12-22_19.json", "index.json", "terms.json"])
+    }
+}
+
+@Test func runsAtMostFourRequestsAtOnce() async throws {
+    try await withStore { store, _ in
+        let client = server((1...20).map { String(format: "2026-11-%02d_19", $0) })
+        await client.setDelay(.milliseconds(10))
+        let result = await sync(store, client).run(now: now)
+        #expect(result.updated == 22)
+        #expect(await client.maxActive == 4)
+    }
+}
+
+@Test func secondRunWaitsForTheFirst() async throws {
+    try await withStore { store, _ in
+        let client = server()
+        await client.setDelay(.milliseconds(50))
+        let syncing = sync(store, client)
+        let first = Task { await syncing.run(now: now) }
+        await client.waitForRequest()
+        let second = await syncing.run(now: now.addingTimeInterval(60))
+        #expect(await first.value == second)
+        #expect(second.updated == 5)
+        #expect(await client.urls.count == 5)
+        #expect(store.lastUpdated == now)
+        // 終わった後は、もう一度取得する
+        _ = await syncing.run(now: now)
+        #expect(await client.urls.count > 5)
+    }
+}
+
+@Test func cancellingStopsNewRequests() async throws {
+    try await withStore { store, _ in
+        let client = server((1...20).map { String(format: "2026-11-%02d_19", $0) })
+        await client.setDelay(.seconds(30), for: nil, except: "index.json")
+        let syncing = sync(store, client)
+        let task = Task { await syncing.run(now: now) }
+        while await client.urls.count < 5 { try await Task.sleep(for: .milliseconds(5)) }
+        task.cancel()
+        let result = await task.value
+        #expect(await client.urls.count == 5)
+        #expect(result == SyncResult(updated: 1, failed: 21, indexFailed: false, termsFailed: true))
+        #expect(store.digestFiles() == [])
+        #expect(store.etag(for: "index.json") == "index-1")
+    }
+}
