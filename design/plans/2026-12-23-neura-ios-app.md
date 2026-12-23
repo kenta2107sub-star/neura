@@ -92,7 +92,8 @@ ios/
     #expect(files.count >= 168)
     for file in files {
         let digest = try ContentDecoder.digest(Data(contentsOf: file))
-        #expect(!digest.articles.isEmpty, "\(file.lastPathComponent)")
+        // 2026-06-29_23.json は記事が0件。元の件数と比べる
+        #expect(try digest.articles.count == rawArticleCount(file), "\(file.lastPathComponent)")
     }
 }
 @Test func skipsOnlyTheBrokenArticle() throws {
@@ -130,6 +131,7 @@ ios/
 - `struct TermMatcher`：`init(terms: [Term])`、`terms(in article: Article) -> [Term]`、`articles(for term: Term, in library: ArticleLibrary, limit: Int = 10) -> [LibraryArticle]`
 
 - [ ] **Step 1: 失敗するテストを書く**
+  - `emptyDigestIsIgnored`：記事が0件の配信は、一覧にも「最新の配信」にも使わない
   - `duplicateURLKeepsNewestDelivery`：末尾の `/` だけ違う URL は1件。クエリは残し、`item?id=1` と `item?id=2` は別の記事とする
   - `todayMergesTwoDeliveries` と `todayFallsBackToLatest`：当日の配信がなければ `isToday == false` で最新の日を返す
   - `searchRequiresAllWordsAndIgnoresWidthAndCase`：`ｃｌａｕｄｅ 動画` が、タイトルに `Claude`、本文に `動画` を含む記事に一致する
