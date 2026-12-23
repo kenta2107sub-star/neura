@@ -86,13 +86,15 @@ def _is_date(value) -> bool:
 
 
 def _is_url(value, schemes: tuple[str, ...]) -> bool:
-    if not isinstance(value, str):
+    # urlparse は空白や制御文字を黙って除くため、先に元の文字列を調べる（アプリは開けない）
+    if not isinstance(value, str) or any(c.isspace() or unicodedata.category(c) == "Cc" for c in value):
         return False
     try:
         parsed = urlparse(value)
+        parsed.port  # 不正なポートは ValueError
     except ValueError:
         return False
-    return parsed.scheme in schemes and bool(parsed.netloc)
+    return parsed.scheme in schemes and bool(parsed.hostname)
 
 
 def _table_errors(table) -> list[str]:
@@ -196,10 +198,14 @@ def _name_keys(names: list) -> set[str]:
     return {normalize_name(n) for n in names if isinstance(n, str)} - {""}
 
 
+def _aliases(value) -> list:
+    return value if isinstance(value, list) else []
+
+
 def find_duplicate(name: str, aliases: list[str], terms: list[Term]) -> Optional[Term]:
     """name・aliases が既存の name・full_name・aliases と重なる用語を返す（なければ None）。"""
-    keys = _name_keys([name, *aliases])
+    keys = _name_keys([name, *_aliases(aliases)])
     for term in terms:
-        if keys & _name_keys([term.get("name"), term.get("full_name"), *(term.get("aliases") or [])]):
+        if keys & _name_keys([term.get("name"), term.get("full_name"), *_aliases(term.get("aliases"))]):
             return term
     return None

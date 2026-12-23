@@ -107,12 +107,12 @@ def test_validate_term_accepts_valid_term(term):
         ({"kind": "comparison", "table": None, "sources": [source(1), source(2)]}, "table"),
         ({"kind": "methods", "table": None, "sources": [source(1), source(2)]}, "table"),
         ({"table": []}, "table"),
-        ({"table": {"columns": [], "rows": [[]]}}, "columns"),
-        ({"table": {"columns": [1], "rows": [["a"]]}}, "columns"),
-        ({"table": {"columns": ["a"], "rows": []}}, "rows"),
-        ({"table": {"columns": ["a"], "rows": ["a"]}}, "rows"),
-        ({"table": {"columns": ["a"], "rows": [[1]]}}, "rows"),
-        ({"table": {"columns": ["a"]}}, "rows"),
+        ({"table": {"columns": [], "rows": [[]]}}, "table の columns"),
+        ({"table": {"columns": [1], "rows": [["a"]]}}, "table の columns"),
+        ({"table": {"columns": ["a"], "rows": []}}, "table の rows"),
+        ({"table": {"columns": ["a"], "rows": ["a"]}}, "table の rows"),
+        ({"table": {"columns": ["a"], "rows": [[1]]}}, "table の rows"),
+        ({"table": {"columns": ["a"]}}, "table の rows"),
         ({"related_ids": ["missing"]}, "related_ids"),
         ({"related_ids": ["rag"]}, "related_ids"),
         ({"related_ids": [{}]}, "related_ids"),
@@ -122,12 +122,20 @@ def test_validate_term_accepts_valid_term(term):
         ({"source_article_url": 1}, "source_article_url"),
         ({"sources": []}, "sources"),
         ({"sources": None}, "sources"),
-        ({"sources": ["x"]}, "sources"),
-        ({"sources": [{**source(), "title": ""}]}, "title"),
-        ({"sources": [{**source(), "url": "http://example.com"}]}, "url"),
-        ({"sources": [{**source(), "url": "https://"}]}, "url"),
-        ({"sources": [{**source(), "url": "https://[x"}]}, "url"),
-        ({"sources": [{**source(), "retrieved_at": "2026-13-01"}]}, "retrieved_at"),
+        ({"sources": ["x"]}, "sources[0]"),
+        ({"sources": [{**source(), "title": ""}]}, "sources[0] の title"),
+        ({"sources": [{**source(), "url": "http://example.com"}]}, "sources[0] の url"),
+        ({"sources": [{**source(), "url": "https://"}]}, "sources[0] の url"),
+        ({"sources": [{**source(), "url": "https://[x"}]}, "sources[0] の url"),
+        ({"sources": [{**source(), "retrieved_at": "2026-13-01"}]}, "sources[0] の retrieved_at"),
+        ({"sources": [{**source(), "url": "https://:443/a"}]}, "sources[0] の url"),
+        ({"sources": [{**source(), "url": "https://user@/a"}]}, "sources[0] の url"),
+        ({"sources": [{**source(), "url": " https://example.com"}]}, "sources[0] の url"),
+        ({"sources": [{**source(), "url": "\x01https://a.com"}]}, "sources[0] の url"),
+        ({"sources": [{**source(), "url": "https://example.com:abc/"}]}, "sources[0] の url"),
+        ({"sources": [{**source(), "url": "https://exa\nmple.com"}]}, "sources[0] の url"),
+        ({"sources": [{**source(), "url": "https://exa mple.com"}]}, "sources[0] の url"),
+        ({"source_article_url": "https://exa mple.com"}, "source_article_url"),
         ({"added_at": "20261223"}, "added_at"),
         ({"added_at": "2026-02-30"}, "added_at"),
         ({"added_at": None}, "added_at"),
@@ -135,7 +143,7 @@ def test_validate_term_accepts_valid_term(term):
 )
 def test_validate_term_reports_violation(change, message):
     errors = validate_term(valid_term(**change), KNOWN | {"rag"})
-    assert any(message in e for e in errors), errors
+    assert any(e.startswith(message) for e in errors), errors
 
 
 @pytest.mark.parametrize("kind", ["comparison", "methods"])
@@ -176,6 +184,25 @@ def test_find_duplicate_returns_none_for_new_or_blank_name():
     terms = [valid_term(full_name="", aliases=["・"]), valid_term(full_name=None)]
     assert find_duplicate("チャンク", ["chunk"], terms) is None
     assert find_duplicate("-", [""], terms) is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com:443/a%20b?q=1&r=%E3%81%82#s",
+        "https://ja.wikipedia.org/wiki/検索拡張生成",
+    ],
+)
+def test_validate_term_accepts_normal_urls(url):
+    term = valid_term(sources=[{**source(), "url": url}], source_article_url=url)
+    assert validate_term(term, KNOWN) == []
+
+
+@pytest.mark.parametrize("aliases", [None, 1, "RAG", {"a": 1}, [None, 1]])
+def test_find_duplicate_ignores_malformed_aliases(aliases):
+    terms = [valid_term(aliases=aliases)]
+    assert find_duplicate("R", aliases, terms) is None
+    assert find_duplicate("rag", aliases, terms)["id"] == "rag"
 
 
 def test_normalize_name():
