@@ -32,8 +32,8 @@ enum Launch {
     }
 
     private static func makeModel() throws -> AppModel {
-        if let scenario = LaunchScenario.requested(in: ProcessInfo.processInfo.arguments) {
-            return scenario.makeModel()
+        if let launch = UITestLaunch.requested(in: ProcessInfo.processInfo.arguments) {
+            return try launch.makeModel(in: UITestLaunch.directory)
         }
         let support = URL.applicationSupportDirectory
         let content = try contentDirectory(in: support)

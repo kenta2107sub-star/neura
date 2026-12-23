@@ -1,7 +1,7 @@
 import Foundation
 import NeuraCore
 
-/// 起動引数 `-uiTesting <場面名>` で使う、固定のデータと日時。記録は端末に残さない。
+/// 起動引数 `-uiTesting <場面名>` で使う、固定のデータと日時。
 enum LaunchScenario: String {
     /// `Fixtures` の内容があり、記録はない。
     case standard
@@ -11,6 +11,8 @@ enum LaunchScenario: String {
     case offline
     /// 記事はあるが、用語はまだ公開されていない。
     case emptyGlossary
+    /// `standard` の3語すべてを、前の日に覚え始めた。
+    case review
 
     static func requested(in arguments: [String]) -> LaunchScenario? {
         guard let flag = arguments.firstIndex(of: "-uiTesting") else { return nil }
@@ -22,16 +24,31 @@ enum LaunchScenario: String {
         return scenario
     }
 
-    @MainActor func makeModel() -> AppModel {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("uiTesting-\(UUID().uuidString)", isDirectory: true)
+    /// 記録を `records` に、取得した内容を `directory` に置く。日付は 2026-12-23 の `daysLater` 日後。
+    @MainActor func makeModel(
+        records: any RecordStoring = InMemoryRecordStore(), directory: URL = LaunchScenario.newDirectory(),
+        daysLater: Int = 0
+    ) -> AppModel {
         let store = ContentStore(directory: directory)
         // 2026-12-23 12:00 JST
-        let noon = Date(timeIntervalSince1970: 1_797_994_800)
+        let noon = Date(timeIntervalSince1970: 1_797_994_800 + Double(daysLater) * 86_400)
         return AppModel(
-            records: InMemoryRecordStore(), store: store,
+            records: records, store: store,
             sync: ContentSync(store: store, client: FixtureClient(scenario: self), baseURL: URL(fileURLWithPath: "/")),
             deviceTimeZone: { TimeZone(identifier: "Asia/Tokyo")! }, now: { noon })
+    }
+
+    /// この場面の始まりの記録を、空の `records` に加える。
+    @MainActor func prepare(_ records: any RecordStoring) throws {
+        guard self == .review else { return }
+        for termID in ["rag", "llm-slm", "moe"] {
+            try records.startReview(termID, on: DayKey("2026-12-22")!)
+        }
+    }
+
+    private static func newDirectory() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("uiTesting-\(UUID().uuidString)", isDirectory: true)
     }
 }
 

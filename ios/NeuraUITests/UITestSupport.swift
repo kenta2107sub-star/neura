@@ -4,11 +4,13 @@ import XCTest
 let uiTimeout: TimeInterval = 30
 
 extension XCUIApplication {
-    /// 固定のデータと日時で起動する。
+    /// 固定のデータと日時（12月23日 12:00）で起動する。起動中のアプリは終了する。
+    /// `keepsData` なら、前の起動で保存した記録と内容を使う。`daysLater` は、何日後の日付にするか。
     @MainActor
-    static func launch(scene: String) -> XCUIApplication {
+    static func launch(scene: String, daysLater: Int = 0, keepsData: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", scene]
+        app.launchArguments = ["-uiTesting", scene, "-uiTestingDay", String(daysLater)]
+        if keepsData { app.launchArguments.append("-uiTestingKeepsData") }
         app.launch()
         return app
     }
