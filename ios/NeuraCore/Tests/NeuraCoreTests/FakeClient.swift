@@ -12,6 +12,8 @@ actor FakeClient: HTTPClient {
     private var delays: [String: Duration] = [:]
     private var defaultDelay = Duration.zero
     private var active = 0
+    /// 応答を `release` まで待たせる名前。待つ間は、取り消されても返さない。
+    private var held: Set<String> = []
     private(set) var maxActive = 0
     /// 要求された順。
     private(set) var urls: [URL] = []
@@ -32,6 +34,14 @@ actor FakeClient: HTTPClient {
         if let except { delays[except] = .zero }
     }
 
+    func hold(_ name: String) {
+        held.insert(name)
+    }
+
+    func release() {
+        held = []
+    }
+
     func waitForRequest() async {
         while urls.isEmpty { await Task.yield() }
     }
@@ -43,6 +53,7 @@ actor FakeClient: HTTPClient {
         active += 1
         maxActive = max(maxActive, active)
         defer { active -= 1 }
+        while held.contains(name) { await Task.detached { try? await Task.sleep(for: .milliseconds(5)) }.value }
         try await Task.sleep(for: delays[name] ?? defaultDelay)
         switch responses[name] {
         case let .ok(data, etag): return HTTPResult(status: 200, data: data, etag: etag)

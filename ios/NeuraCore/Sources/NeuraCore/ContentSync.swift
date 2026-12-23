@@ -52,6 +52,8 @@ public actor ContentSync {
     private let client: any HTTPClient
     private let baseURL: URL
     private var running: Task<SyncResult, Never>?
+    /// 実行中の結果を待った呼び出しの数（テスト用）。
+    private(set) var joined = 0
 
     public init(store: ContentStore, client: any HTTPClient, baseURL: URL) {
         self.store = store
@@ -61,8 +63,13 @@ public actor ContentSync {
 
     /// 実行中に呼ぶと、新しく始めずにその結果を返す。
     /// 始めた側の Task を取り消すと、新しい要求をやめる。
+    /// 取り消された実行を待っていた呼び出しは、自分が取り消されていなければ、改めて実行する。
     public func run(now: Date) async -> SyncResult {
-        if let running { return await running.value }
+        while let running {
+            joined += 1
+            let result = await running.value
+            if !running.isCancelled || Task.isCancelled { return result }
+        }
         let task = Task {
             let result = await update(now: now)
             running = nil

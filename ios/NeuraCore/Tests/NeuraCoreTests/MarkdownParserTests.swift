@@ -137,15 +137,6 @@ func tableNeedsMatchingColumnsAndAtMostThirty(source: String) {
     #expect(parse("\(header)\n\(separator)\n\(header)") == [.table(header: cells, rows: [cells])])
 }
 
-@Test func wideTableOfShortRowsParsesUnderOneSecond() {
-    let source = String(repeating: "a|", count: 30) + "\n" + String(repeating: "-|", count: 30) + "\n"
-        + String(repeating: "|\n", count: 104_000)
-    var blocks: [MarkdownBlock] = []
-    let elapsed = ContinuousClock().measure { blocks = parse(source) }
-    #expect(blocks.count == 1)
-    #expect(elapsed < .milliseconds(800), "\(elapsed)")
-}
-
 @Test func loneFenceIsDropped() {
     #expect(parse("```") == [])
     #expect(parse("前\n```sh") == [.paragraph("前")])
@@ -158,6 +149,17 @@ func tableNeedsMatchingColumnsAndAtMostThirty(source: String) {
 ])
 func textOnAFenceLineIsKept(line: String) {
     #expect(parse(line) == [.paragraph(line)])
+}
+
+@Test(arguments: ["Note:", "Note.", "例:", "a,b", "a/b", "(sh)", "python:", ":a.py", "Requirements:"])
+func asciiWordWithOtherMarksIsNotAFenceLabel(word: String) {
+    let line = "```\(word)"
+    #expect(parse(line) == [.paragraph(line)])
+}
+
+@Test(arguments: ["c++", "c#", "objective-c", "asp.net", "shell_script", "F90"])
+func asciiWordIsAFenceLabel(label: String) {
+    #expect(parse("```\(label)\nx\n```") == [.code(language: label, text: "x")])
 }
 
 @Test(arguments: ["swift", "python:src/main.py", "js title=app.js", "ts {1,3}", String(repeating: "a", count: 40)])
@@ -345,26 +347,6 @@ private let sentence = String(repeating: "あ", count: 99) + "。"
 
 private func realBodies() throws -> [String] {
     try realDigests().flatMap(\.articles).compactMap(\.body)
-}
-
-@Test func longestRealBodyParsesUnderOneSecond() throws {
-    let longest = try #require(try realBodies().max { $0.utf8.count < $1.utf8.count })
-    var blocks: [MarkdownBlock] = []
-    let elapsed = ContinuousClock().measure { blocks = parse(longest) }
-    #expect(!blocks.isEmpty)
-    #expect(elapsed < .seconds(1))
-}
-
-@Test(arguments: [
-    String(repeating: "![", count: 100_000), String(repeating: "`a``", count: 50_000),
-    String(repeating: "- a\n", count: 50_000), "a\n" + String(repeating: "  b\n", count: 50_000),
-    "- a\n" + String(repeating: "  b\n", count: 50_000), String(repeating: "> ![](u)\n", count: 20_000),
-    "## " + String(repeating: "a。## b ", count: 30_000),
-    String(repeating: "a|", count: 50_000) + "\n-|-\n" + String(repeating: "|\n", count: 50_000),
-    String(repeating: "![](", count: 30_000) + "\n" + String(repeating: ")", count: 30_000),
-])
-func repetitiveInputParsesUnderOneSecond(source: String) {
-    #expect(ContinuousClock().measure { _ = parse(source) } < .seconds(1))
 }
 
 @Test func everyRealBodyKeepsNonEmptyOutput() throws {

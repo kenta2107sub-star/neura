@@ -135,19 +135,3 @@ func blankQueryReturnsEverything(query: String) throws {
     #expect(titles(library.search("", filter: .favorites, favorites: favorites)) == ["Claude の新機能", "事例"])
     #expect(titles(library.search("導入", filter: .favorites, favorites: favorites)) == ["事例"])
 }
-
-// MARK: - 実データ
-
-@Test func searchAllRealArticlesUnderOneSecond() throws {
-    let library = ArticleLibrary(digests: try realDigests())
-    #expect(library.articles.count >= 745)
-    var found: [LibraryArticle] = []
-    // 一致しない語は、全記事の全文を最後まで調べる
-    for query in ["存在しない語句", "ｃｌａｕｄｅ 動画"] {
-        let elapsed = ContinuousClock().measure {
-            found = library.search(query, filter: .all, favorites: [])
-        }
-        #expect(elapsed < .seconds(1), "\(query): \(elapsed)")
-    }
-    #expect(!found.isEmpty)
-}

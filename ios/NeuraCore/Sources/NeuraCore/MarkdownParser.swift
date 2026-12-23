@@ -462,7 +462,7 @@ public enum MarkdownParser {
         }
 
         /// 短い ASCII の並びか、ごく短い1語。`` ` `` と文の区切りの記号があるものは認めない。
-        /// ASCII でない1語には、どの記号も認めない。
+        /// 1語のときは、認める記号も限る（`Note:` のような文章を残す）。
         /// `main.py` のような、後に空白のない `.` は区切りではない。
         private static func isInfoString(_ info: String) -> Bool {
             let characters = Array(info)
@@ -472,6 +472,7 @@ public enum MarkdownParser {
                 // ASCII でないものは、記号のない1語だけ
                 return isWord && !info.contains(where: \.isPunctuation)
             }
+            if !info.isEmpty, !info.contains(where: \.isWhitespace) { return isASCIIWord(info) }
             return characters.indices.allSatisfy { index in
                 switch characters[index] {
                 case "`", "!", "?": false
@@ -479,6 +480,16 @@ public enum MarkdownParser {
                 default: true
                 }
             }
+        }
+
+        /// `objective-c` のような言語名か、`python:src/main.py` のような言語名とファイル名。
+        private static func isASCIIWord(_ word: String) -> Bool {
+            func isName(_ text: Substring, _ marks: String) -> Bool {
+                !text.isEmpty && text.allSatisfy { $0.isLetter || $0.isNumber || marks.contains($0) }
+            }
+            let parts = word.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+            return !word.hasSuffix(".") && isName(parts[0], "+#-._")
+                && (parts.count == 1 || isName(parts[1], "+#-._/"))
         }
 
         var openingFence: (marker: UInt8, length: Int, indent: Int, language: String?)? {

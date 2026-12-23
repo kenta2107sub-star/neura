@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import NeuraCore
+@testable import NeuraCore
 
 // MARK: - 保存
 
@@ -65,6 +65,33 @@ func saveRejectsOtherNames(name: String) throws {
         #expect(store.terms().map(\.name) == ["RAG"])
         #expect(store.etag(for: "2026-12-23_19") == "old")
         #expect(store.etag(for: "terms.json") == "t")
+    }
+}
+
+@Test func contentWithNoReadableElementDoesNotReplaceGoodContent() throws {
+    try withStore { store, _ in
+        try store.save(digestData("2026-12-23"), as: "2026-12-23_19", etag: "d")
+        try store.save(indexData(["2026-12-23_19"]), as: "index.json", etag: "i")
+        try store.save(termsData(["RAG"]), as: "terms.json", etag: "t")
+        for (json, name) in [
+            (#"{"date":"2026-12-23","time":"19:00","articles":[{"url":5},null]}"#, "2026-12-23_19"),
+            (#"{"digests":[{"file":1}]}"#, "index.json"),
+            (#"{"schema_version":1,"terms":[{"id":1},"x"]}"#, "terms.json"),
+        ] {
+            #expect(throws: (any Error).self) { try store.save(Data(json.utf8), as: name, etag: "new") }
+        }
+        #expect(store.etag(for: "2026-12-23_19") == "d")
+        #expect(store.etag(for: "index.json") == "i")
+        #expect(store.terms().map(\.name) == ["RAG"])
+    }
+}
+
+@Test func reallyEmptyArraysAreValid() throws {
+    try withStore { store, _ in
+        try store.save(digestData("2026-12-23"), as: "2026-12-23_19", etag: nil)
+        try store.save(indexData([]), as: "index.json", etag: nil)
+        try store.save(termsData([]), as: "terms.json", etag: nil)
+        #expect(store.digestFiles() == ["2026-12-23_19"])
     }
 }
 

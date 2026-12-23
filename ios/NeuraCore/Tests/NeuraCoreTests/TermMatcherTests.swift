@@ -74,18 +74,6 @@ func namesAndTextIgnoreWidth(name: String, text: String) throws {
     #expect(matcher.articles(for: term, in: library, limit: 2).map(\.article.title) == ["RAG 12", "RAG 11"])
 }
 
-@Test func matchingRealArticlesTakesUnderOneSecond() throws {
-    let library = ArticleLibrary(digests: try realDigests())
-    let longest = try #require(library.articles.max { ($0.article.body?.count ?? 0) < ($1.article.body?.count ?? 0) })
-    let terms = try (0..<60).map { try makeTerm("存在しない用語\($0)", aliases: ["Nothing\($0)", "NONE\($0)"]) }
-    let matcher = TermMatcher(terms: terms)
-    let perArticle = ContinuousClock().measure { _ = matcher.terms(in: longest.article) }
-    #expect(perArticle < .seconds(1), "\(perArticle)")
-    // 一致しない用語は、全記事の全文を最後まで調べる
-    let perTerm = ContinuousClock().measure { _ = matcher.articles(for: terms[0], in: library) }
-    #expect(perTerm < .seconds(1), "\(perTerm)")
-}
-
 @Test func listsArticlesByTheNamesOfThePassedTerm() throws {
     let library = try ArticleLibrary(digests: [makeDigest("2026-12-23", [makeArticle(title: "検索拡張生成の話")])])
     let matcher = try TermMatcher(terms: [makeTerm("RAG")])

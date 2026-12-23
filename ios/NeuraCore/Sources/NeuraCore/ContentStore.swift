@@ -4,6 +4,8 @@ import Foundation
 ///
 /// `directory` の下に `index.json`、`terms.json`、`digests/<名前>.json`、`etags.json` を置く。
 /// 名前は `index.json`、`terms.json`、配信の `YYYY-MM-DD_HH` だけを扱う。
+///
+/// 書き込むのは `ContentSync` だけ（`etags.json` を読んでから書き直すため）。アプリは読むだけ。
 public struct ContentStore: Sendable {
     static let indexName = "index.json"
     static let termsName = "terms.json"
@@ -62,7 +64,7 @@ public struct ContentStore: Sendable {
     // MARK: - 書き込み
 
     /// 内容を読み込めることを確かめてから置き換える。
-    public func save(_ data: Data, as name: String, etag: String?) throws {
+    func save(_ data: Data, as name: String, etag: String?) throws {
         let url = try fileURL(name)
         try validate(data, as: name)
         try FileManager.default.createDirectory(
@@ -93,6 +95,10 @@ public struct ContentStore: Sendable {
 
     private struct InvalidContent: Error {}
 
+    /// 要素の数だけを調べる。
+    private struct Arrays: Decodable { let digests, terms, articles: [Skipped]? }
+    private struct Skipped: Decodable { init(from decoder: any Decoder) {} }
+
     private var stateURL: URL { directory.appendingPathComponent("etags.json") }
     private var digestDirectory: URL { directory.appendingPathComponent("digests") }
 
@@ -117,11 +123,28 @@ public struct ContentStore: Sendable {
 
     private func validate(_ data: Data, as name: String) throws {
         switch name {
-        case Self.indexName: _ = try ContentDecoder.index(data)
-        case Self.termsName: _ = try ContentDecoder.terms(data)
+        case Self.termsName:
+            try requireSomeElement(try ContentDecoder.terms(data).count, of: \.terms, in: data)
+        case Self.indexName:
+            try requireSomeElement(try ContentDecoder.index(data).count, of: \.digests, in: data)
         default:
-            // 配信は、中の日付がファイル名と合うものだけ
-            guard try ContentDecoder.digest(data).date.description == name.prefix(10) else { throw InvalidContent() }
+            _ = try digest(data, named: name)
+        }
+    }
+
+    /// 配信は、中の日付がファイル名と合うものだけ。
+    private func digest(_ data: Data, named name: String) throws -> Digest {
+        let digest = try ContentDecoder.digest(data)
+        guard digest.date.description == name.prefix(10) else { throw InvalidContent() }
+        try requireSomeElement(digest.articles.count, of: \.articles, in: data)
+        return digest
+    }
+
+    /// 配列に要素があるのに1件も読めないものは、空の内容として扱わない。
+    private func requireSomeElement(_ readable: Int, of array: KeyPath<Arrays, [Skipped]?>, in data: Data) throws {
+        guard readable == 0 else { return }
+        guard try JSONDecoder().decode(Arrays.self, from: data)[keyPath: array]?.isEmpty == true else {
+            throw InvalidContent()
         }
     }
 
@@ -135,9 +158,6 @@ public struct ContentStore: Sendable {
     }
 
     private func digest(_ name: String) -> Digest? {
-        guard let data = data(name), let digest = try? ContentDecoder.digest(data),
-              digest.date.description == name.prefix(10)
-        else { return nil }
-        return digest
+        data(name).flatMap { try? digest($0, named: name) }
     }
 }

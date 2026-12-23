@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import NeuraCore
+@testable import NeuraCore
 
 // MARK: - 取得する対象
 
@@ -248,7 +248,7 @@ private func sync(_ store: ContentStore, _ client: FakeClient) -> ContentSync {
 @Test func secondRunWaitsForTheFirst() async throws {
     try await withStore { store, _ in
         let client = server()
-        await client.setDelay(.milliseconds(50))
+        await client.setDelay(.milliseconds(500), for: "index.json")
         let syncing = sync(store, client)
         let first = Task { await syncing.run(now: now) }
         await client.waitForRequest()
@@ -276,5 +276,25 @@ private func sync(_ store: ContentStore, _ client: FakeClient) -> ContentSync {
         #expect(result == SyncResult(updated: 1, failed: 21, indexFailed: false, termsFailed: true))
         #expect(store.digestFiles() == [])
         #expect(store.etag(for: "index.json") == "index-1")
+    }
+}
+
+@Test func joinerOfACancelledRunGetsAFreshRun() async throws {
+    try await withStore { store, _ in
+        let client = server()
+        await client.hold("terms.json")
+        let syncing = sync(store, client)
+        let first = Task { await syncing.run(now: now) }
+        while await client.urls.count < 5 { try await Task.sleep(for: .milliseconds(5)) }
+        let later = now.addingTimeInterval(60)
+        let second = Task { await syncing.run(now: later) }
+        while await syncing.joined < 1 { try await Task.sleep(for: .milliseconds(5)) }
+        first.cancel()
+        await client.release()
+        _ = await first.value
+        let result = await second.value
+        #expect(result.failed == 0 && !result.indexFailed && !result.termsFailed)
+        #expect(await client.names.filter { $0 == "index.json" }.count == 2)
+        #expect(store.lastUpdated == later)
     }
 }
