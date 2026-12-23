@@ -45,7 +45,7 @@ def env(tmp_path, monkeypatch):
         terms["terms"].append({"id": "new-term"})
         return True, {"status": "added", "added_id": "new-term"}
 
-    async def enrich(client, session, token, articles, collected, budget):
+    async def enrich(client, session, token, articles, collected, budget, results):
         calls["order"].append("oss")
         calls["oss_session_is_safe"] = isinstance(session.connector._resolver,
                                                   collect.PublicInternetResolver)
@@ -59,6 +59,8 @@ def env(tmp_path, monkeypatch):
                         lambda message, paths: calls["commits"].append((message, list(paths))))
     monkeypatch.setattr(learn, "SEED_PATH", str(WORKFLOW.parents[2] / "config" / "terms_seed.json"))
     calls["data"] = tmp_path / "data"
+    _write(calls["data"] / "terms.json", {"schema_version": 1, "terms": []})
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     calls["collected"] = _write(tmp_path / "collected.json", [{"url": "https://example.com/a"}])
     return calls
 
@@ -103,7 +105,7 @@ def test_oss_is_saved_when_term_fails(env, monkeypatch):
     digest = _digest(env["data"])
     result = _run(env)
     assert result["term"] == "error"
-    assert not (env["data"] / "terms.json").exists()
+    assert _read(env["data"] / "terms.json")["terms"] == []
     assert _read(digest)["articles"][0]["oss"] == GUIDE
     assert env["commits"][0][1] == [str(digest)]
 
@@ -123,7 +125,7 @@ def test_term_is_saved_when_oss_fails(env, monkeypatch):
 
 
 def test_guides_added_before_oss_failure_are_saved(env, monkeypatch):
-    async def partial(client, session, token, articles, collected, budget):
+    async def partial(client, session, token, articles, collected, budget, results):
         articles[0]["oss"] = GUIDE
         raise RuntimeError("x")
 
@@ -149,12 +151,11 @@ def test_no_changes_means_no_commit(env, monkeypatch):
     assert _run(env)["changed"] == []
     assert env["commits"] == []
     assert digest.read_bytes() == before
-    assert not (env["data"] / "terms.json").exists()
+    assert _read(env["data"] / "terms.json")["terms"] == []
 
 
 @pytest.mark.parametrize("other_date", [None, "2026-12-22"])
 def test_no_digest_for_today_changes_nothing(env, other_date, capsys):
-    env["data"].mkdir()
     if other_date:
         _digest(env["data"], date=other_date)
     assert _run(env)["changed"] == []
@@ -173,7 +174,6 @@ def test_updates_only_latest_digest_file(env):
 
 @pytest.mark.parametrize("content", ["{", "[]", '{"articles": {}}'])
 def test_broken_digest_changes_nothing(env, content):
-    env["data"].mkdir()
     (env["data"] / f"{TODAY}_19.json").write_text(content, encoding="utf-8")
     assert _run(env)["changed"] == []
     assert env["order"] == [] and env["commits"] == []
@@ -212,6 +212,94 @@ def test_api_quota_in_term_part_skips_oss(env, monkeypatch, capsys):
     assert "OSS を省略" in capsys.readouterr().out
 
 
+def test_term_part_waits_for_the_seed_terms(env, capsys):
+    digest = _digest(env["data"])
+    terms = env["data"] / "terms.json"
+    terms.unlink()
+    result = _run(env)
+    assert result["term"] == "waiting_for_seed"
+    assert env["order"] == ["oss"] and not terms.exists()
+    assert env["commits"][0][1] == [str(digest)]
+    assert "waiting_for_seed" in capsys.readouterr().out
+
+
+NASTY = "<img src=x>\n## 見出し | [a](https://evil.example) key_1"
+
+
+def test_summary_lists_terms_and_oss(env, tmp_path, monkeypatch):
+    summary = tmp_path / "summary.md"
+    summary.write_text("前の手順\n", encoding="utf-8")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setenv("GEMINI_API_KEY", "key_1")
+    accepted = {"id": "new-term", "name": "新しい用語", "full_name": None, "aliases": [], "field": "AIの基礎",
+                "short": f"一言 {NASTY}", "detail": "詳しい説明", "use_cases": ["会議での例"]}
+
+    async def add_term(client, session, terms, *args):
+        terms["terms"].append(accepted)
+        return True, {"status": "added", "added_id": "new-term", "error": None, "candidates": [
+            {"name": f"候補A {NASTY}", "status": "rejected", "errors": [f"違反 {NASTY}"],
+             "evidence": [], "sources": []},
+            {"name": "新しい用語", "status": "added", "errors": [], "different_meaning": [1],
+             "sources": ["https://example.com/a", "https://example.com/b"],
+             "evidence": [{"target": "short", "source_index": 0, "quote": f"引用した文 {NASTY}"}]},
+        ]}
+
+    async def enrich(client, session, token, articles, collected, budget, results):
+        articles[0]["oss"] = GUIDE
+        results += [
+            {"url": "https://example.com/a", "repo": "o/n", "status": "added", "error": "",
+             "guide": {"repo": "o/n", "what": f"できること {NASTY}", "install": ["pip install n"],
+                       "examples": [{"description": "動かす", "code": "n run"}]}},
+            {"url": "https://example.com/b", "repo": "o/bad", "status": "error", "error": f"失敗 {NASTY}"},
+        ]
+        return 1
+
+    monkeypatch.setattr(learn, "add_article_term", add_term)
+    monkeypatch.setattr(learn, "enrich", enrich)
+    _digest(env["data"])
+    _run(env)
+    text = summary.read_text(encoding="utf-8")
+    assert text.startswith("前の手順\n")
+    for expected in ("候補A", "rejected", "違反", "new-term", "一言", "詳しい説明", "会議での例", "引用した文",
+                     "- 資料 0: https://example.com/a", "o/n", "o/bad", "失敗", "できること", "pip install n", "n run"):
+        assert expected in text, expected
+    assert "<img" not in text and "\n## 見出し" not in text and "[a](" not in text
+    assert "key_1" not in text and "key\\_1" not in text  # 秘密の値は伏せる
+
+
+def test_summary_shows_errors_when_parts_fail(env, tmp_path, monkeypatch):
+    async def boom(*args):
+        raise RuntimeError("こわれた")
+
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setattr(learn, "add_article_term", boom)
+    monkeypatch.setattr(learn, "enrich", boom)
+    _digest(env["data"])
+    _run(env)
+    assert summary.read_text(encoding="utf-8").count("こわれた") == 2
+
+
+def test_summary_is_written_before_a_failing_push(env, tmp_path, monkeypatch):
+    def fail(*args):
+        raise SystemExit(1)
+
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setattr(learn, "commit_and_push", fail)
+    _digest(env["data"])
+    with pytest.raises(SystemExit):
+        _run(env)
+    assert "added" in summary.read_text(encoding="utf-8")
+
+
+def test_unwritable_summary_does_not_stop_the_commit(env, tmp_path, monkeypatch):
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "missing" / "summary.md"))
+    _digest(env["data"])
+    _run(env)
+    assert len(env["commits"]) == 1
+
+
 def test_main_without_api_key_does_nothing(monkeypatch, capsys):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr(learn, "run", lambda *a: pytest.fail("run は呼ばない"))
@@ -234,6 +322,7 @@ def test_push_conflict_is_retried_once(env, tmp_path, monkeypatch):
     _git(tmp_path, "clone", str(remote), str(work))
     _digest(work / "docs" / "data")
     _write(work / "docs" / "data" / "index.json", {"digests": []})
+    _write(work / "docs" / "data" / "terms.json", {"schema_version": 1, "terms": []})
     _git(work, "add", ".")
     _git(work, "commit", "-m", "chore: add daily digest")
     _git(work, "push", "-u", "origin", "HEAD:main")
