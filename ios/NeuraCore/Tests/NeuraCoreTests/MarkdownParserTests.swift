@@ -6,8 +6,8 @@ private func parse(_ source: String) -> [MarkdownBlock] {
     MarkdownParser.parse(source)
 }
 
-private func item(_ text: String, _ indent: Int = 0) -> MarkdownListItem {
-    MarkdownListItem(indent: indent, text: text)
+private func item(_ text: String, _ indent: Int = 0, number: Int? = nil) -> MarkdownListItem {
+    MarkdownListItem(indent: indent, number: number, text: text)
 }
 
 @Test func parsesEachBlock() {
@@ -42,8 +42,7 @@ private func item(_ text: String, _ indent: Int = 0) -> MarkdownListItem {
     #expect(parse(source) == [
         .heading(level: 1, text: "見出し"),
         .paragraph("**太字**と`code`と[リンク](https://example.com)の段落。\n2行目。"),
-        .list(ordered: false, items: [item("一"), item("一の中", 1), item("二")]),
-        .list(ordered: true, items: [item("最初"), item("次")]),
+        .list(items: [item("一"), item("一の中", 1), item("二"), item("最初", number: 1), item("次", number: 2)]),
         .quote("引用1\n引用2"),
         .code(language: "swift", text: "let a = 1\n\n# コメント"),
         .table(header: ["名前", "値"], rows: [["a", "1"]]),
@@ -72,18 +71,24 @@ func dividers(line: String) {
 }
 
 @Test func lists() {
-    #expect(parse("* a\n+ b") == [.list(ordered: false, items: [item("a"), item("b")])])
+    #expect(parse("* a\n+ b") == [.list(items: [item("a"), item("b")])])
     // 空行を挟んでも、番号は続く
-    #expect(parse("1. a\n\n2. b") == [.list(ordered: true, items: [item("a"), item("b")])])
+    #expect(parse("1. a\n\n2. b") == [.list(items: [item("a", number: 1), item("b", number: 2)])])
     // 字下げした続きの行は、前の項目に含める
-    #expect(parse("- a\n  続き\n後の段落") == [.list(ordered: false, items: [item("a\n続き")]), .paragraph("後の段落")])
-    #expect(parse("- a\n\n  後") == [.list(ordered: false, items: [item("a")]), .paragraph("  後")])
+    #expect(parse("- a\n  続き\n後の段落") == [.list(items: [item("a\n続き")]), .paragraph("後の段落")])
+    #expect(parse("- a\n\n  後") == [.list(items: [item("a")]), .paragraph("  後")])
     // タブは4つの空白。字下げの深さが段になる
     #expect(parse("- a\n\t- b\n        - c\n    - d\n- e") == [
-        .list(ordered: false, items: [item("a"), item("b", 1), item("c", 2), item("d", 1), item("e")]),
+        .list(items: [item("a"), item("b", 1), item("c", 2), item("d", 1), item("e")]),
     ])
-    // 中の段は、記号が違っても同じリスト
-    #expect(parse("1. a\n   - b\n2. c") == [.list(ordered: true, items: [item("a"), item("b", 1), item("c")])])
+    // 番号と記号が混ざっても1つのリスト。番号は書かれたまま
+    #expect(parse("1. a\n   - b\n2) c\n- d") == [
+        .list(items: [item("a", number: 1), item("b", 1), item("c", number: 2), item("d")]),
+    ])
+    // コードで切れても、番号は続く
+    #expect(parse("1. a\n```\nx\n```\n2. b") == [
+        .list(items: [item("a", number: 1)]), .code(language: nil, text: "x"), .list(items: [item("b", number: 2)]),
+    ])
     #expect(parse("2.の記録\n-5度") == [.paragraph("2.の記録\n-5度")])
 }
 
@@ -127,7 +132,7 @@ func dividers(line: String) {
     #expect(parse("前![図](https://x/a_(1).png)後") == [.paragraph("前後")])
     #expect(parse("前\n[![図](https://x/y.png)](https://x)\n後") == [.paragraph("前\n後")])
     #expect(parse("## ![図](u)\n- ![図](u)\n> ![図](u)\n\n![a\n[b]](u)") == [])
-    #expect(parse("- ![図](u) 説明") == [.list(ordered: false, items: [item("説明")])])
+    #expect(parse("- ![図](u) 説明") == [.list(items: [item("説明")])])
     #expect(parse("|a|\n|-|\n|![図](u)x|") == [.table(header: ["a"], rows: [["x"]])])
 }
 
@@ -165,6 +170,43 @@ func longParagraphIsSplitAtSentenceEnds(end: String) {
     #expect(paragraphs(String(repeating: "a", count: 3000)).count == 1)
 }
 
+// MARK: - 改行が失われた本文
+
+private let sentence = String(repeating: "あ", count: 99) + "。"
+
+@Test func longHeadingLineIsSplitAtInnerMarkers() {
+    let body = String(repeating: sentence, count: 7)
+    let source = "## 題名" + body + "### 概要 " + "## `## x` の話" + body + "#### 末尾"
+    #expect(parse(source) == [
+        .paragraph("題名" + String(repeating: sentence, count: 3)),
+        .paragraph(String(repeating: sentence, count: 3)),
+        .paragraph(sentence),
+        .heading(level: 3, text: "概要"),
+        .paragraph("`## x` の話" + String(repeating: sentence, count: 3)),
+        .paragraph(String(repeating: sentence, count: 3)),
+        .paragraph(sentence),
+        .heading(level: 4, text: "末尾"),
+    ])
+}
+
+@Test func headingIsRepairedOnlyOver120Characters() {
+    let title = String(repeating: "a", count: 114)
+    #expect(parse("## \(title) ## b") == [.heading(level: 2, text: "\(title) ## b")])
+    #expect(parse("## \(title) ## bcd") == [.heading(level: 2, text: title), .heading(level: 2, text: "bcd")])
+    // 1個や7個の # では分けない
+    let long = String(repeating: "a", count: 121) + " # b ####### c"
+    #expect(parse("## \(long)") == [.paragraph(long)])
+    // `===` の見出しも同じ扱い
+    #expect(parse("\(long)\n===") == [.paragraph(long)])
+}
+
+@Test func repairedTextIsNotCutInsideWordsOrCode() {
+    let words = String(repeating: "word ", count: 100)
+    let code = "`" + String(repeating: "a。", count: 200) + "`"
+    let text = words + "end. " + code + words + "end."
+    #expect(parse("## " + text) == [.paragraph(words + "end. "), .paragraph(code + words + "end.")])
+}
+
 // MARK: - 実データ
 
 private func realBodies() throws -> [String] {
@@ -183,6 +225,7 @@ private func realBodies() throws -> [String] {
     String(repeating: "![", count: 100_000), String(repeating: "`a``", count: 50_000),
     String(repeating: "- a\n", count: 50_000), "a\n" + String(repeating: "  b\n", count: 50_000),
     "- a\n" + String(repeating: "  b\n", count: 50_000), String(repeating: "> ![](u)\n", count: 20_000),
+    "## " + String(repeating: "a。## b ", count: 30_000),
 ])
 func repetitiveInputParsesUnderOneSecond(source: String) {
     #expect(ContinuousClock().measure { _ = parse(source) } < .seconds(1))
@@ -196,6 +239,14 @@ func repetitiveInputParsesUnderOneSecond(source: String) {
         #expect(!blocks.isEmpty, "\(body.prefix(80))")
         for case let .paragraph(text) in blocks {
             #expect(!text.isEmpty && text.count <= 3000)
+        }
+    }
+}
+
+@Test func noRealHeadingIsLongerThan120Characters() throws {
+    for body in try realBodies() {
+        for case let .heading(_, text) in parse(body) {
+            #expect(text.count <= 120, "\(text.prefix(80))")
         }
     }
 }

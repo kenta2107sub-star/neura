@@ -3,10 +3,13 @@ import Foundation
 public struct MarkdownListItem: Equatable, Sendable {
     /// 入れ子の段。0 が一番外側。
     public let indent: Int
+    /// 番号付きの項目に書かれた番号。記号の項目は nil。
+    public let number: Int?
     public let text: String
 
-    public init(indent: Int, text: String) {
+    public init(indent: Int, number: Int?, text: String) {
         self.indent = indent
+        self.number = number
         self.text = text
     }
 }
@@ -15,7 +18,7 @@ public struct MarkdownListItem: Equatable, Sendable {
 public enum MarkdownBlock: Equatable, Sendable {
     case heading(level: Int, text: String)
     case paragraph(String)
-    case list(ordered: Bool, items: [MarkdownListItem])
+    case list(items: [MarkdownListItem])
     case quote(String)
     case code(language: String?, text: String)
     case table(header: [String], rows: [[String]])
@@ -25,6 +28,10 @@ public enum MarkdownBlock: Equatable, Sendable {
 public enum MarkdownParser {
     /// これを超える段落は分ける（画面が固まらないようにする）。
     private static let paragraphLimit = 3000
+    /// これを超える見出しの行は、改行が失われた本文とみなす。
+    private static let headingLimit = 120
+    /// 改行が失われた本文を分けるときの、段落の長さの目安。
+    private static let repairedParagraphLength = 300
 
     public static func parse(_ source: String) -> [MarkdownBlock] {
         // 本文は約21万字になることがある。記号はすべて ASCII なので、バイトのまま調べる
@@ -50,7 +57,7 @@ public enum MarkdownParser {
                 builder.blankLine()
             } else if line.isSetextUnderline, let title = builder.paragraph.popLast() {
                 builder.flush()
-                builder.heading(level: 1, text: title)
+                builder.heading(level: nil, text: title)
             } else if line.isDivider {
                 builder.flush()
                 builder.blocks.append(.divider)
@@ -95,8 +102,7 @@ public enum MarkdownParser {
         var blocks: [MarkdownBlock] = []
         var paragraph: [String] = []
         var quote: [String] = []
-        var items: [(indent: Int, lines: [String])] = []
-        var ordered = false
+        var items: [(indent: Int, number: Int?, lines: [String])] = []
         /// リストの後に空行があった。次が項目なら、リストを続ける。
         var afterBlank = false
         /// 外側の段から順の字下げの幅。
@@ -106,21 +112,23 @@ public enum MarkdownParser {
             if items.isEmpty { flush() } else { afterBlank = true }
         }
 
-        mutating func heading(level: Int, text: String) {
+        /// `level` が nil なのは、`===` を下に置いた見出し。
+        mutating func heading(level: Int?, text: String) {
             let text = removingImages(text)
-            if !text.isEmpty { blocks.append(.heading(level: level, text: text)) }
+            if text.isEmpty { return }
+            if text.count <= headingLimit {
+                blocks.append(.heading(level: level ?? 1, text: text))
+            } else {
+                blocks += repaired(text, level: level)
+            }
         }
 
-        mutating func listItem(_ item: (ordered: Bool, text: String), indent width: Int) {
-            // 記号の種類が変わって別のリストになるのは、一番外側の段だけ
-            if items.isEmpty || (width <= widths[0] && item.ordered != ordered) {
-                flush()
-                ordered = item.ordered
-            }
+        mutating func listItem(_ item: (number: Int?, text: String), indent width: Int) {
+            if items.isEmpty { flush() }
             afterBlank = false
             while let last = widths.last, width < last { widths.removeLast() }
             if width > widths.last ?? -1 { widths.append(width) }
-            items.append((widths.count - 1, [item.text]))
+            items.append((widths.count - 1, item.number, [item.text]))
         }
 
         mutating func flush() {
@@ -135,15 +143,85 @@ public enum MarkdownParser {
             }
             let kept = items.compactMap { item -> MarkdownListItem? in
                 let text = removingImages(item.lines.joined(separator: "\n"))
-                return text.isEmpty ? nil : MarkdownListItem(indent: item.indent, text: text)
+                return text.isEmpty ? nil : MarkdownListItem(indent: item.indent, number: item.number, text: text)
             }
-            if !kept.isEmpty { blocks.append(.list(ordered: ordered, items: kept)) }
+            if !kept.isEmpty { blocks.append(.list(items: kept)) }
             paragraph = []
             quote = []
             items = []
             widths = []
             afterBlank = false
         }
+    }
+
+    // MARK: - 改行が失われた本文
+
+    /// 見出しの行に本文全体が入ったものを、行内の `##`〜`######` の前で分ける。
+    /// 見出しの終わりは分からないので、短い部分だけを見出しにして、残りは段落にする。
+    private static func repaired(_ text: String, level: Int?) -> [MarkdownBlock] {
+        let bytes = Array(text.utf8)
+        let codeEnds = codeSpanEnds(in: bytes)
+        var blocks: [MarkdownBlock] = []
+        var level = level
+        var start = 0
+        var index = 0
+
+        func emit(upTo end: Int) {
+            let piece = String(decoding: bytes[start..<end], as: UTF8.self).trimmingCharacters(in: .whitespaces)
+            if piece.isEmpty { return }
+            if let level, piece.count <= headingLimit {
+                blocks.append(.heading(level: level, text: piece))
+            } else {
+                blocks += sentenceGroups(piece).flatMap(split).map(MarkdownBlock.paragraph)
+            }
+        }
+
+        while index < bytes.count {
+            if bytes[index] == UInt8(ascii: "\\") {
+                index += 2
+            } else if let codeEnd = codeEnds[index] {
+                index = codeEnd
+            } else if bytes[index] == UInt8(ascii: "#") {
+                var end = index
+                while end < bytes.count, bytes[end] == UInt8(ascii: "#") { end += 1 }
+                if (2...6).contains(end - index), end < bytes.count, bytes[end] == UInt8(ascii: " ") {
+                    emit(upTo: index)
+                    level = end - index
+                    start = end
+                }
+                index = end
+            } else {
+                index += 1
+            }
+        }
+        emit(upTo: bytes.count)
+        return blocks
+    }
+
+    /// 文の区切りで、約300字ずつに分ける。行内コードの中では分けない。文字は失わない。
+    private static func sentenceGroups(_ text: String) -> [String] {
+        let bytes = Array(text.utf8)
+        let codeEnds = codeSpanEnds(in: bytes)
+        let ends = ["。", "！", "？", ". "].map { Array($0.utf8) }
+        var parts: [String] = []
+        var start = 0
+        var count = 0
+        var index = 0
+        while index < bytes.count {
+            let codeEnd = codeEnds[index]
+            let end = codeEnd == nil ? ends.first { bytes[index...].starts(with: $0) } : nil
+            let next = codeEnd ?? index + (end?.count ?? 1)
+            // UTF-8 の続きのバイトは数えない
+            count += bytes[index..<next].count { $0 & 0xC0 != 0x80 }
+            index = next
+            if end != nil, count >= repairedParagraphLength {
+                parts.append(String(decoding: bytes[start..<index], as: UTF8.self))
+                start = index
+                count = 0
+            }
+        }
+        if start < bytes.count { parts.append(String(decoding: bytes[start...], as: UTF8.self)) }
+        return parts
     }
 
     // MARK: - 長い段落
@@ -398,13 +476,13 @@ public enum MarkdownParser {
             return string(from, end)
         }
 
-        var listItem: (ordered: Bool, text: String)? {
+        var listItem: (number: Int?, text: String)? {
             var index = start
             while index < end, index - start < 9, (0x30...0x39).contains(bytes[index]) { index += 1 }
             let ordered = index > start
             let markers = ordered ? ".)" : "-*+"
             guard index + 1 < end, markers.utf8.contains(bytes[index]), Self.isSpace(bytes[index + 1]) else { return nil }
-            return (ordered, string(skippingSpaces(index + 1), end))
+            return (ordered ? Int(string(start, index)) : nil, string(skippingSpaces(index + 1), end))
         }
 
         var hasPipe: Bool {
