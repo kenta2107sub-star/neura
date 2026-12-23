@@ -1,3 +1,5 @@
+import Foundation
+import Observation
 import SwiftData
 
 /// 個人の記録の保存形式。

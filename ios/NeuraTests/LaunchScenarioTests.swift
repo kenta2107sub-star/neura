@@ -42,6 +42,12 @@ import Testing
         #expect(model.terms.isEmpty && model.todayPick == nil)
     }
 
+    @Test func failedTermsSceneTellsTheFailure() async {
+        let model = LaunchScenario.failedTerms.makeModel()
+        await model.refresh(force: false)
+        #expect(model.termsFailed && model.hasContent && model.terms.isEmpty)
+    }
+
     /// UI テストが使う、表のある用語と、記事から加えた用語。
     @Test func standardSceneHasATableAndAnArticleTerm() async throws {
         let model = LaunchScenario.standard.makeModel()
@@ -53,12 +59,10 @@ import Testing
 
     // MARK: - UI テストの起動
 
-    /// 使い終わったら消す、UI テスト用の保存先。
-    private func withDirectory(_ body: (URL) async throws -> Void) async throws {
-        let directory = FileManager.default.temporaryDirectory
+    /// UI テスト用の、まだない保存先。記録のファイルを開いたまま消さないように、使い終わっても消さない。
+    private func newDirectory() -> URL {
+        FileManager.default.temporaryDirectory
             .appendingPathComponent("launch-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        try await body(directory)
     }
 
     @Test func launchOptionsComeFromTheArguments() {
@@ -70,36 +74,46 @@ import Testing
             == UITestLaunch(scenario: .review, daysLater: 2, keepsData: true))
     }
 
-    @Test func recordsAndContentAreKeptOnlyWhenAsked() async throws {
-        try await withDirectory { directory in
-            let first = try UITestLaunch(scenario: .standard, daysLater: 0, keepsData: false).makeModel(in: directory)
-            await first.refresh(force: false)
-            first.learnToday()
-            #expect(first.errorMessage == nil)
+    @Test func recordsAndContentAreKeptWhenAsked() async throws {
+        let directory = newDirectory()
+        let first = try UITestLaunch(scenario: .standard, daysLater: 0, keepsData: false).makeModel(in: directory)
+        await first.refresh(force: false)
+        first.learnToday()
+        #expect(first.errorMessage == nil)
 
-            // 翌日。通信できなくても、保存した内容が出る
-            let next = try UITestLaunch(scenario: .offline, daysLater: 1, keepsData: true).makeModel(in: directory)
-            await next.load()
-            #expect(next.reviewQueue.map(\.id) == ["rag"])
-            #expect(next.todaysArticles?.isToday == false)
-            #expect(next.lastUpdatedText == "12月23日(水) 12:00")
+        // 翌日。通信できなくても、保存した内容が出る
+        let next = try UITestLaunch(scenario: .offline, daysLater: 1, keepsData: true).makeModel(in: directory)
+        await next.load()
+        #expect(next.reviewQueue.map(\.id) == ["rag"])
+        #expect(next.todaysArticles?.isToday == false)
+        #expect(next.lastUpdatedText == "12月23日(水) 12:00")
+    }
 
-            let fresh = try UITestLaunch(scenario: .offline, daysLater: 1, keepsData: false).makeModel(in: directory)
-            await fresh.load()
-            #expect(!fresh.hasContent && fresh.reviewStates.isEmpty)
-        }
+    @Test func earlierRecordsAndContentAreRemovedByDefault() async throws {
+        let directory = newDirectory()
+        // 記録のファイルを開かずに、前の起動で残ったものを置く
+        let content = directory.appendingPathComponent("Content", isDirectory: true)
+        let earlier = LaunchScenario.standard.makeModel(directory: content)
+        await earlier.refresh(force: false)
+        #expect(earlier.hasContent)
+        let marker = directory.appendingPathComponent("earlier")
+        try Data().write(to: marker)
+
+        let fresh = try UITestLaunch(scenario: .offline, daysLater: 1, keepsData: false).makeModel(in: directory)
+        await fresh.load()
+        #expect(!fresh.hasContent && fresh.reviewStates.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: marker.path))
     }
 
     @Test func reviewSceneStartsWithThreeDueTerms() async throws {
-        try await withDirectory { directory in
-            let model = try UITestLaunch(scenario: .review, daysLater: 0, keepsData: false).makeModel(in: directory)
-            await model.refresh(force: false)
-            #expect(model.reviewQueue.map(\.id) == ["llm-slm", "moe", "rag"])
-            #expect(model.todayPick == nil)
-            model.answer(.remembered, for: "llm-slm")
-            let again = try UITestLaunch(scenario: .review, daysLater: 0, keepsData: true).makeModel(in: directory)
-            await again.load()
-            #expect(again.reviewQueue.map(\.id) == ["moe", "rag"])
-        }
+        let directory = newDirectory()
+        let model = try UITestLaunch(scenario: .review, daysLater: 0, keepsData: false).makeModel(in: directory)
+        await model.refresh(force: false)
+        #expect(model.reviewQueue.map(\.id) == ["llm-slm", "moe", "rag"])
+        #expect(model.todayPick == nil)
+        model.answer(.remembered, for: "llm-slm")
+        let again = try UITestLaunch(scenario: .review, daysLater: 0, keepsData: true).makeModel(in: directory)
+        await again.load()
+        #expect(again.reviewQueue.map(\.id) == ["moe", "rag"])
     }
 }
