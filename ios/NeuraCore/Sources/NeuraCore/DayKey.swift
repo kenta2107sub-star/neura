@@ -39,6 +39,13 @@ public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConve
         Self.calendar(.gmt).dateComponents([.day], from: date, to: other.date).day!
     }
 
+    /// `12月23日(水)`。`today` と違う年は `2025年12月23日(火)`。端末の言語や暦の設定で変わらない。
+    public func displayText(today: DayKey) -> String {
+        let weekday = Self.calendar(.gmt).component(.weekday, from: date)
+        let text = "\(month)月\(day)日(\(["日", "月", "火", "水", "木", "金", "土"][weekday - 1]))"
+        return year == today.year ? text : "\(year)年\(text)"
+    }
+
     public var description: String {
         String(format: "%04d-%02d-%02d", year, month, day)
     }
@@ -69,5 +76,16 @@ public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConve
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         return calendar
+    }
+}
+
+extension Date {
+    /// `12月23日(水) 19:00`。
+    public func displayText(in timeZone: TimeZone, today: DayKey) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let time = calendar.dateComponents([.hour, .minute], from: self)
+        return DayKey(date: self, timeZone: timeZone).displayText(today: today)
+            + String(format: " %d:%02d", time.hour!, time.minute!)
     }
 }

@@ -9,12 +9,26 @@ public struct LibraryArticle: Identifiable, Sendable, Equatable {
     public let time: String
 }
 
-public enum ArticleFilter: Sendable, Equatable {
+public enum ArticleFilter: Sendable, Hashable {
     case all
     case category(ArticleCategory)
     /// OSS の使い方がある記事。
     case oss
     case favorites
+
+    /// 画面に並べる順。
+    public static let choices: [ArticleFilter] = [
+        .all, .category(.news), .category(.research), .category(.useCase), .category(.tool), .oss, .favorites,
+    ]
+
+    public var title: String {
+        switch self {
+        case .all: "すべて"
+        case .category(let category): category.rawValue
+        case .oss: "OSS"
+        case .favorites: "お気に入り"
+        }
+    }
 }
 
 public struct ArticleLibrary: Sendable {
@@ -35,6 +49,10 @@ public struct ArticleLibrary: Sendable {
         }
         self.articles = articles
         texts = articles.map { SearchText($0.article) }
+    }
+
+    public func article(id: String) -> LibraryArticle? {
+        articles.first { $0.id == id }
     }
 
     /// 空白で区切った語を、すべて含む記事を返す。

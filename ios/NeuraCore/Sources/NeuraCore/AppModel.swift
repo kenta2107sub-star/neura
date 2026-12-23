@@ -16,6 +16,8 @@ public struct TodayPick: Sendable, Equatable {
     public private(set) var library = ArticleLibrary(digests: [])
     public private(set) var terms: [Term] = []
     public private(set) var matcher = TermMatcher(terms: [])
+    /// 内容を読み込むたびに変わる。内容から計算した結果を、作り直すかの判断に使う。
+    public private(set) var contentVersion = 0
     /// 内容を最後に更新できた日時。
     public private(set) var lastUpdated: Date?
     /// 最後の更新で、取得できないものがあったか。
@@ -33,7 +35,8 @@ public struct TodayPick: Sendable, Equatable {
     private var pick: DailyPick?
     private var termsByID: [String: Term] = [:]
     private var today: DayKey
-    private var todayJST: DayKey
+    /// 日本の今日。記事の日付と比べるために使う。
+    public private(set) var todayJST: DayKey
     private var updating: Task<Void, Never>?
 
     @ObservationIgnored private var lastAttempt: Date?
@@ -95,6 +98,11 @@ public struct TodayPick: Sendable, Equatable {
         library.today(jst: todayJST)
     }
 
+    /// 内容を最後に更新できた日時の文面。
+    public var lastUpdatedText: String? {
+        lastUpdated?.displayText(in: deviceTimeZone(), today: today)
+    }
+
     public func status(of termID: String) -> TermStatus {
         statuses[termID, default: .unlearned]
     }
@@ -113,6 +121,7 @@ public struct TodayPick: Sendable, Equatable {
         terms = content.terms
         matcher = content.matcher
         termsByID = Dictionary(content.terms.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        contentVersion += 1
         lastUpdated = content.lastUpdated
         isLoaded = true
         dayChanged()
@@ -203,6 +212,8 @@ public struct TodayPick: Sendable, Equatable {
     }
 
     public func markRead(_ articleID: String) {
+        // 開くたびに呼ばれるので、既読なら保存し直さない
+        guard !readArticles.contains(articleID) else { return }
         save { try records.markRead(articleID) }
     }
 

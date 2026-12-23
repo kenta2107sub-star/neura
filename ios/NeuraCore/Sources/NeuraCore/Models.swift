@@ -84,6 +84,11 @@ public struct OSSGuide: Codable, Sendable, Equatable {
         license = try values.decodeIfPresent(String.self, forKey: .license)
         sourceURL = try values.decodeWebURL(forKey: .sourceURL)
     }
+
+    public var licenseText: String {
+        guard let license, !license.allSatisfy(\.isWhitespace) else { return "ライセンス未確認" }
+        return license
+    }
 }
 
 public struct OSSExample: Codable, Sendable, Equatable {
@@ -257,12 +262,16 @@ private struct Lenient<Value: Decodable>: Decodable {
     }
 }
 
-/// ホスト名がある `http` と `https` の URL だけを返す。
+extension URL {
+    /// ホスト名がある `http` か `https` の URL か。アプリはこれだけを開く。
+    public var isWeb: Bool {
+        guard let scheme = scheme?.lowercased(), scheme == "http" || scheme == "https" else { return false }
+        return host()?.isEmpty == false
+    }
+}
+
 private func webURL(_ text: String) -> URL? {
-    guard let url = URL(string: text), let scheme = url.scheme?.lowercased(),
-          scheme == "http" || scheme == "https",
-          url.host()?.isEmpty == false else { return nil }
-    return url
+    URL(string: text).flatMap { $0.isWeb ? $0 : nil }
 }
 
 private func parseTimestamp(_ text: String) -> Date? {

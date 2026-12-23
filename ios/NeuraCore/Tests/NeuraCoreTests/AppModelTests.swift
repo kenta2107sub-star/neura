@@ -111,6 +111,31 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
         }
     }
 
+    /// 画面が、内容から計算した結果を作り直す合図。
+    @Test func contentVersionChangesOnlyWithTheContent() async throws {
+        try await withApp { app in
+            let initial = app.model.contentVersion
+            await app.model.refresh(force: false)
+            let loaded = app.model.contentVersion
+            #expect(loaded != initial)
+            await app.serveUnchanged()
+            await app.model.refresh(force: true)
+            app.model.markRead("a")
+            app.model.dayChanged()
+            #expect(app.model.contentVersion == loaded)
+        }
+    }
+
+    @Test func lastUpdatedTextUsesTheDeviceTimeZone() async throws {
+        try await withApp { app in
+            #expect(app.model.lastUpdatedText == nil)
+            await app.model.refresh(force: false)
+            #expect(app.model.lastUpdatedText == "12月23日(水) 12:00")
+            app.timeZone = .gmt
+            #expect(app.model.lastUpdatedText == "12月23日(水) 3:00")
+        }
+    }
+
     @Test func storedContentIsAvailableOffline() async throws {
         try await withApp { app in
             await app.model.refresh(force: false)
@@ -364,6 +389,7 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
             app.timeZone = TimeZone(identifier: "Pacific/Honolulu")!
             await app.model.refresh(force: false)
             #expect(app.records.dailyPick?.day == DayKey("2026-12-22"))
+            #expect(app.model.todayJST == today)
             #expect(app.model.todaysArticles?.day == today)
             #expect(app.model.todaysArticles?.isToday == true)
             app.model.learnToday()
@@ -441,6 +467,18 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
             #expect(app.model.favorites == ["a"])
             #expect(app.records.readArticles == ["a"])
             #expect(app.records.favorites == ["a"])
+        }
+    }
+
+    /// 既読の記事を開くたびに、保存し直さない。
+    @Test func openingAReadArticleAgainSavesNothing() async throws {
+        try await withApp { app in
+            app.model.markRead("a")
+            app.records.saveError = CocoaError(.fileWriteOutOfSpace)
+            app.model.markRead("a")
+            #expect(app.model.errorMessage == nil)
+            app.model.markRead("b")
+            #expect(app.model.errorMessage != nil)
         }
     }
 
