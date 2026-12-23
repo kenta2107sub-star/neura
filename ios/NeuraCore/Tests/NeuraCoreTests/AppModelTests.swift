@@ -180,6 +180,49 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
         }
     }
 
+    @Test func failedRefreshIsRetriedAfterOneMinute() async throws {
+        try await withApp { app in
+            await app.client.set("index.json", .status(500))
+            await app.model.refresh(force: false)
+            app.advance(minutes: 0.9)
+            await app.model.refresh(force: false)
+            #expect(await app.indexRequests() == 1)
+            await app.model.refresh(force: true)
+            #expect(await app.indexRequests() == 2)
+            app.advance(minutes: 1)
+            try await app.serve([rag])
+            await app.model.refresh(force: false)
+            #expect(await app.indexRequests() == 3)
+            #expect(app.model.hasContent)
+            // 成功した後は、また15分待つ
+            app.advance(minutes: 14)
+            await app.model.refresh(force: false)
+            #expect(await app.indexRequests() == 3)
+        }
+    }
+
+    /// 一覧を取得できていれば、一部の失敗では待ち時間を短くしない。
+    @Test func partialFailureWaitsFifteenMinutes() async throws {
+        try await withApp { app in
+            await app.client.set("2026-12-23_19.json", .status(500))
+            await app.model.refresh(force: false)
+            #expect(app.model.lastUpdateFailed)
+            app.advance(minutes: 14)
+            await app.model.refresh(force: false)
+            #expect(await app.indexRequests() == 1)
+        }
+    }
+
+    @Test func unpublishedTermsShowNoUpdateError() async throws {
+        try await withApp { app in
+            await app.client.set("terms.json", .status(404))
+            await app.model.refresh(force: false)
+            #expect(!app.model.lastUpdateFailed)
+            #expect(app.model.hasContent)
+            #expect(app.model.todayPick == nil)
+        }
+    }
+
     @Test func refreshContinuesWhenTheViewCancels() async throws {
         try await withApp { app in
             await app.client.hold("index.json")

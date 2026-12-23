@@ -32,6 +32,7 @@ public struct SyncResult: Sendable, Equatable {
     /// 内容を保存したファイルの数。一覧と用語も数える。
     public var updated: Int
     /// 取得できなかったファイルの数。要求しなかったものも含む。
+    /// まだ公開されていない用語（404）は含まない。
     public var failed: Int
     public var indexFailed: Bool
     public var termsFailed: Bool
@@ -137,6 +138,9 @@ public actor ContentSync {
                 fail(name, &result)
             }
         case 304 where store.isReadable(name):
+            break
+        case 404 where name == ContentStore.termsName:
+            // 用語がまだ公開されていないだけなので、失敗に数えない。保存済みの用語は残す
             break
         default:
             fail(name, &result)

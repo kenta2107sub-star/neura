@@ -15,7 +15,9 @@ final class RecordStore: RecordStoring {
     /// 保存した記録を読めなければエラーを投げる。空の記録として始めない。
     init(container: ModelContainer) throws {
         self.container = container
-        records = try Self.read(ModelContext(container))
+        let context = ModelContext(container)
+        // 読み込んだ行は、`context` がなくなると使えない
+        records = try withExtendedLifetime(context) { try Self.read(context) }
     }
 
     static func container(at url: URL) throws -> ModelContainer {

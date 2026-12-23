@@ -9,22 +9,41 @@ import Testing
     private let day = DayKey("2026-12-23")!
 
     /// 使い終わったら消すフォルダに、記録のファイルを置く。
+    /// 開いたままのファイルを消さないように、`body` の中の `ModelContainer` を先に解放する。
     private func withFile(_ body: (URL) throws -> Void) throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("records-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        try body(directory.appendingPathComponent("Records.store"))
+        try autoreleasepool {
+            try body(directory.appendingPathComponent("Records.store"))
+        }
     }
 
     private func open(_ url: URL) throws -> RecordStore {
         try RecordStore(container: RecordStore.container(at: url))
     }
 
+    private func insertUnknownStatus(in container: ModelContainer) throws {
+        let context = ModelContext(container)
+        context.insert(TermRecord(
+            termID: "rag", status: "mastered", stage: 5, due: "2027-01-01", lastReviewed: nil))
+        try context.save()
+    }
+
+    /// 保存されている行の状態。行は `ModelContext` より長く使えないので、値だけを返す。
+    private func storedStatuses(in container: ModelContainer) throws -> [String: String] {
+        let context = ModelContext(container)
+        return try withExtendedLifetime(context) {
+            let rows = try context.fetch(FetchDescriptor<TermRecord>())
+            return Dictionary(uniqueKeysWithValues: rows.map { ($0.termID, $0.status) })
+        }
+    }
+
     @Test func recordsSurviveReopen() throws {
         try withFile { url in
             let pick = DailyPick(day: day, termID: "rag", origin: .base, isResolved: true)
-            do {
+            try autoreleasepool {
                 let store = try open(url)
                 try store.startReview("rag", on: day)
                 try store.markKnown("llm")
@@ -73,17 +92,12 @@ import Testing
     @Test func unknownStatusIsUnlearnedAndKept() throws {
         try withFile { url in
             let container = try RecordStore.container(at: url)
-            let context = ModelContext(container)
-            context.insert(TermRecord(
-                termID: "rag", status: "mastered", stage: 5, due: "2027-01-01", lastReviewed: nil))
-            try context.save()
+            try insertUnknownStatus(in: container)
 
             let store = try RecordStore(container: container)
             #expect(store.statuses.isEmpty)
             try store.markKnown("llm")
-            let rows = try ModelContext(container).fetch(FetchDescriptor<TermRecord>())
-            #expect(rows.first { $0.termID == "rag" }?.status == "mastered")
-            #expect(rows.count == 2)
+            #expect(try storedStatuses(in: container) == ["rag": "mastered", "llm": "known"])
         }
     }
 }

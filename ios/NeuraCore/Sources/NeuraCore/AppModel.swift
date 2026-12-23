@@ -26,7 +26,7 @@ public struct TodayPick: Sendable, Equatable {
     public private(set) var reviewStates: [String: ReviewState] = [:]
     public private(set) var readArticles: Set<String> = []
     public private(set) var favorites: Set<String> = []
-    /// 記録を保存できなかったときの文面。表示し終えたら `nil` に戻す。
+    /// 記録を保存できなかったときの文面。画面が受け取ったら `nil` に戻す。
     public var errorMessage: String?
 
     private var statuses: [String: TermStatus] = [:]
@@ -37,10 +37,13 @@ public struct TodayPick: Sendable, Equatable {
     private var updating: Task<Void, Never>?
 
     @ObservationIgnored private var lastAttempt: Date?
+    /// 前回の更新から、次に自動で更新するまでの時間。
+    @ObservationIgnored private var waitTime = AppModel.updateInterval
     @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private var loadCount = 0
 
     private static let updateInterval: TimeInterval = 15 * 60
+    private static let retryInterval: TimeInterval = 60
     private static let japan = TimeZone(identifier: "Asia/Tokyo")!
 
     private let records: any RecordStoring
@@ -116,12 +119,13 @@ public struct TodayPick: Sendable, Equatable {
     }
 
     /// 新しい内容を取得する。`force` でなければ、前回から15分は何もしない。
+    /// 前回に一覧を取得できなかったときは、1分だけ待つ。
     /// 呼び出した画面が閉じても、更新は続ける。
     public func refresh(force: Bool) async {
         if let updating { return await updating.value }
         let start = now()
         if !force, let lastAttempt,
-           (0..<Self.updateInterval).contains(start.timeIntervalSince(lastAttempt)) { return }
+           (0..<waitTime).contains(start.timeIntervalSince(lastAttempt)) { return }
         lastAttempt = start
         let task = Task {
             await update(now: start)
@@ -135,6 +139,7 @@ public struct TodayPick: Sendable, Equatable {
         let result = await sync.run(now: start)
         if result.updated > 0 || !isLoaded { await load() }
         if !result.indexFailed { lastUpdated = start }
+        waitTime = result.indexFailed ? Self.retryInterval : Self.updateInterval
         lastUpdateFailed = result.failed > 0
     }
 

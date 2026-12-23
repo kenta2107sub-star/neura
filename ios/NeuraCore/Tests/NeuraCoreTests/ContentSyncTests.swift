@@ -162,10 +162,10 @@ private func sync(_ store: ContentStore, _ client: FakeClient) -> ContentSync {
     }
 }
 
-@Test func missingTermsFileKeepsArticlesWorking() async throws {
+@Test func failedTermsKeepArticlesWorking() async throws {
     try await withStore { store, _ in
         let client = server()
-        await client.set("terms.json", .status(404))
+        await client.set("terms.json", .status(500))
         let result = await sync(store, client).run(now: now)
         #expect(result == SyncResult(updated: 4, failed: 1, indexFailed: false, termsFailed: true))
         #expect(store.digestFiles() == Set(three))
@@ -296,5 +296,47 @@ private func sync(_ store: ContentStore, _ client: FakeClient) -> ContentSync {
         #expect(result.failed == 0 && !result.indexFailed && !result.termsFailed)
         #expect(await client.names.filter { $0 == "index.json" }.count == 2)
         #expect(store.lastUpdated == later)
+    }
+}
+
+// MARK: - まだ公開されていない用語
+
+@Test func unpublishedTermsAreNotAFailure() async throws {
+    try await withStore { store, _ in
+        let client = server()
+        await client.set("terms.json", .status(404))
+        let result = await sync(store, client).run(now: now)
+        #expect(result == SyncResult(updated: 4, failed: 0, indexFailed: false, termsFailed: false))
+        #expect(store.terms().isEmpty)
+        #expect(store.lastUpdated == now)
+    }
+}
+
+@Test func missingTermsFileKeepsStoredTerms() async throws {
+    try await withStore { store, _ in
+        _ = await sync(store, server()).run(now: now)
+        let client = server()
+        await client.set("terms.json", .status(404))
+        let result = await sync(store, client).run(now: now)
+        #expect(!result.termsFailed)
+        #expect(result.failed == 0)
+        #expect(store.terms().map(\.name) == ["RAG"])
+    }
+}
+
+@Test func otherTermsErrorsAndMissingDigestsStillFail() async throws {
+    try await withStore { store, _ in
+        for status in [403, 410, 500] {
+            let client = server()
+            await client.set("terms.json", .status(status))
+            let result = await sync(store, client).run(now: now)
+            #expect(result.termsFailed)
+            #expect(result.failed == 1)
+        }
+        for name in ["index.json", "2026-12-23_19.json"] {
+            let client = server()
+            await client.set(name, .status(404))
+            #expect(await sync(store, client).run(now: now).failed == 1)
+        }
     }
 }

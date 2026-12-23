@@ -64,6 +64,8 @@ jobs:
           echo "DEVICE_ID=${DEVICE%% *}" >> "$GITHUB_ENV"
 
       - name: Test
+        # 署名がないことが原因でシミュレーターでの起動に失敗するときは、CODE_SIGNING_ALLOWED=NO の
+        # 代わりに CODE_SIGN_IDENTITY=- を渡す（証明書のいらない、その場限りの署名）
         run: |
           xcodebuild test \
             -project ios/Neura.xcodeproj \

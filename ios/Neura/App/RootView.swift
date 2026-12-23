@@ -6,7 +6,6 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @State private var showsError = false
 
     private let calendarDayChanged = NotificationCenter.default
         .publisher(for: .NSCalendarDayChanged)
@@ -26,10 +25,7 @@ struct RootView: View {
             if phase == .active { update() }
         }
         .onReceive(calendarDayChanged) { _ in update() }
-        .onChange(of: model.errorMessage) { _, message in showsError = message != nil }
-        .alert(model.errorMessage ?? "", isPresented: $showsError) {
-            Button("OK", role: .cancel) { model.errorMessage = nil }
-        }
+        .saveErrorAlert()
     }
 
     private func update() {

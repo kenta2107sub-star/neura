@@ -23,10 +23,11 @@ struct URLSessionClient: HTTPClient {
         let (file, response) = try await session.download(for: request)
         defer { try? FileManager.default.removeItem(at: file) }
         guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        let etag = response.value(forHTTPHeaderField: "ETag")
+        // 変更なしの応答に本文はない。受け取ったファイルを当てにしない
+        if response.statusCode == 304 { return HTTPResult(status: 304, data: Data(), etag: etag) }
         let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         guard size <= maxBytes else { throw ResponseTooLarge() }
-        return HTTPResult(
-            status: response.statusCode, data: try Data(contentsOf: file),
-            etag: response.value(forHTTPHeaderField: "ETag"))
+        return HTTPResult(status: response.statusCode, data: try Data(contentsOf: file), etag: etag)
     }
 }
