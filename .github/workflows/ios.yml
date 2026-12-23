@@ -1,0 +1,81 @@
+name: iOS
+
+on:
+  push:
+    branches:
+      - main
+      - 'codex/**'
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: NeuraCore のテスト
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Test
+        working-directory: ios/NeuraCore
+        run: swift test
+
+  app:
+    name: アプリのテスト
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Choose an iPhone simulator
+        # 使える機種と iOS の版は実行環境の更新で変わるため、最も新しい版の iPhone を選ぶ
+        run: |
+          DEVICE=$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[]
+              | select(.key | test("SimRuntime\\.iOS-"))
+              | (.key | split("iOS-")[1] | split("-") | map(tonumber)) as $version
+              | .value[] | select(.name | startswith("iPhone"))
+              | {version: $version, udid, name}]
+            | sort_by(.version) | last // empty | "\(.udid) \(.name)"')
+          if [ -z "$DEVICE" ]; then
+            echo "::error::No available iPhone simulator"
+            exit 1
+          fi
+          echo "Using $DEVICE"
+          echo "DEVICE_ID=${DEVICE%% *}" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: |
+          xcodebuild test \
+            -project ios/Neura.xcodeproj \
+            -scheme Neura \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -resultBundlePath "$RUNNER_TEMP/Neura.xcresult" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload the test result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Neura.xcresult
+          path: ${{ runner.temp }}/Neura.xcresult
+          retention-days: 14

@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-23",
+  "time": "19:00",
+  "articles": [
+    {
+      "url": "https://example.com/articles/rag-manual-search",
+      "title_ja": "社内マニュアルの検索に RAG を使った事例",
+      "summary_ja": "製造業の会社が、社内マニュアルを RAG で検索できるようにしました。",
+      "key_points": ["マニュアルを調べる時間が短くなった", "答えに出典を付けた"],
+      "translation_ja": "## 背景\n\nマニュアルが多く、必要な情報を探すのに時間がかかっていました。\n\n## 方法\n\n- 文書を短く分ける\n- 質問に近い部分を探す\n\n**出典**を答えに付けました。",
+      "category": "活用事例",
+      "importance": 5,
+      "source": "Example Blog",
+      "published_at": "2026-12-23T01:00:00Z"
+    },
+    {
+      "url": "https://example.com/articles/example-agent",
+      "title_ja": "エージェントを作る OSS「example-agent」が公開",
+      "summary_ja": "少ないコードでエージェントを作れるツールです。",
+      "key_points": ["Python で使える"],
+      "translation_ja": "example-agent は、エージェントを作るためのツールです。\n\n```\npip install example-agent\n```",
+      "category": "ツール",
+      "importance": 4,
+      "source": "Example News",
+      "published_at": "2026-12-22T22:00:00Z",
+      "oss": {
+        "repo": "example/example-agent",
+        "what": "エージェントを作るためのツール",
+        "install": ["pip install example-agent"],
+        "examples": [{"description": "エージェントを動かす", "code": "example-agent run"}],
+        "license": null,
+        "source_url": "https://github.com/example/example-agent"
+      }
+    },
+    {
+      "url": "https://example.com/articles/moe-paper",
+      "title_ja": "MoE の計算量を減らす研究",
+      "summary_ja": "MoE の新しい学習方法を提案した論文です。",
+      "key_points": ["計算量を減らした"],
+      "translation_ja": "",
+      "category": "研究",
+      "importance": 3,
+      "source": "Example Papers",
+      "published_at": "2026-12-22T20:00:00Z"
+    }
+  ]
+}

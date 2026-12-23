@@ -26,3 +26,7 @@ flow_retrospective.md
 
 # Swift のビルド生成物
 ios/NeuraCore/.build/
+
+# Xcode の利用者ごとの設定と、署名の情報（チーム ID。コミット禁止）
+xcuserdata/
+ios/Config/Local.xcconfig

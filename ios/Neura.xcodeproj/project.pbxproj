@@ -1,0 +1,466 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4E4555524100000000000001 /* NeuraCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4E4555524100000000000002 /* NeuraCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4E4555524100000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4E4555524100000000000004 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4E4555524100000000000005;
+			remoteInfo = Neura;
+		};
+		4E4555524100000000000006 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4E4555524100000000000004 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4E4555524100000000000005;
+			remoteInfo = Neura;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		4E4555524100000000000007 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		4E4555524100000000000008 /* Neura.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Neura.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E455552410000000000000D /* NeuraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NeuraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E4555524100000000000012 /* NeuraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NeuraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		4E4555524100000000000009 /* Neura */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Neura;
+			sourceTree = "<group>";
+		};
+		4E455552410000000000000E /* NeuraTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = NeuraTests;
+			sourceTree = "<group>";
+		};
+		4E4555524100000000000013 /* NeuraUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = NeuraUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4E455552410000000000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4E4555524100000000000001 /* NeuraCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E455552410000000000000F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4555524100000000000014 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4E4555524100000000000017 = {
+			isa = PBXGroup;
+			children = (
+				4E4555524100000000000018 /* Config */,
+				4E4555524100000000000009 /* Neura */,
+				4E455552410000000000000E /* NeuraTests */,
+				4E4555524100000000000013 /* NeuraUITests */,
+				4E4555524100000000000019 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4E4555524100000000000018 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				4E4555524100000000000007 /* Base.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		4E4555524100000000000019 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4E4555524100000000000008 /* Neura.app */,
+				4E455552410000000000000D /* NeuraTests.xctest */,
+				4E4555524100000000000012 /* NeuraUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4E4555524100000000000005 /* Neura */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E455552410000000000001A /* Build configuration list for PBXNativeTarget "Neura" */;
+			buildPhases = (
+				4E455552410000000000000C /* Sources */,
+				4E455552410000000000000A /* Frameworks */,
+				4E455552410000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4E4555524100000000000009 /* Neura */,
+			);
+			name = Neura;
+			packageProductDependencies = (
+				4E4555524100000000000002 /* NeuraCore */,
+			);
+			productName = Neura;
+			productReference = 4E4555524100000000000008 /* Neura.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4E455552410000000000001C /* NeuraTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E455552410000000000001D /* Build configuration list for PBXNativeTarget "NeuraTests" */;
+			buildPhases = (
+				4E4555524100000000000011 /* Sources */,
+				4E455552410000000000000F /* Frameworks */,
+				4E4555524100000000000010 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4E455552410000000000001B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4E455552410000000000000E /* NeuraTests */,
+			);
+			name = NeuraTests;
+			packageProductDependencies = (
+			);
+			productName = NeuraTests;
+			productReference = 4E455552410000000000000D /* NeuraTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		4E455552410000000000001F /* NeuraUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E4555524100000000000020 /* Build configuration list for PBXNativeTarget "NeuraUITests" */;
+			buildPhases = (
+				4E4555524100000000000016 /* Sources */,
+				4E4555524100000000000014 /* Frameworks */,
+				4E4555524100000000000015 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4E455552410000000000001E /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4E4555524100000000000013 /* NeuraUITests */,
+			);
+			name = NeuraUITests;
+			packageProductDependencies = (
+			);
+			productName = NeuraUITests;
+			productReference = 4E4555524100000000000012 /* NeuraUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4E4555524100000000000004 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					4E4555524100000000000005 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					4E455552410000000000001C = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 4E4555524100000000000005;
+					};
+					4E455552410000000000001F = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 4E4555524100000000000005;
+					};
+				};
+			};
+			buildConfigurationList = 4E4555524100000000000021 /* Build configuration list for PBXProject "Neura" */;
+			developmentRegion = ja;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ja,
+				Base,
+			);
+			mainGroup = 4E4555524100000000000017;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4E4555524100000000000022 /* XCLocalSwiftPackageReference "NeuraCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4E4555524100000000000019 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4E4555524100000000000005 /* Neura */,
+				4E455552410000000000001C /* NeuraTests */,
+				4E455552410000000000001F /* NeuraUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4E455552410000000000000B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4555524100000000000010 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4555524100000000000015 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4E455552410000000000000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4555524100000000000011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E4555524100000000000016 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4E455552410000000000001B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4E4555524100000000000005 /* Neura */;
+			targetProxy = 4E4555524100000000000003 /* PBXContainerItemProxy */;
+		};
+		4E455552410000000000001E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4E4555524100000000000005 /* Neura */;
+			targetProxy = 4E4555524100000000000006 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		4E4555524100000000000023 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4E4555524100000000000007 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		4E4555524100000000000024 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4E4555524100000000000007 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4E4555524100000000000025 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Neura;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+			};
+			name = Debug;
+		};
+		4E4555524100000000000026 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Neura;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+			};
+			name = Release;
+		};
+		4E4555524100000000000027 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).NeuraTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Neura.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Neura";
+			};
+			name = Debug;
+		};
+		4E4555524100000000000028 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).NeuraTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Neura.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Neura";
+			};
+			name = Release;
+		};
+		4E4555524100000000000029 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).NeuraUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Neura;
+			};
+			name = Debug;
+		};
+		4E455552410000000000002A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).NeuraUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Neura;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4E4555524100000000000021 /* Build configuration list for PBXProject "Neura" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E4555524100000000000023 /* Debug */,
+				4E4555524100000000000024 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E455552410000000000001A /* Build configuration list for PBXNativeTarget "Neura" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E4555524100000000000025 /* Debug */,
+				4E4555524100000000000026 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E455552410000000000001D /* Build configuration list for PBXNativeTarget "NeuraTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E4555524100000000000027 /* Debug */,
+				4E4555524100000000000028 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E4555524100000000000020 /* Build configuration list for PBXNativeTarget "NeuraUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E4555524100000000000029 /* Debug */,
+				4E455552410000000000002A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		4E4555524100000000000022 /* XCLocalSwiftPackageReference "NeuraCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = NeuraCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4E4555524100000000000002 /* NeuraCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NeuraCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4E4555524100000000000004 /* Project object */;
+}

@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-22",
+  "time": "19:00",
+  "articles": [
+    {
+      "url": "https://example.com/articles/new-model",
+      "title_ja": "新しい言語モデルが発表",
+      "summary_ja": "長い文書を扱えるモデルが発表されました。",
+      "key_points": ["長い文書を扱える"],
+      "translation_ja": "新しいモデルは、長い文書をまとめて読めます。",
+      "category": "ニュース",
+      "importance": 4,
+      "source": "Example News",
+      "published_at": "2026-12-22T01:00:00Z"
+    }
+  ]
+}

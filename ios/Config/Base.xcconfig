@@ -1,0 +1,13 @@
+// アプリとテストに共通の設定。
+// チーム ID と自分用のアプリの識別名は、Git に入れない Local.xcconfig に書く。
+
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+TARGETED_DEVICE_FAMILY = 1
+SWIFT_VERSION = 6.0
+
+PRODUCT_BUNDLE_IDENTIFIER = com.example.neura
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+CODE_SIGN_STYLE = Automatic
+
+#include? "Local.xcconfig"

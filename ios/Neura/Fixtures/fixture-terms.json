@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-23T00:00:00Z",
+  "terms": [
+    {
+      "id": "rag",
+      "name": "RAG",
+      "full_name": "Retrieval-Augmented Generation",
+      "aliases": ["検索拡張生成"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 1,
+      "short": "質問に関係する文書を探し、その内容をもとに AI が答える方法。",
+      "detail": "AI が答える前に、社内の文書などから質問に関係する部分を探します。見つけた部分を質問と一緒に渡すので、AI が学んでいない内容にも答えられます。",
+      "use_cases": ["社内マニュアルをもとに、問い合わせに答える"],
+      "table": null,
+      "related_ids": ["llm-slm"],
+      "source_article_url": null,
+      "sources": [{"title": "RAG の解説", "url": "https://example.com/sources/rag", "retrieved_at": "2026-12-20"}],
+      "added_at": "2026-12-20"
+    },
+    {
+      "id": "llm-slm",
+      "name": "LLM と SLM の違い",
+      "full_name": null,
+      "aliases": ["LLM", "SLM"],
+      "field": "AIの基礎",
+      "kind": "comparison",
+      "origin": "base",
+      "order": 2,
+      "short": "LLM は大きな言語モデル、SLM は小さな言語モデル。",
+      "detail": "LLM は幅広い仕事をこなせますが、動かすのに多くの計算が必要です。SLM はできることが絞られますが、手元の機器でも動かせます。",
+      "use_cases": ["通信できない工場では、SLM を手元の機器で動かす"],
+      "table": {
+        "columns": ["項目", "LLM", "SLM"],
+        "rows": [["大きさ", "大きい", "小さい"], ["動かす場所", "主にクラウド", "手元の機器でも可"]]
+      },
+      "related_ids": ["rag"],
+      "source_article_url": null,
+      "sources": [
+        {"title": "LLM の解説", "url": "https://example.com/sources/llm", "retrieved_at": "2026-12-20"},
+        {"title": "SLM の解説", "url": "https://example.com/sources/slm", "retrieved_at": "2026-12-20"}
+      ],
+      "added_at": "2026-12-20"
+    },
+    {
+      "id": "moe",
+      "name": "MoE",
+      "full_name": "Mixture of Experts",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "article",
+      "order": null,
+      "short": "役割の違う複数の部分から、必要なものだけを使うモデルの作り方。",
+      "detail": "モデルの中に専門の部分をいくつも用意し、入力に合う部分だけを動かします。大きなモデルでも、1回の計算を少なくできます。",
+      "use_cases": ["大きなモデルの運用費を見積もる"],
+      "table": null,
+      "related_ids": [],
+      "source_article_url": "https://example.com/articles/moe-paper",
+      "sources": [{"title": "MoE の論文", "url": "https://example.com/articles/moe-paper", "retrieved_at": "2026-12-23"}],
+      "added_at": "2026-12-23"
+    }
+  ]
+}
