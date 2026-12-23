@@ -98,8 +98,10 @@ public enum MarkdownParser {
                     if cells.count > header.count {
                         cells[(header.count - 1)...] = [cells[(header.count - 1)...].joined(separator: " | ")]
                     }
-                    cells += Array(repeating: "", count: header.count - cells.count)
-                    rows.append(cells.map(removingImages))
+                    // 足りない列の空欄は、画像を調べた後に足す（空欄を調べる分が重くなる）
+                    var row = cells.map(removingImages)
+                    row += Array(repeating: "", count: header.count - row.count)
+                    rows.append(row)
                     index += 1
                 }
                 let titles = header.map(removingImages)
@@ -334,8 +336,8 @@ public enum MarkdownParser {
                 continue
             }
             var next = index + 1
-            if bytes[index] == UInt8(ascii: "\\") {
-                next = min(index + 2, bytes.count)
+            if escapes(at: index, in: bytes) {
+                next = index + 2
             } else if let codeEnd = codeEnds[index] {
                 next = codeEnd
             }
@@ -353,6 +355,11 @@ public enum MarkdownParser {
         return String(decoding: kept, as: UTF8.self).trimmingCharacters(in: .newlines)
     }
 
+    /// `\` が次の文字を打ち消すか。行末の `\` は、改行を打ち消さない。
+    private static func escapes(at index: Int, in bytes: [UInt8]) -> Bool {
+        bytes[index] == UInt8(ascii: "\\") && index + 1 < bytes.count && bytes[index + 1] != 0x0A
+    }
+
     /// 開き括弧の位置から、対応する閉じ括弧の位置への表。
     private static func closings(of open: Unicode.Scalar, _ close: Unicode.Scalar, in bytes: [UInt8]) -> [Int: Int] {
         var result: [Int: Int] = [:]
@@ -361,7 +368,7 @@ public enum MarkdownParser {
         var index = 0
         while index < bytes.count {
             if bytes[index] == 0x0A { lineEnd = index }
-            if bytes[index] == UInt8(ascii: "\\") {
+            if escapes(at: index, in: bytes) {
                 index += 1
             } else if bytes[index] == UInt8(ascii: open) {
                 stack.append(index)
@@ -455,15 +462,19 @@ public enum MarkdownParser {
         }
 
         /// 短い ASCII の並びか、ごく短い1語。`` ` `` と文の区切りの記号があるものは認めない。
+        /// ASCII でない1語には、どの記号も認めない。
         /// `main.py` のような、後に空白のない `.` は区切りではない。
         private static func isInfoString(_ info: String) -> Bool {
             let characters = Array(info)
             guard characters.count <= fenceInfoLimit else { return false }
             let isWord = characters.count <= fenceLabelLimit && !info.contains(where: \.isWhitespace)
-            guard isWord || info.allSatisfy(\.isASCII) else { return false }
+            if !info.allSatisfy(\.isASCII) {
+                // ASCII でないものは、記号のない1語だけ
+                return isWord && !info.contains(where: \.isPunctuation)
+            }
             return characters.indices.allSatisfy { index in
                 switch characters[index] {
-                case "`", "!", "?", "。", "、", "！", "？": false
+                case "`", "!", "?": false
                 case ".", ",": index + 1 < characters.count && !characters[index + 1].isWhitespace
                 default: true
                 }

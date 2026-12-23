@@ -137,6 +137,15 @@ func tableNeedsMatchingColumnsAndAtMostThirty(source: String) {
     #expect(parse("\(header)\n\(separator)\n\(header)") == [.table(header: cells, rows: [cells])])
 }
 
+@Test func wideTableOfShortRowsParsesUnderOneSecond() {
+    let source = String(repeating: "a|", count: 30) + "\n" + String(repeating: "-|", count: 30) + "\n"
+        + String(repeating: "|\n", count: 104_000)
+    var blocks: [MarkdownBlock] = []
+    let elapsed = ContinuousClock().measure { blocks = parse(source) }
+    #expect(blocks.count == 1)
+    #expect(elapsed < .milliseconds(800), "\(elapsed)")
+}
+
 @Test func loneFenceIsDropped() {
     #expect(parse("```") == [])
     #expect(parse("前\n```sh") == [.paragraph("前")])
@@ -159,6 +168,12 @@ func infoStringIsKeptWhole(info: String) {
 @Test(arguments: ["言語名", "シェル", String(repeating: "あ", count: 12)])
 func shortWordIsAFenceLabel(label: String) {
     #expect(parse("```\(label)\nx\n```") == [.code(language: label, text: "x")])
+}
+
+@Test(arguments: ["：", "…", "．", "，", "、", "。", "「", "・", ":", "."])
+func wordWithPunctuationIsNotAFenceLabel(mark: String) {
+    let line = "```本文\(mark)"
+    #expect(parse(line) == [.paragraph(line)])
 }
 
 @Test func labelOfABlankBlockIsKeptOnlyWhenItHasMoreWords() {
@@ -190,6 +205,8 @@ func shortWordIsAFenceLabel(label: String) {
 @Test func imageURLCannotSpanLines() {
     #expect(parse("![図](\n本文\n)後") == [.paragraph("![図](\n本文\n)後")])
     #expect(parse("[![図](u)](\n本文)") == [.paragraph("[](\n本文)")])
+    // 行末の `\` があっても、URL は次の行へ続かない
+    #expect(parse("![a](\\\n本文)後") == [.paragraph("![a](\\\n本文)後")])
 }
 
 @Test func setextTitleIsTrimmed() {
