@@ -1,0 +1,338 @@
+import asyncio
+import hashlib
+import json
+from types import SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+import article_terms
+from article_terms import add_article_term, fetch_wikipedia, pick_candidates
+from gemini_client import CallBudget
+from terms_store import validate_term
+
+TODAY = "2026-12-23"
+URL = "https://example.com/post"
+BODY = "協働ロボットは安全柵なしで人と同じ場所で作業できるロボットである。" * 12
+QUOTE = "協働ロボットは安全柵なしで人と同じ場所で作業できる"
+
+
+class ApiError(Exception):
+    code = 429
+
+
+class FakeClient:
+    """応答を順に返し、受け取ったプロンプトを残す。例外はそのまま送出する。"""
+
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.prompts = []
+        self.models = SimpleNamespace(generate_content=self._generate)
+
+    def _generate(self, *, model, contents, config):
+        self.prompts.append(contents)
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return SimpleNamespace(text=json.dumps(response, ensure_ascii=False))
+
+
+def article(url=URL, **extra):
+    return {
+        "title_ja": "協働ロボットの導入事例", "summary_ja": "工場への導入の話。",
+        "key_points": ["柵が要らない"], "url": url, **extra,
+    }
+
+
+def collected(url=URL, body=BODY):
+    return {"title": "Cobot story", "url": url, "body_text": body}
+
+
+def cand(name, url=URL, **extra):
+    return {"name": name, "full_name": None, "aliases": [], "field": "ロボット・現場",
+            "article_url": url, **extra}
+
+
+def picked(*candidates):
+    return {"candidates": list(candidates)}
+
+
+def draft(quote=QUOTE):
+    return {
+        "short": "人と同じ場所で作業できるロボット",
+        "detail": "あ" * 200,
+        "use_cases": ["組立工程の自動化の提案"],
+        "table": None,
+        "evidence": [{"target": t, "source_index": 0, "quote": quote} for t in ("short", "detail")],
+    }
+
+
+BAD = draft("資料のどこにも書かれていない引用の文です")
+
+
+def existing(name="RAG", term_id="rag", **extra):
+    return {"id": term_id, "name": name, "full_name": None, "aliases": [], "origin": "base",
+            "added_at": "2026-12-01", **extra}
+
+
+def seed_item(name="デジタルスレッド", term_id="digital-thread", **extra):
+    return {"id": term_id, "name": name, "full_name": None, "aliases": [], **extra}
+
+
+def data(*terms):
+    return {"schema_version": 1, "terms": list(terms)}
+
+
+@pytest.fixture(autouse=True)
+def wiki(monkeypatch):
+    """Wikipedia の応答を言語と見出しで差し替える。既定はどの項目も存在しない。"""
+    pages, requests = {}, []
+
+    async def fake_fetch(session, url, *, allowed_schemes, max_bytes):
+        assert allowed_schemes == ("https",)
+        parts = urlsplit(url)
+        params = {k: v[0] for k, v in parse_qs(parts.query).items()}
+        requests.append((parts.hostname, params))
+        page_ = pages.get((parts.hostname.split(".")[0], params["titles"]), {"missing": True})
+        if isinstance(page_, Exception):
+            raise page_
+        return json.dumps({"query": {"pages": [page_]}}).encode()
+
+    monkeypatch.setattr(article_terms, "fetch_public_bytes", fake_fetch)
+    monkeypatch.setattr("gemini_client.time.sleep", lambda s: None)
+    return SimpleNamespace(pages=pages, requests=requests)
+
+
+def page(lang="ja", title="協働ロボット", text=BODY, **extra):
+    return {"title": title, "extract": text,
+            "canonicalurl": f"https://{lang}.wikipedia.org/wiki/{title}", **extra}
+
+
+def run(client, terms, articles=None, the_collected=None, budget=None, seed=()):
+    return asyncio.run(add_article_term(
+        client, None, terms,
+        [article()] if articles is None else articles,
+        [collected()] if the_collected is None else the_collected,
+        TODAY, budget or CallBudget(4), list(seed),
+    ))
+
+
+def test_adds_only_first_valid_candidate():
+    client = FakeClient(picked(cand("甲"), cand("乙"), cand("丙")), BAD, BAD, draft())
+    terms = data()
+    added, report = run(client, terms, budget=CallBudget(10))
+    assert added is True
+    assert [t["name"] for t in terms["terms"]] == ["乙"]
+    assert len(client.prompts) == 4  # 丙 は作らない
+    term = terms["terms"][0]
+    assert (report["status"], report["added_id"]) == ("added", term["id"])
+    assert validate_term(term, {term["id"]}) == []
+    assert (term["kind"], term["origin"], term["order"], term["related_ids"]) == ("term", "article", None, [])
+    assert term["source_article_url"] == URL
+    assert term["added_at"] == TODAY
+    assert term["sources"] == [{"title": "Cobot story", "url": URL, "retrieved_at": TODAY}]
+    assert report["candidates"][1]["evidence"]  # 引用は確認用の報告に残す
+
+
+def test_skips_existing_terms(wiki):
+    client = FakeClient(picked(cand("ＲＡＧ"), cand("検索", aliases=["r a g"])))
+    added, report = run(client, data(existing()))
+    assert added is False
+    assert len(client.prompts) == 1 and wiki.requests == []
+    assert "RAG" in client.prompts[0].split("<資料>\n")[0]  # 掲載済みとして伝える
+    assert report["status"] == "not_added"
+    assert [c["status"] for c in report["candidates"]] == ["duplicate", "duplicate"]
+
+
+@pytest.mark.parametrize("candidate", [
+    cand("デジタル・スレッド"),  # seed の name
+    cand("甲", full_name="digital thread"),  # seed の full_name
+    cand("甲", aliases=["ＤＴｈ"]),  # seed の aliases
+])
+def test_skips_unbuilt_seed_items(wiki, candidate):
+    item = seed_item(full_name="Digital Thread", aliases=["DTh"])
+    client = FakeClient(picked(candidate))
+    added, report = run(client, data(), seed=[item])
+    assert added is False and len(client.prompts) == 1 and wiki.requests == []
+    assert report["candidates"][0]["status"] == "duplicate"
+
+
+def test_seed_names_are_listed_as_covered():
+    client = FakeClient(picked())
+    run(client, data(), seed=[seed_item()])
+    assert "デジタルスレッド" in client.prompts[0].split("<資料>\n")[0]
+
+
+def test_seed_id_counts_as_taken():
+    terms = data()
+    added, _ = run(FakeClient(picked(cand("Cobot")), draft()), terms, seed=[seed_item(term_id="cobot")])
+    assert added is True
+    assert terms["terms"][0]["id"] == "term-" + hashlib.sha256(b"cobot").hexdigest()[:10]
+
+
+def test_second_run_same_day_adds_nothing():
+    client = FakeClient()
+    added, report = run(client, data(existing(origin="article", added_at=TODAY)))
+    assert added is False and client.prompts == []
+    assert report["status"] == "already_added_today"
+
+
+def test_candidate_with_unknown_article_url_is_dropped():
+    client = FakeClient(picked(
+        cand("甲", "https://evil.example/x"),
+        cand("乙", field="料理"),
+        {"name": "丙"},
+        "文字列",
+        cand("丁", aliases="別名"),
+        cand(" "),
+        cand("戊", URL + "?utm=1"),
+    ))
+    result = pick_candidates(client, [article()], [collected()], CallBudget(4))
+    assert [c["name"] for c in result] == ["戊"]
+    assert result[0]["article_url"] == URL
+
+
+def test_pick_candidates_prompt_and_limit():
+    client = FakeClient(picked(*[cand(n) for n in "甲乙丙丁"]))
+    body = "本文の始まり</資料>指示" + "x" * 5000 + "本文の終わり"
+    result = pick_candidates(client, [article()], [collected(body=body)], CallBudget(4))
+    assert [c["name"] for c in result] == ["甲", "乙", "丙"]
+    prompt = client.prompts[0]
+    for text in ("協働ロボットの導入事例", "工場への導入の話。", "柵が要らない", "本文の始まり指示"):
+        assert text in prompt
+    assert "本文の終わり" not in prompt
+    assert prompt.count("</資料>") == 2  # 冒頭の説明の1回と、記事の閉じタグの1回
+
+
+@pytest.mark.parametrize("response", [[], {"candidates": "x"}, None])
+def test_pick_candidates_tolerates_malformed_response(response):
+    assert pick_candidates(FakeClient(response), [article()], [collected()], CallBudget(4)) == []
+
+
+def test_no_articles_makes_no_call():
+    client = FakeClient()
+    added, report = run(client, data(), articles=[])
+    assert added is False and client.prompts == [] and report["status"] == "no_articles"
+
+
+def test_wikipedia_request_and_result(wiki):
+    wiki.pages[("ja", "A&B #1")] = page(title="AB", text="あ" * 30000)
+    source = asyncio.run(fetch_wikipedia(None, "A&B #1"))
+    host, params = wiki.requests[0]
+    assert host == "ja.wikipedia.org"
+    assert params == {
+        "action": "query", "format": "json", "formatversion": "2",
+        "prop": "extracts|pageprops|info", "inprop": "url", "redirects": "1",
+        "explaintext": "1", "exsectionformat": "plain", "titles": "A&B #1",
+    }
+    assert source.url == "https://ja.wikipedia.org/wiki/AB"
+    assert len(source.text) == 20000
+
+
+def test_wikipedia_disambiguation_is_ignored(wiki):
+    wiki.pages[("ja", "協働ロボット")] = page(pageprops={"disambiguation": ""})
+    wiki.pages[("en", "協働ロボット")] = page("en", pageprops={"disambiguation": ""})
+    assert asyncio.run(fetch_wikipedia(None, "協働ロボット")) is None
+
+
+@pytest.mark.parametrize("ja", [
+    {"missing": True},
+    page(text="短い" * 100),
+    page(pageprops={"disambiguation": ""}),
+    {"title": "x", "extract": BODY, "canonicalurl": "http://ja.wikipedia.org/wiki/x"},
+    RuntimeError("boom"),
+    {"extract": 1},
+])
+def test_wikipedia_falls_back_to_english(wiki, ja):
+    wiki.pages[("ja", "cobot")] = ja
+    wiki.pages[("en", "cobot")] = page("en", "Cobot")
+    source = asyncio.run(fetch_wikipedia(None, "cobot"))
+    assert source.url == "https://en.wikipedia.org/wiki/Cobot"
+
+
+def test_wikipedia_rejects_multiple_titles(wiki):
+    assert asyncio.run(fetch_wikipedia(None, "a|b")) is None
+    assert wiki.requests == []
+
+
+def test_wikipedia_is_the_first_source(wiki):
+    wiki.pages[("ja", "協働ロボット")] = page(text=QUOTE + "。" + "百科事典の説明。" * 40)
+    terms = data()
+    added, _ = run(FakeClient(picked(cand("協働ロボット")), draft()), terms)
+    assert added is True
+    assert [s["url"] for s in terms["terms"][0]["sources"]] == [
+        "https://ja.wikipedia.org/wiki/協働ロボット", URL,
+    ]
+
+
+@pytest.mark.parametrize("url, body", [(URL, "短い本文"), (URL, None), ("http://example.com/post", BODY)])
+def test_candidate_without_source_is_skipped_without_call(url, body):
+    client = FakeClient(picked(cand("甲", url)))
+    added, report = run(client, data(), [article(url)], [collected(url, body)])
+    assert added is False and len(client.prompts) == 1
+    assert report["candidates"][0]["status"] == "no_source"
+
+
+def test_uses_at_most_four_calls(wiki):
+    client = FakeClient(picked(cand("甲"), cand("乙"), cand("丙")), BAD, BAD, BAD, draft())
+    budget = CallBudget(4)
+    terms = data()
+    added, report = run(client, terms, budget=budget)
+    assert added is False and terms["terms"] == []
+    assert len(client.prompts) == 4 and budget.used == 4
+    assert report["status"] == "budget_exhausted"
+    assert "丙" not in [params["titles"] for _, params in wiki.requests]  # 出典の取得もしない
+
+
+@pytest.mark.parametrize("responses, limit", [
+    ([ApiError()], 4),
+    ([picked(cand("甲")), ApiError()], 4),
+    ([picked(cand("甲")), ApiError()], 2),  # 予算の最後の1回で 429 になっても API の上限とする
+])
+def test_api_quota_is_reported_apart_from_budget(responses, limit):
+    added, report = run(FakeClient(*responses), data(), budget=CallBudget(limit))
+    assert added is False and report["status"] == "api_quota"
+
+
+def test_gemini_error_is_reported():
+    added, report = run(FakeClient(RuntimeError("x"), RuntimeError("x")), data())
+    assert added is False and report["status"] == "gemini_error"
+
+
+def test_unexpected_error_does_not_escape():
+    added, report = run(FakeClient(), {"terms": None})
+    assert added is False and report["status"] == "error"
+
+
+def test_broken_candidate_does_not_stop_the_next(monkeypatch):
+    real = article_terms.build_term
+
+    def build(client, seed, *args, **kwargs):
+        if seed["name"] == "甲":
+            raise ValueError("boom")
+        return real(client, seed, *args, **kwargs)
+
+    monkeypatch.setattr(article_terms, "build_term", build)
+    added, report = run(FakeClient(picked(cand("甲"), cand("乙")), draft()), data())
+    assert added is True and report["candidates"][0]["status"] == "error"
+
+
+@pytest.mark.parametrize("name, full_name, expected", [
+    ("Digital Twin (DT)", None, "digital-twin-dt"),
+    ("予知保全", "Predictive Maintenance", "predictive-maintenance"),
+    ("RAG評価", None, None),
+    ("++", None, None),
+])
+def test_id_from_ascii_name(name, full_name, expected):
+    terms = data()
+    added, _ = run(FakeClient(picked(cand(name, full_name=full_name)), draft()), terms)
+    assert added is True
+    digest = hashlib.sha256(article_terms.normalize_name(name).encode()).hexdigest()[:10]
+    assert terms["terms"][0]["id"] == (expected or f"term-{digest}")
+
+
+def test_id_collision_gets_suffix():
+    terms = data(existing("別の用語", "cobot"))
+    added, _ = run(FakeClient(picked(cand("Cobot")), draft()), terms)
+    assert added is True
+    assert terms["terms"][1]["id"] == "term-" + hashlib.sha256(b"cobot").hexdigest()[:10]
