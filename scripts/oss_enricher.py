@@ -11,6 +11,7 @@ from urllib.parse import urljoin, urlsplit
 
 from collect import ARTICLE_MAX_BYTES, fetch_public_bytes
 from gemini_client import CallBudget, QuotaExceeded, generate_json, strip_material_end
+from report_format import log_line
 from schemas import Article, CollectedArticle, OssGuide
 from summarize import normalize_url
 
@@ -41,7 +42,7 @@ BLOCK_TAGS = frozenset((
     "nav", "ol", "p", "section", "summary", "table", "tbody", "thead", "tr", "ul",
 ))
 HIDDEN_TAGS = ("script", "style", "template", "noscript", "svg", "math")
-# <pre> の中にあってもコードとして扱えるタグ。ほかのタグがある <pre> は照合に使わない
+# <pre>・<code> の中にあってもコードとして扱えるタグ。ほかのタグがあるコードは照合に使わない
 PRE_TAGS = ("br", "span", "code", "a", "b", "i", "em", "strong")
 
 PROMPT = (
@@ -128,7 +129,7 @@ async def _find_repos(session, article: Article, original_title: str) -> list[st
             if repo and _name_in_titles(repo.split("/")[1], titles):
                 found.setdefault(repo.lower(), repo)
     except Exception as e:
-        print(f"[WARN]  oss_enricher: 記事のページを取得できない {url}: {type(e).__name__} {e}")
+        print(f"[WARN]  oss_enricher: 記事のページを取得できない {log_line(url)}: {type(e).__name__} {log_line(e)}")
     return list(found.values())[:LINKS_MAX]
 
 
@@ -154,7 +155,7 @@ async def _fetch_license(session, token: str, repo: str) -> str | None:
         )
         spdx = json.loads(data)["license"]["spdx_id"]
     except Exception as e:
-        print(f"[WARN]  oss_enricher: ライセンスを取得できない {repo}: {type(e).__name__} {e}")
+        print(f"[WARN]  oss_enricher: ライセンスを取得できない {repo}: {type(e).__name__} {log_line(e)}")
         return None
     return spdx if isinstance(spdx, str) and spdx != "NOASSERTION" else None
 
@@ -211,9 +212,9 @@ class _Readme(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if self._pre and tag not in PRE_TAGS:
             self._bad_pre = True
+        if self._inline and tag not in PRE_TAGS:
+            self._bad_inline = True
         if tag in HIDDEN_TAGS:
-            if self._inline:
-                self._bad_inline = True
             self._hidden += 1
         elif self._hidden:
             return
@@ -222,8 +223,6 @@ class _Readme(HTMLParser):
                 self._code = []
                 self.visible.append("\n```\n")
                 self._bad_pre = bool(self._inline)
-                if self._inline:
-                    self._bad_inline = True
             self._pre += 1
         elif tag == "code" and not self._pre:
             if not self._inline:
@@ -346,7 +345,6 @@ def _build_guide(draft, code_index: _Code, repo: str, license_id: str | None) ->
     if what is None:
         return None
 
-
     install = fields.get("install")
     commands = [code_index.quoted(c) for c in install] if isinstance(install, list) else []
 
@@ -369,32 +367,42 @@ def _build_guide(draft, code_index: _Code, repo: str, license_id: str | None) ->
     }
 
 
-async def _make_guide(client, session, token: str, repo: str, budget: CallBudget) -> OssGuide | None:
-    """README とライセンスから使い方を作る。README の取得の失敗は例外のまま送る。"""
+async def _make_guide(client, session, token: str, repo: str, budget: CallBudget) -> OssGuide:
+    """README とライセンスから使い方を作る。README の取得の失敗は例外のまま送り、作れなければ ValueError。"""
     data = await _fetch_api(
         session, token, API_URL.format(repo=repo) + "/readme", "application/vnd.github.html+json",
     )
     parsed = _parse_html(data)
     if parsed is None:
-        print(f"[WARN]  oss_enricher: README を読み取れない {repo}")
-        return None
+        raise ValueError(f"README を読み取れない {repo}")
     readme, code_index = parsed
     license_id = await _fetch_license(session, token, repo)
     prompt = PROMPT.format(repo=repo, readme=strip_material_end(readme[:README_MAX_CHARS]))
     draft = generate_json(client, prompt, _response_schema(), budget=budget, attempts=1)
     guide = _build_guide(draft, code_index, repo, license_id)
     if guide is None:
-        print(f"[WARN]  oss_enricher: 説明を作れない {repo}")
+        raise ValueError(f"説明を作れない {repo}")
     return guide
 
 
 async def enrich(client, session, token: str, articles: list[Article],
-                 collected: list[CollectedArticle], budget: CallBudget) -> int:
+                 collected: list[CollectedArticle], budget: CallBudget,
+                 results: list[dict] | None = None) -> int:
     """使い方を記事の oss に加え（articles を書き換える）、加えた記事の件数を返す。
 
     同じリポジトリは1回だけ処理し、すでにある oss は同じリポジトリの記事に使い回す。
     Gemini の呼び出しは budget の回数まで。
+    results を渡すと、試したリポジトリごとの {url, repo, status, error, guide} を加える。
+    status は added / no_readme / not_tried（呼び出しの上限）/ quota（API の上限）/ error。
     """
+    def note(article, repo: str | None, status: str, error="") -> None:
+        if results is not None:
+            url = article.get("url") if isinstance(article, dict) else None
+            results.append({
+                "url": url, "repo": repo, "status": status, "error": str(error),
+                "guide": article["oss"] if status == "added" else None,
+            })
+
     titles, short_titles = {}, {}
     for item in collected:
         if isinstance(item, dict) and isinstance(item.get("url"), str):
@@ -409,6 +417,7 @@ async def enrich(client, session, token: str, articles: list[Article],
     exhausted = False
     added = 0
     for article in articles:
+        repo = None
         try:
             if "oss" in article:
                 continue
@@ -420,6 +429,7 @@ async def enrich(client, session, token: str, articles: list[Article],
                     continue
                 if key not in guides:
                     if exhausted or budget.used >= budget.limit:
+                        note(article, repo, "not_tried")
                         break
                     guides[key] = None
                     try:
@@ -428,17 +438,21 @@ async def enrich(client, session, token: str, articles: list[Article],
                         if getattr(e, "status", None) != 404:
                             raise
                         missing.add(key)
+                        note(article, repo, "no_readme")
                         print(f"[WARN]  oss_enricher: README がない {repo}")
                         continue
                 if guides[key] is not None:
                     article["oss"] = guides[key]
                     added += 1
+                    note(article, repo, "added")
                 break
         except QuotaExceeded as e:
             exhausted = True
-            print(f"[WARN]  oss_enricher: 上限に達したので以降は呼び出さない: {e}")
+            note(article, repo, "quota", e)
+            print(f"[WARN]  oss_enricher: 上限に達したので以降は呼び出さない: {log_line(e)}")
         except Exception as e:  # この記事だけをやめて、次に進む
-            print(f"[WARN]  oss_enricher: {article.get('url') if isinstance(article, dict) else article!r}"
-                  f" を処理できない: {type(e).__name__} {e}")
+            note(article, repo, "error", f"{type(e).__name__} {e}")
+            print(log_line(f"[WARN]  oss_enricher: {article.get('url') if isinstance(article, dict) else article!r}"
+                           f" を処理できない: {type(e).__name__} {e}"))
     print(f"[INFO]  oss_enricher: {added}件に使い方を追加（呼び出し{budget.used}回）")
     return added

@@ -439,6 +439,9 @@ def test_huge_readme_is_checked_quickly(web, body):
     ("<code>rm -rf <pre></pre>safe</code>", ["rm -rf", "safe", "rm -rf safe"]),
     ("<code>a <pre>b</pre></code>", ["a", "b", "a b"]),
     ("<template><pre>x</pre></template>", ["x"]),
+    ("<p><code>rm -rf /<div>tmp</div></code></p>", ["rm -rf /tmp", "rm -rf /", "tmp"]),
+    ('<p><code>rm -rf /<img src="x.png" alt="tmp"></code></p>', ["rm -rf /", "rm -rf /tmp"]),
+    ("<p><code>rm -rf /<kbd>tmp</kbd></code></p>", ["rm -rf /tmp"]),
     ("<noscript><code>x</code></noscript>", ["x"]),
     ("<svg><pre>x</pre><code>x</code></svg>", ["x"]),
     ("<math><code>x</code></math>", ["x"]),
@@ -514,3 +517,28 @@ def test_existing_guide_of_same_repo_is_reused(web):
     first, second = gh(), gh(oss=done)
     added, client, _ = run([first, second])
     assert added == 1 and first["oss"] == done and client.prompts == [] and web.calls == []
+
+
+def test_inline_tags_inside_inline_code_are_fine(web):
+    html = '<p><code><img src="x">bad</code> <code><span class="x">pip</span> <b>install</b> x</code></p>'
+    assert kept(web, html, "pip install x") == ["pip install x"]
+
+
+def test_results_list_each_repository(web):
+    web.readme = lambda url: not_found() if "/none/" in url else RuntimeError("boom\n::error::") if "/bad/" in url else README
+    results = []
+    articles = [gh("none/a"), gh("bad/b"), gh("o/c"), gh("o/c"), gh("o/d")]
+    asyncio.run(enrich(FakeClient(), None, "tok", articles, [], CallBudget(1), results))
+    assert [(r["repo"], r["status"]) for r in results] == [
+        ("none/a", "no_readme"), ("bad/b", "error"), ("o/c", "added"), ("o/c", "added"), ("o/d", "not_tried"),
+    ]
+    assert "boom" in results[1]["error"] and results[0]["url"] == "https://github.com/none/a"
+
+
+def test_quota_and_unreadable_readme_are_in_the_results(web):
+    web.readme = lambda url: "x" if "/bad/" in url else README
+    results = []
+    asyncio.run(enrich(FakeClient(QuotaError("limit")), None, "tok", [gh("bad/b"), gh("o/c"), gh("o/d")],
+                       [], CallBudget(5), results))
+    assert [r["status"] for r in results] == ["error", "quota", "not_tried"]
+    assert "README" in results[0]["error"]
