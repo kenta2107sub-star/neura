@@ -693,3 +693,20 @@ def test_main_keeps_articles_when_regeneration_breaks(tmp_path, monkeypatch, fai
 
     saved = json_mod.loads(output_path.read_text(encoding="utf-8"))
     assert [(a["url"], a["translation_ja"]) for a in saved] == [("https://x.com/0", None)]
+
+
+@pytest.mark.parametrize("response", [
+    {"translation_ja": "訳"}, {"translation_ja": ""}, RuntimeError("x"), "quota",
+])
+def test_regenerate_logs_urls_on_one_line(capsys, response):
+    from google.genai import errors
+
+    if response == "quota":
+        response = errors.APIError(429, {"error": {"message": "q", "status": "RESOURCE_EXHAUSTED"}})
+    url = "https://x.com/1\n::error::a"
+    with patch("time.sleep"):
+        summarize.regenerate_missing_bodies(
+            _regen_client(response, response), [_result(url)], [_collected(url=url)])
+    out = capsys.readouterr().out
+    assert "https://x.com/1 ::error::a" in out
+    assert all(line.startswith("[") for line in out.splitlines())

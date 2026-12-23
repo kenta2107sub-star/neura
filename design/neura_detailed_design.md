@@ -463,7 +463,7 @@ async def main():
 
 #### 安全なHTTP取得
 
-`fetch_public_bytes()` をフィード取得と本文取得の共通入口とする。URLを解析してスキームを確認し、ホスト名をDNS解決した結果がすべて公開IPアドレスである場合だけ接続する。許可しないのはlocalhost、ループバック、プライベート、リンクローカル、マルチキャスト、予約済み、未指定、およびクラウドメタデータ用のIPアドレスである。
+`fetch_public_bytes()` をフィード取得と本文取得の共通入口とする。URLを解析してスキームを確認し、ホスト名をDNS解決した結果がすべて公開IPアドレスである場合だけ接続する。許可しないのはlocalhost、ループバック、プライベート、リンクローカル、マルチキャスト、予約済み、未指定、およびクラウドメタデータ用のIPアドレスである。記事のURL（`is_allowed_article_url`）は、空白や制御文字を含むものも除く。
 
 解決したIPアドレスを接続先として使い、`Host` ヘッダーとTLSのSNIは元のホスト名を維持する。これによりDNS再解決による接続先のすり替えを防ぐ。リダイレクトは最大3回とし、遷移先URLごとにスキーム検査、DNS解決、公開IP検査、接続先固定をやり直す。
 
@@ -1138,7 +1138,7 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 4. Wikipedia API（`ja`、なければ `en`。曖昧さ回避は使わない）と、記事の本文（`https`、300字以上。収集時の最大5000字）を出典にする
 5. `build_term` で最初に合格した1語を加える（`kind` は `term`）。記事のタイトル（`title_ja`、なければ元のタイトル）と要約を手がかりとして渡し、記事と別の意味の出典は使わない（§2-10）
 6. 正式名称と別名は、保存する出典に出てくるものだけを残す。`id` は英数字の名前から作り、作れないか重なる場合は `term-` ＋名前の SHA-256 の先頭10桁
-7. 候補ごとに名前・結果・違反の内容をログに出す
+7. 候補ごとに名前・結果・違反の内容をログに出す。加えた用語は、引用した出典と引用（1件200字まで）も出す
 
 全体の `status` は `added` / `already_added_today` / `no_articles` / `not_added` / `budget_exhausted` / `api_quota` / `gemini_error` / `error`。候補ごとは `added` / `rejected` / `duplicate` / `no_source` / `not_tried` / `not_finished` / `error`。
 

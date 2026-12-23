@@ -13,6 +13,7 @@ import json
 import re
 import socket
 import sys
+import unicodedata
 from datetime import datetime, timezone
 from urllib.parse import urljoin, urlsplit
 
@@ -118,12 +119,12 @@ def _is_public_ip(address: str) -> bool:
 
 
 def is_allowed_article_url(raw_url: str) -> bool:
-    """記事として保持できるHTTP(S) URLかを、DNS解決前の境界で判定する。"""
+    """記事として保持できるHTTP(S) URLかを、DNS解決前の境界で判定する。空白や制御文字を含むURLは認めない。"""
     try:
         validate_public_url(raw_url, ("http", "https"))
     except UnsafeUrlError:
         return False
-    return True
+    return not any(c.isspace() or unicodedata.category(c) == "Cc" for c in raw_url)
 
 
 class PublicInternetResolver(AbstractResolver):

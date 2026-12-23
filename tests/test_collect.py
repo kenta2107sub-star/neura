@@ -126,6 +126,12 @@ def test_url_validation_keeps_public_hosts(url):
     assert collect.is_allowed_article_url(url) is True
 
 
+@pytest.mark.parametrize("char", ["\n", "\r", "\t", " ", "\x00", "\x1b", "\x7f", "\x85", "\u2028", "\u3000"])
+def test_article_url_filter_rejects_whitespace_and_control_characters(char):
+    assert collect.is_allowed_article_url(f"https://example.com/a{char}::error::b") is False
+    assert collect.is_allowed_article_url(f"https://example.com/a{char}") is False
+
+
 def test_fetch_public_bytes_rejects_redirect_to_fullwidth_loopback():
     location = "http://１２７。０。０。１/admin"
     session = _FakeSession([_FakeResponse(status=302, headers={"Location": location})])

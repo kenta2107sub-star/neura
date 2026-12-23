@@ -308,19 +308,19 @@ def regenerate_missing_bodies(
         if time.monotonic() - started >= REGENERATE_LIMIT_S:
             print("[WARN]  summarize: 時間の上限に達したため本文の作り直しを中止")
             break
-        print(f"[INFO]  summarize: 本文が空のため作り直し: {article['url']}")
+        print(f"[INFO]  summarize: 本文が空のため作り直し: {log_line(article['url'])}")
         try:
             body = generate_body(client, original["title"], original["body_text"])
             if body is None:
-                print(f"[WARN]  summarize: 作り直しても本文が空: {article['url']}")
+                print(f"[WARN]  summarize: 作り直しても本文が空: {log_line(article['url'])}")
                 continue
             regenerated[i] = {**article, "translation_ja": body}
         except QuotaExceeded as e:
             # 続けても失敗するため、残りの作り直しは中止する
-            print(f"[WARN]  summarize: 上限に達したため本文の作り直しを中止: {article['url']} ({log_line(e)})")
+            print(f"[WARN]  summarize: 上限に達したため本文の作り直しを中止: {log_line(article['url'])} ({log_line(e)})")
             break
         except Exception as e:
-            print(f"[WARN]  summarize: 本文の作り直しに失敗: {article['url']} ({log_line(e)})")
+            print(f"[WARN]  summarize: 本文の作り直しに失敗: {log_line(article['url'])} ({log_line(e)})")
 
     return regenerated
 

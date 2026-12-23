@@ -499,3 +499,24 @@ def test_error_text_cannot_start_a_workflow_command(capsys):
     out = capsys.readouterr().out
     assert "::error::a" in out and "##[" not in out
     assert not any(line.lstrip().startswith("::") for line in out.splitlines())
+
+
+def test_log_shows_quotes_and_sources_of_the_added_term(wiki, capsys):
+    wiki.pages[("ja", "甲")] = page(title="甲", text="別のものの説明。" * 60)
+    quote = BODY[:50] + "\n::error::" + BODY[50:300]  # 改行は照合で無視される
+    body = BODY[:50] + "::error::" + BODY[50:]
+    client = FakeClient(picked(cand("甲")), draft(quote, (1, 1), (False, True)))
+    added, _ = run(client, data(), the_collected=[collected(body="甲。" + body)])
+    lines = capsys.readouterr().out.splitlines()
+    assert added is True
+    assert f"[INFO]  article_terms: 出典 資料 1: {URL}" in lines
+    assert not any("出典 資料 0" in line for line in lines)  # 引用していない出典は出さない
+    quotes = [line for line in lines if "引用 " in line]
+    assert [q.split(": ", 2)[1] for q in quotes] == ["引用 short（資料 1）", "引用 detail（資料 1）"]
+    assert all(q.split("）: ", 1)[1] == " ".join(quote[:200].split()) for q in quotes)
+    assert all(line.startswith("[") for line in lines)
+
+
+def test_log_has_no_quotes_of_rejected_terms(capsys):
+    run(FakeClient(picked(cand("甲")), BAD, BAD), data())
+    assert "資料のどこにも書かれていない引用の文です" not in capsys.readouterr().out

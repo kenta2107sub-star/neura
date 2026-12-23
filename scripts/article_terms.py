@@ -21,6 +21,7 @@ CANDIDATES_MAX = 3
 BODY_HEAD_CHARS = 1000  # 候補選びに渡す本文の先頭
 SOURCE_MAX_CHARS = 20000
 WIKIPEDIA_LANGS = ("ja", "en")
+QUOTE_LOGGED_MAX = 200
 
 PICK_PROMPT = (
     "次の記事から、仕事（製造、材料、ロボット、データ、AI開発）で知っておくと役立つ用語を、"
@@ -219,6 +220,16 @@ def _term_id(name: str, full_name: str | None, taken: set[str]) -> str:
     return "term-" + hashlib.sha256(normalize_name(name).encode("utf-8")).hexdigest()[:10]
 
 
+def _log_evidence(entry: dict) -> None:
+    """加えた用語の、引用した出典と引用をログに出す。"""
+    evidence = entry["evidence"]
+    for i in sorted({e["source_index"] for e in evidence}):
+        print(f"[INFO]  article_terms: 出典 資料 {i}: {log_line(entry['sources'][i])}")
+    for e in evidence:
+        quote = log_line(e["quote"][:QUOTE_LOGGED_MAX])
+        print(f"[INFO]  article_terms: 引用 {e['target']}（資料 {e['source_index']}）: {quote}")
+
+
 async def add_article_term(client, session, terms: dict, articles: list[Article],
                            collected: list[CollectedArticle], today: str, budget: CallBudget,
                            seed: list[dict]) -> tuple[bool, dict]:
@@ -245,6 +256,8 @@ async def add_article_term(client, session, terms: dict, articles: list[Article]
     report["calls"] = budget.used
     for entry in report["candidates"]:
         print(log_line(f"[INFO]  article_terms: 候補 {entry['name']}: {entry['status']} {' / '.join(entry['errors'])}"))
+        if entry["status"] == "added":
+            _log_evidence(entry)
     if report["error"]:
         print(f"[WARN]  article_terms: {log_line(report['error'])}")
     print(f"[INFO]  article_terms: {report['status']} {report['added_id'] or ''}（呼び出し{budget.used}回）")
