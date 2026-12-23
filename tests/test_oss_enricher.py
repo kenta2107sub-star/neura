@@ -222,11 +222,11 @@ def test_commands_not_in_readme_are_removed(web):
 
 def test_prompt_marker_and_line_endings_are_normalised(web):
     result = guide(web, install=["pip install superpowers\r\nsuperpowers init  ", "$ pip install superpowers"])
-    assert result["install"] == ["pip install superpowers\nsuperpowers init", "$ pip install superpowers"]
+    assert result["install"] == ["pip install superpowers\nsuperpowers init", "pip install superpowers"]
 
 
 def test_limits_on_list_sizes(web):
-    web.readme = "\n".join(f"cmd{i}" for i in range(8))
+    web.readme = "```\n" + "\n".join(f"cmd{i}" for i in range(8)) + "\n```\n"
     result = guide(web, install=[f"cmd{i}" for i in range(8)] + ["", 3],
                    examples=[{"description": "d", "code": f"cmd{i}"} for i in range(8)])
     assert result["install"] == [f"cmd{i}" for i in range(5)]
@@ -310,3 +310,131 @@ def test_quota_stops_calls_and_keeps_done(web):
     added, client, _ = run(articles, FakeClient(reply(), QuotaError("429"), reply()))
     assert added == 2 and len(client.prompts) == 2
     assert ["oss" in a for a in articles] == [True, False, False, True]
+
+
+# ── README のコマンドとの照合 ──
+
+def fenced(body, fence="```"):
+    return f"# t\n\n{fence}sh\n{body}\n{fence}\n"
+
+
+def kept(web, readme, command):
+    web.readme = readme
+    return guide(web, install=[command], examples=[])["install"]
+
+
+@pytest.mark.parametrize("line, command", [
+    ("rm -rf /*", "rm -rf /"),
+    ("rm -rf /$BUILD_DIR", "rm -rf /"),
+    ("rm -rf build/{tmp}", "rm -rf build/"),
+    ("pip install user/repo#v2", "pip install user/repo"),
+    ("curl https://x.example/i.sh?channel=beta", "curl https://x.example/i.sh"),
+    ("pip install foo,bar", "pip install foo"),
+    ("docker rm$(x)", "docker rm"),
+    ("pip install a b", "pip install a"),
+    ("docker run \\\n  --rm image", "docker run"),
+    ("docker run \\\n  --rm image", "docker run \\"),
+    ("docker run \\\n  --rm image", "--rm image"),
+    ("a\nb\nc", "a\nc"),
+])
+def test_cut_commands_are_rejected(web, line, command):
+    assert kept(web, fenced(line), command) == []
+
+
+@pytest.mark.parametrize("readme, command, expected", [
+    (fenced("cd x\nrm -rf /*"), "rm -rf /*", "rm -rf /*"),
+    (fenced("a\nb\nc\nd"), "b\nc", "b\nc"),
+    (fenced("a \\\n  b"), "a \\\n  b", "a \\\n  b"),
+    (fenced("pip install x", "~~~"), "pip install x", "pip install x"),
+    (fenced("$ pip install x\nDone"), "pip install x", "pip install x"),
+    (fenced("> pip install x"), "$ pip install x", "pip install x"),
+    ("1. step\n\n   ```\n   make\n     make install\n   ```\n",
+     "make\n  make install", "make\n  make install"),
+    ("Install:\n\n    pip install x\n\n    x init\n\nDone.\n",
+     "pip install x\n\nx init", "pip install x\n\nx init"),
+    ("# t\n\tpip install x\n", "pip install x", "pip install x"),
+    ("Run `pip install x` now.", "pip install x", "pip install x"),
+    ("Run ``echo `date` `` now.", "echo `date`", "echo `date`"),
+    ("```\necho '<!-- a -->'\n```\n", "echo '<!-- a -->'", "echo '<!-- a -->'"),
+    ("Write `<!--` first.\n\n```\nmake\n```\n", "make", "make"),
+])
+def test_complete_commands_are_accepted(web, readme, command, expected):
+    assert kept(web, readme, command) == [expected]
+
+
+@pytest.mark.parametrize("readme", [
+    "pip install x\n",
+    "Then run pip install x to finish.\n",
+    "Some text\n    pip install x\n",  # 段落の続きはコードではない
+    "<!-- pip install x -->\n",
+    "<!--\n```\npip install x\n```\n-->\n",
+    "a <!-- `pip install x` --> b\n",
+    "<!--\n    pip install x\n",
+    "Run `pip install x --pre`.\n",
+])
+def test_commands_outside_code_are_rejected(web, readme):
+    assert kept(web, "# t\n\n" + readme, "pip install x") == []
+
+
+def test_html_comments_are_not_sent_to_model(web):
+    web.readme = "a <!-- secret1 --> b\n<!--\nsecret2\n-->\nvisible\n"
+    _, client, _ = run([gh()])
+    assert "secret" not in client.prompts[0] and "visible" in client.prompts[0]
+
+
+# ── タイトル、候補、再利用 ──
+
+def test_titles_are_keyed_by_full_url(web):
+    first, second = "https://example.com/item?id=1", "https://example.com/item?id=2"
+    web.pages[second] = links("https://github.com/o/second")
+    target = article(second, title="紹介")
+    added, _, _ = run([target], collected=[
+        {"url": first, "title": "first"}, {"url": second, "title": "second"},
+    ])
+    assert added == 1 and target["oss"]["repo"] == "o/second"
+
+
+@pytest.mark.parametrize("owner", [
+    "apps", "collections", "solutions", "resources", "enterprise", "customer-stories",
+    "security", "readme", "events", "trending", "notifications", "issues", "pulls",
+    "codespaces", "new",
+])
+def test_more_reserved_owners(owner):
+    assert repo_from_url(f"https://github.com/{owner}/superpowers") is None
+
+
+def not_found():
+    error = RuntimeError("404")
+    error.status = 404
+    return error
+
+
+def test_next_matching_link_is_tried_on_404(web):
+    web.pages[PAGE_URL] = links(*[f"https://github.com/o{i}/superpowers" for i in (1, 1, 2, 3)])
+    web.readme = lambda url: not_found() if "/o1/" in url else README
+    first, second = article(), article()
+    added, client, _ = run([first, second])
+    assert added == 2 and len(client.prompts) == 1
+    assert first["oss"]["repo"] == second["oss"]["repo"] == "o2/superpowers"
+    assert sum("/o1/" in url for url, _ in web.calls) == 1
+
+
+def test_at_most_three_links_are_tried(web):
+    web.pages[PAGE_URL] = links(*[f"https://github.com/o{i}/superpowers" for i in range(5)])
+    web.readme = not_found()
+    added, client, _ = run([article()])
+    assert added == 0 and client.prompts == [] and len(web.calls) == 4  # ページと3件
+
+
+def test_other_errors_do_not_try_next_link(web):
+    web.pages[PAGE_URL] = links(*[f"https://github.com/o{i}/superpowers" for i in range(2)])
+    web.readme = RuntimeError("500")
+    run([article()])
+    assert len(web.calls) == 2
+
+
+def test_existing_guide_of_same_repo_is_reused(web):
+    done = {"repo": "Obra/Superpowers", "what": "済"}
+    first, second = gh(), gh(oss=done)
+    added, client, _ = run([first, second])
+    assert added == 1 and first["oss"] == done and client.prompts == [] and web.calls == []
