@@ -36,6 +36,8 @@ public enum MarkdownParser {
     private static let columnLimit = 30
     /// コードの開始行の、言語名などの長さの上限。
     private static let fenceInfoLimit = 40
+    /// ASCII でない言語名などは、この長さまでの1語だけを認める。
+    private static let fenceLabelLimit = 12
 
     public static func parse(_ source: String) -> [MarkdownBlock] {
         // 本文は約21万字になることがある。記号はすべて ASCII なので、バイトのまま調べる
@@ -59,6 +61,9 @@ public enum MarkdownParser {
                 let text = code.joined(separator: "\n")
                 if !text.allSatisfy(\.isWhitespace) {
                     builder.blocks.append(.code(language: fence.language, text: text))
+                } else if let info = fence.language, info.contains(where: \.isWhitespace) {
+                    // 中身のないコードでも、開始行の2語以上の文字は残す
+                    builder.blocks.append(.paragraph(info))
                 }
             } else if line.isBlank {
                 builder.blankLine()
@@ -449,14 +454,17 @@ public enum MarkdownParser {
             return index
         }
 
-        /// 短い ASCII で、`` ` `` も文の区切りの記号もないもの。`main.py` のような区切りではない `.` は許す。
+        /// 短い ASCII の並びか、ごく短い1語。`` ` `` と文の区切りの記号があるものは認めない。
+        /// `main.py` のような、後に空白のない `.` は区切りではない。
         private static func isInfoString(_ info: String) -> Bool {
-            let bytes = Array(info.utf8)
-            guard bytes.count <= fenceInfoLimit else { return false }
-            return bytes.indices.allSatisfy { index in
-                switch bytes[index] {
-                case UInt8(ascii: "`"), UInt8(ascii: "!"), UInt8(ascii: "?"), 0x80...: false
-                case UInt8(ascii: "."), UInt8(ascii: ","): index + 1 < bytes.count && !isSpace(bytes[index + 1])
+            let characters = Array(info)
+            guard characters.count <= fenceInfoLimit else { return false }
+            let isWord = characters.count <= fenceLabelLimit && !info.contains(where: \.isWhitespace)
+            guard isWord || info.allSatisfy(\.isASCII) else { return false }
+            return characters.indices.allSatisfy { index in
+                switch characters[index] {
+                case "`", "!", "?", "。", "、", "！", "？": false
+                case ".", ",": index + 1 < characters.count && !characters[index + 1].isWhitespace
                 default: true
                 }
             }

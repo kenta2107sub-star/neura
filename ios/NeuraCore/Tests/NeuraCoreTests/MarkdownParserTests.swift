@@ -144,7 +144,7 @@ func tableNeedsMatchingColumnsAndAtMostThirty(source: String) {
 }
 
 @Test(arguments: [
-    "``` これは本文です", "```Run this command. Then wait", "```is it ok?", "```done!",
+    "``` これは本文の続きの文章です", "```これは本文。", "```本文 です","```Run this command. Then wait", "```is it ok?", "```done!",
     "~~~ a`b", "```" + String(repeating: "a", count: 41),
 ])
 func textOnAFenceLineIsKept(line: String) {
@@ -154,6 +154,32 @@ func textOnAFenceLineIsKept(line: String) {
 @Test(arguments: ["swift", "python:src/main.py", "js title=app.js", "ts {1,3}", String(repeating: "a", count: 40)])
 func infoStringIsKeptWhole(info: String) {
     #expect(parse("``` \(info)\nx\n```") == [.code(language: info, text: "x")])
+}
+
+@Test(arguments: ["言語名", "シェル", String(repeating: "あ", count: 12)])
+func shortWordIsAFenceLabel(label: String) {
+    #expect(parse("```\(label)\nx\n```") == [.code(language: label, text: "x")])
+}
+
+@Test func labelOfABlankBlockIsKeptOnlyWhenItHasMoreWords() {
+    #expect(parse("```bash npm install") == [.paragraph("bash npm install")])
+    #expect(parse("前\n```js title=a.js\n\n```\n後") == [
+        .paragraph("前"), .paragraph("js title=a.js"), .paragraph("後"),
+    ])
+    #expect(parse("```bash\n```") == [])
+}
+
+@Test func realBodyWithAJapaneseFenceLabelKeepsCodeAndProseApart() throws {
+    let body = try #require(try realBodies().first { $0.contains("```言語名") })
+    let blocks = parse(body)
+    let code = blocks.compactMap { if case let .code("言語名", text) = $0 { text } else { nil } }
+    #expect(code.count == 1)
+    #expect(code.first?.hasPrefix("--- name: writing-for-shibayu36") == true)
+    #expect(code.first?.hasSuffix("その後に一般化する") == true)
+    let prose = paragraphs(body).joined(separator: "\n")
+    #expect(prose.contains("このために作ったのが"))
+    #expect(prose.contains("また、このスキルには作る過程で見つけた"))
+    #expect(!prose.contains("# 私に向けて書く文章"))
 }
 
 @Test func oneLineBodyStartingWithAFenceIsKept() {
@@ -249,8 +275,12 @@ private func allText(_ block: MarkdownBlock) -> [String] {
         let length = Int.random(in: 0...60, using: &random)
         let source = (0..<length).map { _ in pieces.randomElement(using: &random)! }.joined()
         let blocks = parse(source)
-        // 画像の書き方がなければ、本文の文字はすべて残る
-        if !source.contains("![") {
+        // 画像の書き方と、コードの開始行の言語名がなければ、本文の文字はすべて残る
+        let hasLabel = source.split(separator: "\n").contains { line in
+            let text = line.drop { $0 == " " }
+            return (text.hasPrefix("```") || text.hasPrefix("~~~")) && text.contains("あ")
+        }
+        if !source.contains("!["), !hasLabel {
             let kept = blocks.flatMap(allText).joined().count { $0 == "あ" }
             #expect(kept == source.count { $0 == "あ" }, "\(source.debugDescription)")
         }
