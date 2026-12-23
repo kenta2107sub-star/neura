@@ -215,7 +215,7 @@ ls docs/data/
 | 10 | FR-05（正常系） | SCR-01の日付カードをクリックする | 日次詳細画面（SCR-02）に切り替わり、その日の記事一覧がカード形式で表示される |
 | 11 | FR-05（異常系） | URLパラメータに存在しない日付（例：`?date=2000-01-01`）を指定してアクセスする | 「指定した日付のデータが見つかりません。」と表示される |
 | 12 | GitHub Actions | GitHubリポジトリ → Actions → 「Neura Daily Digest」→「Run workflow」で手動実行する | 全ステップがグリーンになり、Discordに通知が届き、`docs/data/` に新しいJSONファイルがコミットされる |
-| 13 | FR-10・FR-11 | 手順12の実行ログの「Add learning data」を見る（`continue-on-error` のため、緑でも中の `[WARN]` を確認する） | `[INFO]  learn: 用語 …` と `[INFO]  learn: OSS …件` が出る。追加があれば `chore: add learning data …` のコミットがある |
+| 13 | FR-10・FR-11 | 手順12の実行ログの「Add learning data」を見る（`continue-on-error` のため、緑でも中の `[WARN]` を確認する） | `[INFO]  learn: 用語 …` と `[INFO]  learn: OSS …件` が出る。`docs/data/terms.json` が `main` に入るまでは、用語は `waiting_for_seed` が正しい。実行の概要に、候補・引用・OSSの結果が出る。追加があれば `chore: add learning data …` のコミットがある |
 | 14 | FR-12 | 「Neura Backfill Bodies」を `dry_run` 有効で実行する | 書き込まれず、実行の概要に記事ごとの結果の表が出る |
 | 15 | FR-10 | 「Neura Terms Seed」を `check-sources` で実行する | 実行の概要とartifactに、出典ごとのok/failedと字数が出る |
 | 16 | FR-10 | 「Neura Terms Seed」を `build` で実行する | `codex/terms-seed-<番号>` ブランチに `docs/data/terms.json` が push される |
@@ -225,6 +225,25 @@ ls docs/data/
 ## 5. 学習データの準備（手動ワークフロー）
 
 この章の手順は、2026-12-23時点でGitHub Actions上でも実際のGeminiでも実行していない。「Run workflow」は、ワークフローのファイルが `main` に入ってから表示される。毎日19時の配信とは時間を離して実行する。
+
+### 5-0. `main` に反映する前の確認（作業ブランチで1回）
+
+作業ブランチ（`codex/neura-learning-data`）をGitHubへpushした後、PRを作る前に行う。
+
+> この実行は、Discordに1回投稿し、Geminiの無料枠を使い、作業ブランチにコミット（`chore: add daily digest …`、追加があれば `chore: add learning data …`）を加える。このコミットは確認用で、PRを作る前に捨てる。
+
+1. GitHubリポジトリ → Actions → 「Neura Daily Digest」→「Run workflow」で、**Use workflow from** に作業ブランチを選んで実行する
+2. 作業ブランチに加わった `docs/data/{日付}_{HH}.json` で、新しいモデルの要約（`summary_ja`）と本文（`translation_ja`）を数件読む。Discordの投稿でも要約を確認できる
+3. 実行の概要（Summary）で、用語とOSSの結果、`Add learning data` のログで `[WARN]` を確認する。用語は `terms.json` がまだないため `waiting_for_seed` になる（正常）。用語の解説は、5-2の報告と、反映後の最初の配信で確認する
+4. 最後の「Retry Pages deployment」は、作業ブランチではPagesが動かないため、約3分待って警告を出して終わる（正常）
+5. 確認が終わったら、ブランチに加わったコミットを捨てる。Macの作業ブランチに pull せず、手元のコミットでGitHub側を上書きする
+
+```bash
+git switch codex/neura-learning-data
+git fetch origin
+git log --oneline HEAD..origin/codex/neura-learning-data   # 確認用のコミットだけであることを見る
+git push --force-with-lease origin codex/neura-learning-data
+```
 
 ### 5-1. 過去の本文の補完
 
@@ -239,4 +258,12 @@ ls docs/data/
 3. 不合格の項目は出典を差し替え、`ids` に項目の `id` を指定して作り直す
 4. 60項目の解説、出典、実行の報告の引用を確認してから `main` に反映する
 
-> 確認中に毎日の処理が `main` の `terms.json` に記事の用語を加えると、ブランチの `terms.json` と競合する。反映するときは両方の用語を残す。
+> 確認中に毎日の処理が `main` の `terms.json` に記事の用語を加えると、ブランチの `terms.json` と競合する。反映するときは、次の19時の実行より前にマージする。競合した場合は、両方の用語を残し、`updated_at` は新しいほうを使う。最初の反映の後に、基礎リストを作り直す場合も同じ。
+
+> 結果が `id_clash` の項目は、記事由来の用語が同じ `id` を使っている。基礎リスト側の `id` を変えて作り直す（公開済みの用語の `id` は変えない）。
+
+### 5-3. 配信に失敗した日のやり直し
+
+「Neura Daily Digest」→「Run workflow」で新しく実行する。失敗した実行の「Re-run jobs」は使わない。元の実行と同じ古いコミットを取り出すため、その後に `main` が進んでいると push で競合する。
+
+配信がない日の原因を調べるときは、Actionsの実行記録に「Re-run jobs」（試行回数が2以上）と push の失敗の組み合わせがないかも確認する。

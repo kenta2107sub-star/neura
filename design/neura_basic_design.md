@@ -437,7 +437,7 @@ neura/
 
 | フィールド名 | 型 | 必須 | 説明 | ダミー値の例 |
 |---|---|---|---|---|
-| `digests` | DigestMeta[] | ✅ | 日付メタ情報の降順配列、最新100件まで | 下記参照 |
+| `digests` | DigestMeta[] | ✅ | 日付メタ情報の降順配列。全配信を載せる（件数の上限なし） | 下記参照 |
 | `digests[].date` | string | ✅ | YYYY-MM-DD形式 | `"2026-06-18"` |
 | `digests[].count` | number | ✅ | その日の記事件数 | `7` |
 | `digests[].categories` | object | ✅ | カテゴリ別件数（存在するカテゴリのみ） | `{"ニュース":3,"研究":1,"活用事例":1,"ツール":2}` |
@@ -463,6 +463,7 @@ neura/
 | `url` | string | ✅ | 元記事URL（`http://` or `https://` で始まる） | `"https://openai.com/blog/gpt-5"` |
 | `source` | string | ✅ | `"HackerNews"` / `"Reddit"` / `"RSS"` / `"Zenn"` / `"HatenaBookmark"` | `"HackerNews"` |
 | `published_at` | string | ✅ | ISO 8601 UTC | `"2026-06-18T03:00:00Z"` |
+| `oss` | object | ❌ | OSSの使い方。OSSを扱う記事だけにある（FR-11。項目は詳細設計書 §1-2）。Webサイトでは表示しない | `{"repo":"owner/name", ...}` |
 
 **`translation_ja` フィールドの形式：**
 - Geminiが出力するmarkdown文字列

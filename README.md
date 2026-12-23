@@ -39,9 +39,9 @@ Neura は GitHub Actions を起点に、Hacker News・Reddit・各種 RSS フィ
 ## 機能
 
 - **AIニュース収集**：Hacker News / Reddit / TechCrunch AI / MIT Technology Review AI / VentureBeat AI / Zenn / Qiita / ITmedia AI+ / はてなブックマーク（10 ソース）から AI 関連記事を並列取得。設定したRSSはHTTPSかつ公開IPアドレスへの接続だけを受け付けます
-- **日本語要約・分類**：Gemini API（`gemini-3.5-flash-lite`）で日本語タイトル・要約・伝えたいこと（key_points）・全文翻訳・カテゴリ（ニュース / 研究 / 活用事例 / ツール）・重要度を自動生成。AIの返したURLは収集済み記事と照合してから公開します。本文を取得できたのに全文翻訳が空の記事は、その記事だけを1回作り直します
-- **用語データ**：出典を取得し、その本文にある文を引用できた解説だけを `docs/data/terms.json` に保存します。当日の記事からは1日1語まで追加します。基礎リスト60項目は手動で作ります
-- **OSS の使い方**：記事の URL が GitHub のリポジトリを指すか、「ツール」「活用事例」の記事がリポジトリにリンクしていて名前がタイトルに含まれる場合に、README とライセンスから使い方を作ります。README は GitHub が描画した HTML で取得し、導入コマンドとコードは、1つのコードブロック（`<pre>`）の連続する行全体か、1つのインラインコード（`<code>`）全体と一致するものだけを残します
+- **日本語要約・分類**：Gemini API（`gemini-3.5-flash-lite`）で日本語タイトル・要約・伝えたいこと（key_points）・全文翻訳・カテゴリ（ニュース / 研究 / 活用事例 / ツール）・重要度を自動生成。AIの返したURLは収集済み記事と照合してから公開します。本文を取得できたのに全文翻訳が空の記事は、その記事だけを1回作り直します。作り直しの前に結果を保存し、開始から5分を過ぎたら新しい作り直しは始めません
+- **用語データ**：出典を取得し、その本文にある文を引用できた解説だけを `docs/data/terms.json` に保存します。同じ名前の別のもの（例：言語モデルの Mamba とヘビのマンバ）を扱う出典は使わず、保存するのは引用した出典だけです。基礎リスト60項目は手動で作ります。`terms.json` ができた後は、当日の記事からも1日1語まで追加します
+- **OSS の使い方**：記事の URL が GitHub のリポジトリを指すか、「ツール」「活用事例」の記事がリポジトリにリンクしていて名前がタイトルに含まれる場合に、README とライセンスから使い方を作ります。README は GitHub が描画した HTML で取得し、導入コマンドとコードは、1つのコードブロック（`<pre>`）の連続する行全体か、1つのインラインコード（`<code>`）全体と一致するものだけを残します。想定外のタグを含むコードは使いません
 - **Discord 通知**：1 日最大 3 回、定刻に Webhook でダイジェストを配信。カテゴリバッジ・重要度・key_points 付きで、記事タイトルにメンション表記が含まれていても意図しないメンション通知は発生しません（6,000 字を超える場合は重要度の低い記事から自動調整）
 - **既読管理**：ブラウザの `localStorage` に既読状態を記録し、読んだ記事をアーカイブサイト上で視覚的に区別
 - **未読リマインド**：前日の配信を見ていない場合、翌朝 9 時に Discord へリマインドを送信
@@ -177,9 +177,12 @@ pip install --require-hashes --no-build-isolation -r requirements.txt
 `daily.yml` は、収集 → 要約 → Discord 通知 → 保存（commit・push） → `learn.py` → Pages のデプロイ監視の順に実行します。
 
 - `learn.py` は当日の最新の配信ファイルに、用語（Gemini の呼び出し最大4回）と OSS の使い方（最大5回）を追加し、記事とは別にコミットします
+- 用語は、基礎リストの `docs/data/terms.json` が `main` に入るまで追加しません（結果は `waiting_for_seed`）。OSS は動きます
+- 候補ごとの結果と理由、採用した用語の引用と出典、OSS の結果は、ログと実行の概要（Summary）で確認できます
 - 用語と OSS は独立しています。この手順が失敗してもワークフローは成功し、記事の配信には影響しません。用語で Gemini の上限に達した日は OSS を省きます
 - 手順は25分で打ち切ります
 - Pages の監視は、push できた最後のコミット（`origin/<ブランチ>`）を対象にします
+- 失敗した日をやり直すときは、「Run workflow」で新しく実行してください。「Re-run jobs」は元の古いコミットを取り出すため、push で競合します
 
 ### モデルの指定
 
@@ -192,11 +195,13 @@ pip install --require-hashes --no-build-isolation -r requirements.txt
 | Neura Backfill Bodies（`backfill.yml`） | 2026-12-01 以降の空の全文翻訳を補う | `limit`（既定10、古い順）、`dry_run`（既定は有効） |
 | Neura Terms Seed（`terms_seed.yml`） | 基礎リストの出典の確認と解説の作成 | `mode`（`check-sources`／`build`）、`limit`、`ids`、`ref` |
 
+`main` に反映する前に、作業ブランチを選んで「Neura Daily Digest」を1回実行し、新しいモデルの結果を確認します。注意点と手順は [`design/neura_setup.md`](design/neura_setup.md) の5-0にあります。
+
 最初は backfill を dry run、terms seed を `check-sources` で実行します。書き込んだ結果は実行ごとの新しい `codex/*` ブランチに置かれるので、確認してから `main` に反映します。手順は [`design/neura_setup.md`](design/neura_setup.md) の5章にあります。
 
 ### 解説の検査でわかること
 
-検査が保証するのは、引用した文が取得した出典の本文にあることまでです。解説の意味の正しさや出典の信頼性は保証しません。使われる場面の例は AI が考えたもので、引用を求めていません。OSS の導入コマンドも、README にあることは確認しますが、安全かどうかは確認しません。
+検査が保証するのは、引用した文が取得した出典の本文にあることまでです。出典が同じ意味の用語を扱っているかは AI が判定しており、誤ることがあります。解説の意味の正しさや出典の信頼性は保証しません。使われる場面の例は AI が考えたもので、引用を求めていません。OSS の導入コマンドも、README にあることは確認しますが、安全かどうかは確認しません。
 
 ---
 
@@ -227,7 +232,7 @@ neura/
 │   ├── index.html             # アーカイブサイト＋設定画面＋既読管理（1 ファイル完結）
 │   └── data/
 │       ├── index.json         # 全配信のメタ情報一覧（日付・時刻・件数・カテゴリ内訳）。全ファイルから作り直す
-│       ├── terms.json         # 用語データ（最初の用語を追加したときに作られる）
+│       ├── terms.json         # 用語データ（基礎リストの作成で作られ、確認後に main に入れる）
 │       └── {YYYY-MM-DD}_{HH}.json  # 配信スロットごとの日次記事データ
 ├── scripts/
 │   ├── schemas.py             # 共通 TypedDict 型定義
@@ -246,7 +251,7 @@ neura/
 │   ├── oss_enricher.py        # OSSの使い方を追加
 │   ├── learn.py               # 毎日の用語とOSSの処理
 │   ├── backfill_bodies.py     # 過去の全文翻訳の補完
-│   └── report_format.py       # 手動ワークフローの報告の整形
+│   └── report_format.py       # 実行の概要とログに出す文章の無害化
 ├── tests/                     # Python pytest テストと Node.js 回帰テスト
 ├── .env.example               # 環境変数テンプレート
 ├── requirements.in            # 直接依存の定義

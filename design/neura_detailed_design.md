@@ -256,7 +256,7 @@
 | フィールド | 規則 |
 |---|---|
 | `id` | 英小文字・数字をハイフンでつないだ形。公開後は変えない |
-| `name` / `full_name` / `aliases` | 名前は必須。正式名称は文字列か `null` |
+| `name` / `full_name` / `aliases` | 名前は必須。正式名称は文字列か `null`。制御文字と改行は使えない |
 | `field` | 「AIの基礎」「RAG・データ」「エージェント・開発ツール」「設計・開発手法」「製造・材料」「ロボット・現場」 |
 | `kind` | `term` / `comparison` / `methods` |
 | `origin` / `order` | `base` は1以上の整数の `order`、`article` は `null` |
@@ -264,9 +264,9 @@
 | `table` | `comparison` と `methods` は必須。列は4つまで、1行以上 |
 | `related_ids` | ファイル内にある自分以外の `id` |
 | `source_article_url` | `article` は必須（http/https） |
-| `sources` | `title`・`url`（https）・`retrieved_at`。1件以上、`comparison` と `methods` は2件以上 |
+| `sources` | 引用した出典の `title`・`url`（https）・`retrieved_at`。1件以上、`comparison` と `methods` は2件以上 |
 
-ファイルがなければ空データとして扱う。JSONが壊れている、`schema_version` が1でないなどの場合は `ValueError` とし、上書きしない。保存は一時ファイルからの置き換えで行う。
+`load_terms` は、ファイルがなければ空データとして扱う（毎日の処理は、ファイルができるまで用語を加えない。§2-14）。JSONが壊れている、`schema_version` が1でないなどの場合は `ValueError` とし、上書きしない。保存は一時ファイルからの置き換えで行う。
 
 ---
 
@@ -614,6 +614,7 @@ def matches_ai_keyword(title: str, source: str, keywords: dict) -> bool:
 | `BODY_MAX_CHARS_SELECT` | 700 | Stage 1 選定用の本文上限文字数 |
 | `BODY_MAX_CHARS_TRANSLATE` | 5000 | Stage 2 翻訳用の本文上限文字数 |
 | `SELECT_MAX` | 10 | Stage 1 で選ぶ件数の上限 |
+| `REGENERATE_LIMIT_S` | 300 | 本文の作り直しに使う時間の上限（秒） |
 
 Stage 1 で実際に選ぶ件数（`select_n`）はスロットの `max_articles`（`slot_max`）を基準に
 `select_n = min(SELECT_MAX, slot_max + 5)` で決める。Stage 2 でのカテゴリ判定・重複除去により
@@ -870,7 +871,7 @@ GeminiのStage 2出力は信頼しない。`normalize_url()` をキーに、Stag
 
 #### 本文の作り直し（`regenerate_missing_bodies`）
 
-記事の選定と並べ替えが終わった後に実行する。`translation_ja` が空で、収集時の `body_text` がある記事だけが対象。1記事専用のプロンプト（`BODY_PROMPT`。本文は5000文字まで、`<資料>` で囲む）で作り直し、`translation_ja` だけを入れ替える。`generate_json` は最大2回試す。HTTP 429なら残りを中止し、ほかの失敗はその記事を空のまま残して次へ進む。
+記事の選定と並べ替えが終わり、結果を一度保存した後に実行し、終わったらもう一度保存する。作り直しか2回目の保存で例外が起きた場合は、`[WARN]` を出して最初に保存した結果を使う（保存は `archive.save_json` の一時ファイルからの置き換え）。`translation_ja` が空（文字列でない値は `null` に直す）で、収集時の `body_text` がある記事だけが対象。1記事専用のプロンプト（`BODY_PROMPT`。本文は5000文字まで、`<資料>` で囲む）で作り直し、`translation_ja` だけを入れ替える。`generate_json` は最大2回試す。HTTP 429なら残りを中止し、ほかの失敗はその記事を空のまま残して次へ進む。開始から `REGENERATE_LIMIT_S` を過ぎたら、新しい記事を始めない（始めた1件は、再試行を含めて最長で約4分かかる）。
 
 #### 出力ファイル形式（`/tmp/neura_summarized.json`）
 
@@ -1108,10 +1109,12 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 ### 2-10. `scripts/term_builder.py`（FR-10）
 
 - `fetch_source`：`fetch_public_bytes`（http/https、2 MiBまで）で取得する。HTMLは `trafilatura` で本文を取り出し、テキストはそのまま使う。PDFと、本文が300字未満のページは使わない。20,000字まで
-- `build_term`：`https` でない出典と同じ内容の出典を除き、足りなければGeminiを呼ばない。Geminiには `short`・`detail`・`use_cases`・`table`・`evidence`（対象、出典番号、引用）を返させ、ほかの項目は基礎リストと取得結果から決める。違反があれば内容を添えて1回だけ作り直す
-- `verify_evidence`：`short`・`detail`・表の各行に引用があること、引用が10字以上で指定の出典の本文に含まれること（NFKC後、空白を除いて比較）、比較と方法の一覧は2件以上の異なる出典から引用していることを確かめる
+- `build_term` に渡す手がかり：記事の用語は、記事のタイトルと要約を `<資料>` に入れて（出典ではないと明記して）渡す。基礎リストの項目は、分野と名前を手がかりにする
+- 意味の判定（`source_meanings`）：Geminiに、すべての出典について `same_meaning`（この意味の用語を扱っているか）を返させる。`true` の出典だけを引用に使える。`false` と、判定のない出典からの引用は違反とする。一度 `false` とされた出典は、作り直しで `true` になっても使わない。残りの出典では足りない場合は、作り直さずに不合格とする
+- `build_term`：`https` でない出典と同じ内容の出典を除き、足りなければGeminiを呼ばない。Geminiには `short`・`detail`・`use_cases`・`table`・`evidence`（対象、出典番号、引用）・`source_meanings` を返させ、ほかの項目は基礎リストと取得結果から決める。違反があれば内容を添えて1回だけ作り直す。`sources` には、引用した出典だけを入れる
+- `verify_evidence`：`short`・`detail`・表の各行に引用があること、引用が10字以上で指定の出典の本文に含まれること（NFKC後、空白を除いて比較）、比較と方法の一覧は2件以上の異なる出典から引用していることを確かめる。記事の用語は、記事の本文が出典にあれば（URLが `source_article_url` と同じ）、そこからの引用を必須にする。なければ、同じ意味と判定されたページだけでよい
 
-この検査は引用が出典にあることを確かめるだけで、解説の意味の正しさ、引用が説明を裏づけていること、出典の信頼性は保証しない。引用は `terms.json` に保存せず、手動実行の報告に載せる。`use_cases` は検査しない。
+この検査は引用が出典にあることを確かめるだけで（同じ意味かどうかはGeminiの判定による）、解説の意味の正しさ、引用が説明を裏づけていること、出典の信頼性は保証しない。引用は `terms.json` に保存せず、実行の報告に載せる。`use_cases` は検査しない。
 
 ---
 
@@ -1122,18 +1125,22 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 - `check-sources`：全出典を同時5件まで取得し、ok/failedと字数を報告する。Geminiを呼ばず、書き込まない
 - `build`：`order` の順に未作成の項目を作る。1項目のGemini呼び出しは最大4回（作成2回 × API再試行2回）。1件できるごとに保存する。上限に達したら残りを `quota` として終え、次の実行で続きから作る
 - 作成済みの基礎の用語には、`name`・`full_name`・`aliases`・`field`・`order`・`related_ids` を基礎リストの値で反映する（規則に反する場合は元のまま報告する）
-- 結果は `built` / `rejected` / `no_sources` / `quota` / `skipped`
+- 項目の `id` を、`origin` が `base` でない用語が使っている場合は `id_clash` とし、作らず、置き換えもしない（`--ids` で指定した場合も同じ）。未作成として数える。直すには基礎リストの `id` を変える
+- 結果は `built` / `rejected` / `no_sources` / `quota` / `id_clash` / `skipped`
 
 ---
 
 ### 2-12. `scripts/article_terms.py`（FR-10）
 
 1. 同じ日に記事由来の用語を加えていれば何もしない
-2. 配信記事（要約、要点、収集時の本文の先頭1000字）から、候補を最大3つ挙げさせる。配信記事にないURLの候補と、名前がその記事に出てこない候補は捨てる
+2. 配信記事（要約、要点、収集時の本文の先頭1000字）から、候補を最大3つ挙げさせる。配信記事にないURLの候補と、名前がその記事に出てこない候補は捨てる。名前・正式名称・別名の連続する空白と改行は1つの空白にし、ほかの制御文字を含むものは使わない
 3. 既存の用語と、基礎リストの未作成の項目に重なる候補を除く
 4. Wikipedia API（`ja`、なければ `en`。曖昧さ回避は使わない）と、記事の本文（`https`、300字以上。収集時の最大5000字）を出典にする
-5. 正式名称と別名は、出典に出てくるものだけを残す。`id` は英数字の名前から作り、作れないか重なる場合は `term-` ＋名前の SHA-256 の先頭10桁
-6. `build_term` で最初に合格した1語を加える（`kind` は `term`）
+5. `build_term` で最初に合格した1語を加える（`kind` は `term`）。記事のタイトル（`title_ja`、なければ元のタイトル）と要約を手がかりとして渡し、記事と別の意味の出典は使わない（§2-10）
+6. 正式名称と別名は、保存する出典に出てくるものだけを残す。`id` は英数字の名前から作り、作れないか重なる場合は `term-` ＋名前の SHA-256 の先頭10桁
+7. 候補ごとに名前・結果・違反の内容をログに出す
+
+全体の `status` は `added` / `already_added_today` / `no_articles` / `not_added` / `budget_exhausted` / `api_quota` / `gemini_error` / `error`。候補ごとは `added` / `rejected` / `duplicate` / `no_source` / `not_tried` / `not_finished` / `error`。
 
 ---
 
@@ -1143,10 +1150,11 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 - URLがリポジトリでない記事は、分類が「ツール」「活用事例」の場合だけページ内のリンクを調べ、名前が元のタイトルか `title_ja` に含まれる候補を最大3件とる
 - READMEは、GitHub が描画した HTML を取得する（`Accept: application/vnd.github.html+json`）。Markdown は自分で解析しない。表示される文章の先頭20,000字（コードブロックは ```` ``` ```` で区切る）をGeminiに渡す。コメントと `script`・`style`・`template`・`noscript`・`svg`・`math` の中身は使わない。HTMLでない、タグが閉じていない、文章がない場合は使い方を作らない
 - `install` と `code` は、1つの `<pre>` の連続する行全体か、`<pre>` の外の1つの `<code>` 全体と一致するものだけを残す。共通の字下げと行頭の `$ ` は除いて比べ、行末の `\` で続くコマンドの途中は採用しない。空やコメント行（`#`・`//`）だけの値は採用しない
-- 中に `br`・`span`・`code`・`a`・`b`・`i`・`em`・`strong` 以外の要素がある `<pre>` は照合に使わない。非表示の要素を含む `<code>` も使わない
+- 中に `br`・`span`・`code`・`a`・`b`・`i`・`em`・`strong` 以外の要素がある `<pre>` と `<code>` は照合に使わない
 - 実際の GitHub API の応答では未確認（テストは模擬の HTML）
 - `what` が150字を超える場合は150字以内の最後の文末で切り、切れなければ使い方を作らない
 - Geminiの呼び出しは1リポジトリ1回（再試行なし）。同じリポジトリは1回だけ処理して使い回す
+- `enrich` に `results` を渡すと、試したリポジトリごとの結果（`added` / `no_readme` / `not_tried` / `quota` / `error`）と理由を加える
 
 「READMEにある」ことは、コマンドの安全性を保証しない。
 
@@ -1157,12 +1165,16 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 ```
 当日（JST）の docs/data/{日付}_{HH}.json のうち、時刻が最も新しいものを対象にする（なければ終了）
   → 用語の処理（呼び出し最大4回）。追加できた場合だけ terms.json を保存
+     terms.json がまだなければ何もせず waiting_for_seed とする（OSSの処理は行う）
   → OSSの処理（呼び出し最大5回）。追加できた場合だけ日次JSONを保存
      用語がAPIの上限（429）に達した日は省く
+  → 結果を GITHUB_STEP_SUMMARY に書く（変数がある場合だけ。push の前）
   → 変更したファイルだけを "chore: add learning data {日付}" でコミットして push
 ```
 
 `GEMINI_API_KEY` がなければ何もしない。`/tmp/neura_collected.json` が読めなければ本文なしで続ける。用語とOSSは独立していて、片方の失敗はもう片方を止めない。`terms.json` が壊れている場合は上書きせず、用語の処理だけを失敗にする。`index.json` は変えない。
+
+概要には、用語の結果とエラー、候補ごとの名前・結果・違反、採用した用語の内容、候補ごとの引用と出典、リポジトリごとのOSSの結果と理由、加えた使い方を載せる。外部の文章はすべて `report_format` でエスケープし、`GEMINI_API_KEY` と `GITHUB_TOKEN` の値は `***` に置き換える。概要を書けなくてもコミットは行う。
 
 ---
 
@@ -1878,5 +1890,7 @@ print(f"[INFO]  archive: docs/data/2026-06-18.json 生成")
 print(f"[INFO]  archive: index.json 更新（30件）")
 print(f"[ERROR] summarize: Gemini APIタイムアウト")
 ```
+
+外部から来た文章（記事、ページ、モデルの応答、例外の内容）は `report_format.log_line()` で1行にしてから出す。改行や `##[` を残さず、GitHub Actions の命令（`::error::` など）として解釈されないようにする。
 
 GitHubのActionsタブでステップごとのログを確認できる。

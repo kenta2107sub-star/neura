@@ -63,7 +63,7 @@
         │
         └─ Stage 2 ─→ Gemini Flash API（google-genai）
                       gemini-3.5-flash-lite / 選定記事のみ翻訳・要約・カテゴリ・重要度・key_pointsを生成
-                      本文が空の記事は、その本文だけを1回作り直す
+                      保存した後、本文が空の記事だけを1回作り直す（開始は5分まで）
                         |
                         ↓ 最終記事オブジェクト（スロットフィルタ後 1〜10件）
         ┌───────────────┴───────────────┐
@@ -85,9 +85,10 @@ key_points含む・6000字超過時は     docs/data/index.json 更新
         ↓
 [learn.py：FR-10・FR-11]
         ├─ 記事の用語：当日の記事 → Gemini が候補 → Wikipedia・記事本文を出典に解説 → 検査
-        │              → docs/data/terms.json
+        │              → docs/data/terms.json（基礎リストの反映でこのファイルができるまでは何もしない）
         └─ OSS の使い方：GitHub API（README・ライセンス） → Gemini → 検査
                        → 当日の docs/data/{YYYY-MM-DD}_{HH}.json の oss
+        ↓ 結果を実行の概要（GITHUB_STEP_SUMMARY）に書く
         ↓ 変更があったファイルだけを、記事とは別にコミットして push
 [GitHubリポジトリ docs/data/] ──（raw.githubusercontent.com・認証なし）──→ [iOS アプリ]
 
@@ -169,12 +170,12 @@ neura/                                    ← プロジェクトルート
 │   ├── oss_enricher.py                   # FR-11：OSSの使い方を追加
 │   ├── learn.py                          # FR-10・FR-11：毎日の学習データ処理をまとめて実行
 │   ├── backfill_bodies.py                # FR-12：過去の空の本文の補完（手動）
-│   └── report_format.py                  # 手動ワークフローの報告（Markdown）のエスケープ
+│   └── report_format.py                  # 実行の概要（Markdown）とログに出す外部の文章の無害化
 ├── docs/
 │   ├── index.html                        # FR-05/FR-06/FR-07：GitHub Pagesで配信するアーカイブサイト＋設定画面＋既読管理（1ファイル完結）
 │   └── data/
 │       ├── index.json                    # 日付×時刻ごとのdigestメタ情報一覧（降順・全件、各エントリが`file`キーで対応する日次JSONファイル名を持つ）
-│       ├── terms.json                    # FR-10：用語データ（基礎リストの作成か、記事の用語の追加で作られる）
+│       ├── terms.json                    # FR-10：用語データ（基礎リストの作成で作られる。その後、記事の用語を毎日加える）
 │       └── {YYYY-MM-DD}_{HH}.json       # 日次記事データ（1配信スロットごとに1ファイル。Actions実行ごとに自動生成）
 ├── requirements.in                       # 直接依存の定義
 ├── requirements.txt                      # ハッシュ付き完全ロック
@@ -200,11 +201,11 @@ neura/                                    ← プロジェクトルート
 | `scripts/weekly_digest.py` | FR-09：`docs/data/index.json` からJST基準で直近7日分の `digests` エントリを抽出し、各 `file` キーが指す `docs/data/{file}.json` を集計して件数・カテゴリ内訳・`importance`上位5件をDiscord Embedで送信する |
 | `scripts/gemini_client.py` | モデル名 `gemini-3.5-flash-lite`、JSONの生成、HTTP 429の検知（`QuotaExceeded`）、1回の実行で使える呼び出し回数（`CallBudget`）、`</資料>` の除去 |
 | `scripts/terms_store.py` | `docs/data/terms.json` の読み書き、項目の規則の検査、名前の重複の判定 |
-| `scripts/term_builder.py` | 出典の取得、解説の作成、引用が出典にあることの検査 |
+| `scripts/term_builder.py` | 出典の取得、解説の作成、引用が出典にあることの検査。同じ名前の別のものを扱う出典の除外 |
 | `scripts/build_seed_terms.py` | `config/terms_seed.json` の出典の確認と解説の作成。1件ごとに保存する |
 | `scripts/article_terms.py` | 当日の記事から用語の候補を選び、合格した1語を加える |
 | `scripts/oss_enricher.py` | 対象の記事の判定、README・ライセンスの取得、READMEにあるコマンドだけを残した使い方の作成 |
-| `scripts/learn.py` | 当日の最新の配信ファイルに対して用語とOSSの処理を実行し、変更したファイルだけをコミットする |
+| `scripts/learn.py` | 当日の最新の配信ファイルに対して用語とOSSの処理を実行し、結果を実行の概要に書き、変更したファイルだけをコミットする。`terms.json` がなければ用語の処理は待つ |
 | `scripts/backfill_bodies.py` | 過去の空の `translation_ja` を補う |
 | `.github/workflows/terms_seed.yml`・`backfill.yml` | 手動起動。結果は実行ごとの `codex/*` ブランチへ push する |
 | `config/terms_seed.json` | 基礎リスト60項目 |
@@ -388,4 +389,4 @@ jobs:
 
 同じ実行を再実行した場合は、ブランチ名の末尾に試行番号が付く。`GEMINI_API_KEY` は、`terms_seed.yml` では `build` のときだけ渡す。
 
-> 5つのワークフローはいずれも `workflow_dispatch` のみを持つため、GitHubのActionsタブから手動実行できる。手動ワークフローの「Run workflow」は、ファイルが `main` に入ってから表示される。
+> 5つのワークフローはいずれも `workflow_dispatch` のみを持つため、GitHubのActionsタブから手動実行できる。失敗した日をやり直すときは、「Run workflow」で新しく実行する。「Re-run jobs」は元の古いコミットを取り出すため、push で競合する。手動ワークフローの「Run workflow」は、ファイルが `main` に入ってから表示される。
