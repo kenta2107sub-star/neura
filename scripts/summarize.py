@@ -14,8 +14,10 @@ import sys
 import time
 from datetime import datetime, timezone, timedelta
 
+from archive import save_json
 from config_loader import DEFAULT_GEMINI_PROMPT, load_config
 from gemini_client import MODEL_NAME, QuotaExceeded, generate_json, strip_material_end
+from report_format import log_line
 from schemas import Article, CollectedArticle
 
 INPUT_PATH = "/tmp/neura_collected.json"
@@ -24,6 +26,7 @@ GEMINI_TIMEOUT_SELECT = 30      # NF-01：Stage 1（軽量な選定処理）
 GEMINI_TIMEOUT_TRANSLATE = 120  # NF-01：Stage 2（本文フル翻訳の重い処理。30秒では504 DEADLINE_EXCEEDEDが多発したため）
 BODY_MAX_CHARS_SELECT = 700      # Stage 1 選定用（タイトル＋冒頭のみ）
 BODY_MAX_CHARS_TRANSLATE = 5000  # Stage 2 翻訳用（フル本文）
+REGENERATE_LIMIT_S = 300          # 空の本文の作り直しに使う時間の上限（秒）。過ぎたら次の記事を始めない
 SELECT_MAX = 10                  # Stage 1 で選ぶ件数の上限
 MAX_ARTICLES = 10  # スロット設定が未設定の場合のフォールバック
 JST = timezone(timedelta(hours=9))
@@ -98,11 +101,6 @@ def load_json(path: str):
         return json.load(f)
 
 
-def save_json(path: str, data) -> None:
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-
 def normalize_url(url: str) -> str:
     return url.rstrip("/").split("?")[0]
 
@@ -115,9 +113,9 @@ def normalize_category(cat: str | None) -> str:
         return cat
     normalized = CATEGORY_NORM.get(cat) or CATEGORY_NORM.get(cat.lower().strip())
     if normalized:
-        print(f"[INFO]  summarize: category正規化 '{cat}' → '{normalized}'")
+        print(f"[INFO]  summarize: category正規化 '{log_line(cat)}' → '{normalized}'")
         return normalized
-    print(f"[WARN]  summarize: 未知のcategory '{cat}' → フィルタで除外される")
+    print(f"[WARN]  summarize: 未知のcategory '{log_line(cat)}' → フィルタで除外される")
     return cat
 
 
@@ -160,6 +158,8 @@ def canonicalize_model_results(
         for field in ("title_ja", "summary_ja", "translation_ja"):
             if isinstance(normalized.get(field), str):
                 normalized[field] = normalized[field].replace("\\n", "\n")
+        if not isinstance(normalized.get("translation_ja"), str):
+            normalized["translation_ja"] = None
         if isinstance(normalized.get("key_points"), list):
             normalized["key_points"] = [
                 point.replace("\\n", "\n") if isinstance(point, str) else point
@@ -254,7 +254,7 @@ def _call_gemini(client, prompt: str, types, response_schema=None, timeout: int 
             )
             return response.text
         except Exception as e:
-            print(f"[WARN]  summarize: Gemini API attempt {attempt}/{max_retries} failed: {e}")
+            print(f"[WARN]  summarize: Gemini API attempt {attempt}/{max_retries} failed: {log_line(e)}")
             if attempt < max_retries:
                 time.sleep(retry_wait)
     print("[ERROR] Gemini API failed after all retries")
@@ -290,18 +290,24 @@ def regenerate_missing_bodies(
     """本文を取得できたのに translation_ja が空の記事だけを、1回作り直す。
 
     入れ替えるのは translation_ja だけ。失敗は記録に残すだけで、記事の保存は止めない。
+    REGENERATE_LIMIT_S を過ぎたら、残りの記事は空のままにする。
     """
     originals = {normalize_url(a["url"]): a for a in collected}
     regenerated = list(results)
+    started = time.monotonic()
 
     for i, article in enumerate(results):
-        if (article.get("translation_ja") or "").strip():
+        translation = article.get("translation_ja")
+        if isinstance(translation, str) and translation.strip():
             continue
         key = normalize_url(article["url"])
         original = originals.get(key)
         if not original or not (original.get("body_text") or "").strip():
             continue
 
+        if time.monotonic() - started >= REGENERATE_LIMIT_S:
+            print("[WARN]  summarize: 時間の上限に達したため本文の作り直しを中止")
+            break
         print(f"[INFO]  summarize: 本文が空のため作り直し: {article['url']}")
         try:
             body = generate_body(client, original["title"], original["body_text"])
@@ -311,10 +317,10 @@ def regenerate_missing_bodies(
             regenerated[i] = {**article, "translation_ja": body}
         except QuotaExceeded as e:
             # 続けても失敗するため、残りの作り直しは中止する
-            print(f"[WARN]  summarize: 上限に達したため本文の作り直しを中止: {article['url']} ({e})")
+            print(f"[WARN]  summarize: 上限に達したため本文の作り直しを中止: {article['url']} ({log_line(e)})")
             break
         except Exception as e:
-            print(f"[WARN]  summarize: 本文の作り直しに失敗: {article['url']} ({e})")
+            print(f"[WARN]  summarize: 本文の作り直しに失敗: {article['url']} ({log_line(e)})")
 
     return regenerated
 
@@ -437,9 +443,13 @@ def main() -> None:
     if len(result_sorted) < slot_max:
         print(f"[WARN]  summarize: Only {len(result_sorted)} articles selected")
 
-    result_sorted = regenerate_missing_bodies(client, result_sorted, articles)
-
+    # 作り直しで何が起きても記事を失わないように、先に保存しておく
     save_json(OUTPUT_PATH, result_sorted)
+    try:
+        result_sorted = regenerate_missing_bodies(client, result_sorted, articles)
+        save_json(OUTPUT_PATH, result_sorted)
+    except Exception as e:
+        print(f"[WARN]  summarize: 本文の作り直しに失敗したため、作り直す前の記事を使う: {type(e).__name__} {log_line(e)}")
     print(f"[INFO]  summarize: 完了 → {len(result_sorted)}件選出 → {OUTPUT_PATH}")
 
 
