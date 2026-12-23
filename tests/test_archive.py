@@ -177,3 +177,19 @@ def test_run_git_commands_exits_when_retry_push_also_fails():
         with pytest.raises(SystemExit) as exc:
             archive.run_git_commands("2026-07-08")
     assert exc.value.code == 1
+
+
+def test_save_json_keeps_format(tmp_path):
+    path = tmp_path / "sub" / "a.json"
+    archive.save_json(str(path), {"k": "値", "n": [1]})
+    assert path.read_bytes() == '{\n  "k": "値",\n  "n": [\n    1\n  ]\n}'.encode("utf-8")
+
+
+def test_save_json_failure_keeps_old_file_and_no_temp(tmp_path):
+    import pytest
+    path = tmp_path / "a.json"
+    path.write_text('{"old": true}', encoding="utf-8")
+    with pytest.raises(TypeError):
+        archive.save_json(str(path), {"k": "v", "bad": object()})
+    assert path.read_text(encoding="utf-8") == '{"old": true}'
+    assert list(tmp_path.iterdir()) == [path]

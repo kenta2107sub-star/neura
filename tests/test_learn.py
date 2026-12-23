@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import archive
+import collect
 import learn
 
 TODAY = "2026-12-23"
@@ -36,6 +37,9 @@ def env(tmp_path, monkeypatch):
 
     async def add_term(client, session, terms, articles, collected, today, budget, seed):
         calls["order"].append("term")
+        calls["session"] = {"resolver": session.connector._resolver,
+                            "dns_cache": session.connector.use_dns_cache,
+                            "user_agent": session.headers.get("User-Agent")}
         calls["term"] = {"collected": collected, "today": today, "limit": budget.limit,
                          "seed": len(seed), "budget": budget}
         terms["terms"].append({"id": "new-term"})
@@ -43,6 +47,8 @@ def env(tmp_path, monkeypatch):
 
     async def enrich(client, session, token, articles, collected, budget):
         calls["order"].append("oss")
+        calls["oss_session_is_safe"] = isinstance(session.connector._resolver,
+                                                  collect.PublicInternetResolver)
         calls["oss"] = {"token": token, "collected": collected, "limit": budget.limit, "budget": budget}
         articles[0]["oss"] = GUIDE
         return 1
@@ -78,6 +84,15 @@ def test_adds_term_and_oss_and_commits_both_paths(env, capsys):
     out = capsys.readouterr().out
     assert "[INFO]  learn: 用語 added new-term" in out
     assert "[INFO]  learn: OSS 1件" in out
+
+
+def test_parts_receive_public_internet_session(env):
+    _digest(env["data"])
+    _run(env)
+    assert isinstance(env["session"]["resolver"], collect.PublicInternetResolver)
+    assert env["session"]["dns_cache"] is False
+    assert env["session"]["user_agent"] == collect.USER_AGENT
+    assert env["oss_session_is_safe"]
 
 
 def test_oss_is_saved_when_term_fails(env, monkeypatch):
@@ -263,6 +278,50 @@ def test_daily_workflow_order():
     step = steps[i]
     assert "run: python scripts/learn.py\n" in step
     assert "continue-on-error: true\n" in step
-    assert "timeout-minutes: 10\n" in step
+    assert "timeout-minutes: 25\n" in step
     assert "GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}\n" in step
     assert "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n" in step
+
+
+def test_pages_retry_watches_remote_branch():
+    step = _steps()[-1]
+    assert step.startswith("Retry Pages deployment")
+    assert "BRANCH: ${{ github.ref_name }}\n" in step
+    assert 'SHA=$(git rev-parse "origin/$BRANCH")\n' in step
+
+
+@pytest.mark.parametrize("outcome", ["pushed", "push_rejected", "rebase_failed"])
+def test_watched_sha_is_on_remote(tmp_path, monkeypatch, outcome):
+    """daily.yml の SHA の行を、ローカルの bare リポジトリで実行して確かめる。"""
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("BRANCH", "main")
+    remote, work, other = tmp_path / "remote.git", tmp_path / "work", tmp_path / "other"
+    _git(tmp_path, "init", "--bare", "-b", "main", str(remote))
+    _git(tmp_path, "clone", str(remote), str(work))
+    _git(work, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")
+    _write(work / "data.json", [1])
+    _git(work, "add", ".")
+    _git(work, "commit", "-m", "digest")
+    _git(work, "push", "-u", "origin", "HEAD:main")
+    if outcome == "push_rejected":
+        hook = remote / "hooks" / "pre-receive"
+        hook.write_text("#!/bin/sh\nexit 1\n")
+        hook.chmod(0o755)
+    if outcome == "rebase_failed":
+        _git(tmp_path, "clone", str(remote), str(other))
+        _write(other / "data.json", [2])
+        _git(other, "commit", "-am", "other")
+        _git(other, "push")
+    _write(work / "data.json", [3])
+    monkeypatch.chdir(work)
+    if outcome == "pushed":
+        archive.commit_and_push("learn", ["data.json"])
+    else:
+        with pytest.raises(SystemExit):
+            archive.commit_and_push("learn", ["data.json"])
+
+    line = next(l.strip() for l in _steps()[-1].split("\n") if l.strip().startswith("SHA="))
+    sha = subprocess.run(["bash", "-ec", f'{line}; echo "$SHA"'], cwd=work, check=True,
+                         capture_output=True, text=True).stdout
+    assert sha == _git(remote, "rev-parse", "main")

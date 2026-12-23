@@ -30,9 +30,16 @@ def load_json(path: str):
 
 
 def save_json(path: str, data) -> None:
+    """同じフォルダの一時ファイルに書いてから置き換える（途中で失敗しても元のファイルは残る）。"""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    tmp_path = f"{path}.tmp"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_path, path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
 
 
 def build_index_meta(today: str, time_str: str, file_key: str, articles: list[Article]) -> dict:
