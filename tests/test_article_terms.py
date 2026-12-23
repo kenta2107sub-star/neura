@@ -59,13 +59,17 @@ def picked(*candidates):
     return {"candidates": list(candidates)}
 
 
-def draft(quote=QUOTE):
+def draft(quote=QUOTE, indexes=(0, 0), same=(True, True)):
+    """short と detail の引用を indexes の資料から取り、資料ごとの判定を same とする応答。"""
     return {
         "short": "人と同じ場所で作業できるロボット",
         "detail": "あ" * 200,
         "use_cases": ["組立工程の自動化の提案"],
         "table": None,
-        "evidence": [{"target": t, "source_index": 0, "quote": quote} for t in ("short", "detail")],
+        "evidence": [
+            {"target": t, "source_index": i, "quote": quote} for t, i in zip(("short", "detail"), indexes)
+        ],
+        "source_meanings": [{"source_index": i, "same_meaning": s} for i, s in enumerate(same)],
     }
 
 
@@ -267,7 +271,7 @@ def test_wikipedia_rejects_multiple_titles(wiki):
 def test_wikipedia_is_the_first_source(wiki):
     wiki.pages[("ja", "協働ロボット")] = page(text=QUOTE + "。" + "百科事典の説明。" * 40)
     terms = data()
-    added, _ = run(FakeClient(picked(cand("協働ロボット")), draft()), terms)
+    added, _ = run(FakeClient(picked(cand("協働ロボット")), draft(indexes=(0, 1))), terms)
     assert added is True
     assert [s["url"] for s in terms["terms"][0]["sources"]] == [
         "https://ja.wikipedia.org/wiki/協働ロボット", URL,
@@ -405,7 +409,7 @@ def test_unsupported_full_name_and_aliases_are_not_stored():
 
 def test_full_name_and_alias_supported_by_wikipedia_only_are_kept(wiki):
     wiki.pages[("ja", "協働ロボット")] = page(text=QUOTE + "。Collaborative Robot、コボット。" + "解説。" * 100)
-    client = FakeClient(picked(cand("協働ロボット", full_name="Collaborative Robot", aliases=["コボット"])), draft())
+    client = FakeClient(picked(cand("協働ロボット", full_name="Collaborative Robot", aliases=["コボット"])), draft(indexes=(0, 1)))
     terms = data()
     run(client, terms)
     term = terms["terms"][0]
@@ -417,3 +421,81 @@ def test_full_name_and_alias_supported_by_wikipedia_only_are_kept(wiki):
 def test_wikipedia_skips_names_with_fragment(wiki):
     assert asyncio.run(fetch_wikipedia(None, "C#")) is None
     assert wiki.requests == []
+
+
+# ── 同じ名前の別のもの ──
+
+MAMBA = "Mamba は状態空間モデルを使う言語モデルの構造である。" * 20
+SNAKE = "マンバはアフリカにすむ毒ヘビの仲間である。Dendroaspis、ブラックマンバ。" * 20
+MAMBA_QUOTE, SNAKE_QUOTE = "状態空間モデルを使う言語モデルの構造", "アフリカにすむ毒ヘビの仲間である"
+
+
+def run_mamba(wiki, *drafts, terms, body=MAMBA):
+    wiki.pages[("ja", "Mamba")] = page(title="マンバ", text=SNAKE)
+    client = FakeClient(picked(cand(
+        "Mamba", full_name="Dendroaspis", aliases=["ブラックマンバ"],
+    )), *drafts)
+    the_article = article(title_ja="Mamba の解説", summary_ja="Transformer に代わる構造の話。")
+    return client, *run(client, terms, [the_article], [collected(body=body)])
+
+
+def test_page_with_another_meaning_is_not_stored(wiki):
+    terms = data()
+    client, added, report = run_mamba(
+        wiki, draft(MAMBA_QUOTE, (1, 1), (False, True)), terms=terms)
+    term = terms["terms"][0]
+    assert added is True
+    assert [s["url"] for s in term["sources"]] == [URL]
+    assert (term["id"], term["full_name"], term["aliases"]) == ("mamba", None, [])  # ヘビの名前も残さない
+    assert report["candidates"][0]["different_meaning"] == [0]
+    context = client.prompts[1].split("<資料>\n")[1].split("</資料>")[0]
+    assert "Mamba の解説" in context and "Transformer に代わる構造の話。" in context
+
+
+@pytest.mark.parametrize("body", [MAMBA, "Mamba の短い本文"])
+@pytest.mark.parametrize("same", [(False, True), ()])
+def test_quotes_from_page_with_another_meaning_are_rejected(wiki, body, same):
+    snake = draft(SNAKE_QUOTE, (0, 0), same)
+    terms = data()
+    _, added, report = run_mamba(wiki, snake, snake, terms=terms, body=body)
+    assert added is False and terms["terms"] == []
+    assert report["candidates"][0]["status"] == "rejected"
+
+
+def test_id_is_not_made_from_a_name_of_an_unused_page(wiki):
+    wiki.pages[("ja", "マンバ")] = page(title="マンバ", text=SNAKE)
+    terms = data()
+    client = FakeClient(picked(cand("マンバ", full_name="Dendroaspis")), draft(MAMBA_QUOTE, (1, 1), (False, True)))
+    added, report = run(client, terms, the_collected=[collected(body="マンバ。" + MAMBA)])
+    assert added is True
+    assert terms["terms"][0]["id"].startswith("term-") and report["added_id"] == terms["terms"][0]["id"]
+
+
+# ── 名前とログ ──
+
+def test_whitespace_in_names_is_collapsed():
+    client = FakeClient(picked(cand(
+        " Digital\n::add-mask::Twin ", full_name="Digital\r\n Twin", aliases=["D\tT", "a\x00b", "\u2028"])))
+    body = "Digital ::add-mask::Twin"
+    result = pick_candidates(client, [article()], [collected(body=body)], CallBudget(4))
+    assert [(c["name"], c["full_name"], c["aliases"]) for c in result] == [
+        ("Digital ::add-mask::Twin", "Digital Twin", ["D T"])]
+
+
+def test_name_with_control_character_is_dropped():
+    client = FakeClient(picked(cand("甲\x1b")))
+    assert pick_candidates(client, [article()], [collected(body="甲\x1b")], CallBudget(4)) == []
+
+
+def test_log_shows_each_candidate_with_errors(capsys):
+    run(FakeClient(picked(cand("RAG"), cand("甲")), BAD, BAD), data(existing()))
+    out = capsys.readouterr().out
+    assert "候補 RAG: duplicate" in out
+    assert "候補 甲: rejected" in out and "evidence[0]（short）" in out
+
+
+def test_error_text_cannot_start_a_workflow_command(capsys):
+    run(FakeClient(RuntimeError("x\n::error::a"), RuntimeError("x\r::stop-commands::b ##[error]c")), data())
+    out = capsys.readouterr().out
+    assert "::error::a" in out and "##[" not in out
+    assert not any(line.lstrip().startswith("::") for line in out.splitlines())

@@ -19,7 +19,7 @@ import aiohttp
 
 import collect
 from gemini_client import CallBudget, QuotaExceeded
-from report_format import cell, url_cell
+from report_format import cell, evidence_lines, log_line, url_cell
 from term_builder import JST, build_term, fetch_source
 from terms_store import (
     FIELDS,
@@ -46,7 +46,6 @@ RELATED_MAX = 4
 REFRESHED_KEYS = ("name", "full_name", "aliases", "field", "order")
 SEED_KEYS = ("id", "name", "full_name", "aliases", "field", "kind", "order",
              "related_ids", "source_urls")
-QUOTE_SHOWN_MAX = 1000
 
 
 def _is_text(value) -> bool:
@@ -160,12 +159,17 @@ def check_sources(seed: list[dict]) -> dict:
     return {"mode": "check-sources", "results": results}
 
 
+def _base_ids(data: dict) -> set:
+    """作成済みの基礎の用語の id。記事由来の用語が同じ id を使っていても含めない。"""
+    return {t.get("id") for t in data["terms"] if t.get("origin") == "base"}
+
+
 def _refresh_terms(data: dict, seed: list[dict]) -> tuple[bool, list[dict]]:
     """作成済みの基礎の用語に seed の値を反映する。related_ids は作成済みの id だけにする。
 
     反映すると規則に反する用語は元のままにする。(変えたか, 反映できなかった用語) を返す。
     """
-    present = {t.get("id") for t in data["terms"]}
+    present = _base_ids(data)
     items = {item["id"]: item for item in seed}
     changed, failed = False, []
     for i, term in enumerate(data["terms"]):
@@ -194,7 +198,8 @@ def build(seed: list[dict], terms_path, limit: int, client, *, interval: float,
 
     ids を指定した場合は、その項目だけを件数の制限なく作る。作成済みの項目は、
     成功したときだけ置き換える（added_at は最初の値のまま）。
-    result は built / rejected / no_sources / quota / skipped。
+    id が記事由来の用語と重なる項目は、作らず、置き換えもしない。
+    result は built / rejected / no_sources / quota / id_clash / skipped。
     """
     items = select_items(seed, ids)
     data = load_terms(terms_path)
@@ -204,6 +209,9 @@ def build(seed: list[dict], terms_path, limit: int, client, *, interval: float,
         entry = {"id": item["id"], "name": item["name"], "errors": [], "evidence": [], "sources": []}
         results.append(entry)
         index = next((i for i, t in enumerate(data["terms"]) if t.get("id") == item["id"]), None)
+        if index is not None and data["terms"][index].get("origin") != "base":
+            entry.update(result="id_clash", errors=["id が基礎リスト以外の用語と重なります。基礎リストの id を変えてください"])
+            continue
         if index is not None and ids is None:
             entry.update(result="skipped", errors=["作成済み"])
             continue
@@ -223,19 +231,19 @@ def build(seed: list[dict], terms_path, limit: int, client, *, interval: float,
             time.sleep(interval)
 
         sources = [s for s in asyncio.run(_fetch_all(item["source_urls"])) if s is not None]
-        known_ids = {t.get("id") for t in data["terms"]} | {item["id"]}
+        known_ids = _base_ids(data) | {item["id"]}
         try:
             term, report = build_term(
                 client, item, sources, known_ids, CallBudget(ITEM_BUDGET),
                 today=datetime.now(JST).strftime("%Y-%m-%d"),
             )
         except QuotaExceeded as e:
-            print(f"[WARN]  build_seed_terms: 上限に達したため残りを中止: {e}")
+            print(f"[WARN]  build_seed_terms: 上限に達したため残りを中止: {log_line(e)}")
             quota_reached = True
             entry["result"] = "quota"
             continue
 
-        entry.update({k: report[k] for k in ("errors", "evidence", "sources")})
+        entry.update({k: report[k] for k in ("errors", "evidence", "sources", "different_meaning")})
         if term is None:
             entry["result"] = "rejected" if report["attempts"] else "no_sources"
         else:
@@ -253,7 +261,7 @@ def build(seed: list[dict], terms_path, limit: int, client, *, interval: float,
 
     if changed:
         save_terms(terms_path, data, datetime.now(JST))
-    present = {t.get("id") for t in data["terms"]}
+    present = _base_ids(data)
     return {
         "mode": "build", "results": results, "refresh_errors": refresh_errors,
         "remaining": [t["id"] for t in seed if t["id"] not in present],
@@ -290,18 +298,11 @@ def _check_report(results: list[dict]) -> list[str]:
     return lines
 
 
-def _quote_line(item) -> str:
-    if not isinstance(item, dict):
-        return f"- {cell(str(item)[:QUOTE_SHOWN_MAX])}"
-    target, index, quote = (str(item.get(k)) for k in ("target", "source_index", "quote"))
-    return f"- {cell(target[:40])}（資料 {cell(index[:10])}）: {cell(quote[:QUOTE_SHOWN_MAX])}"
-
-
 def _build_report(report: dict) -> list[str]:
     results, remaining = report["results"], report["remaining"]
     counts = "、".join(
         f"{name} {sum(1 for r in results if r['result'] == name)}件"
-        for name in ("built", "rejected", "no_sources", "quota", "skipped")
+        for name in ("built", "rejected", "no_sources", "quota", "id_clash", "skipped")
     )
     lines = [
         "## 基礎リストの作成",
@@ -321,8 +322,7 @@ def _build_report(report: dict) -> list[str]:
         if not (r["evidence"] or r["sources"]):
             continue
         lines += ["", f"### {r['id']}（{r['result']}）", ""]
-        lines += [f"- 資料 {i}: {url_cell(url)}" for i, url in enumerate(r["sources"])]
-        lines += [_quote_line(item) for item in r["evidence"]]
+        lines += evidence_lines(r)
     if report.get("refresh_errors"):
         lines += ["", "### 更新できなかった用語（元の値のまま）", ""]
         lines += [

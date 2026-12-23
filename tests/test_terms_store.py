@@ -247,3 +247,12 @@ def test_save_terms_keeps_old_file_when_writing_fails(tmp_path):
         save_terms(path, {"schema_version": 1, "terms": [object()]}, datetime.now(timezone.utc))
     assert path.read_text(encoding="utf-8") == "old"
     assert [p.name for p in tmp_path.iterdir()] == ["terms.json"]
+
+
+@pytest.mark.parametrize("changes", [
+    {"name": "RAG\n::error::"}, {"name": "R\x00AG"}, {"full_name": "Retrieval\u2028Generation"},
+    {"aliases": ["別名", "検索\r拡張"]}, {"aliases": ["a\x7f"]},
+])
+def test_names_reject_control_characters_and_line_breaks(changes):
+    errors = validate_term(valid_term(**changes), KNOWN)
+    assert len(errors) == 1 and next(iter(changes)) in errors[0] and "制御文字" in errors[0]

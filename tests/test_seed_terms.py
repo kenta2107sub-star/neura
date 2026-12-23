@@ -85,6 +85,7 @@ def draft():
         "evidence": [
             {"target": t, "source_index": 0, "quote": TEXT[:20]} for t in ("short", "detail")
         ],
+        "source_meanings": [{"source_index": 0, "same_meaning": True}],
     }
 
 
@@ -300,6 +301,13 @@ def test_main_build_writes_summary_and_report_file(tmp_path, fetched, monkeypatc
     assert "built" in report and "quota" in report and TEXT[:20] in report
 
 
+def test_report_marks_sources_with_another_meaning(tmp_path, fetched):
+    two = item(1, source_urls=["https://example.com/1", "https://example.com/2"])
+    lines = bst.format_report(run(tmp_path, [two], FakeClient(draft()))).splitlines()
+    assert "- 資料 0: https://example.com/1" in lines
+    assert any(l.startswith("- 資料 1: https://example.com/2（") and "同じ意味" in l for l in lines)
+
+
 def test_report_escapes_model_and_page_text():
     nasty = "<img src=x>\n## 見出し | [a](https://evil.example)"
     build = bst.format_report({"mode": "build", "remaining": [], "results": [{
@@ -375,6 +383,27 @@ def test_main_accepts_comma_separated_and_empty_ids(tmp_path, fetched):
     fetched.clear()
     bst.main(["--mode=check-sources", "--ids=", f"--seed={seed}"])
     assert len(fetched) == 3
+
+
+@pytest.mark.parametrize("ids", [None, ["term-1"]])
+def test_id_used_by_an_article_term_is_reported_and_kept(tmp_path, fetched, ids):
+    run(tmp_path, [item(1)], FakeClient(draft()))
+    data = load_terms(tmp_path / "terms.json")
+    data["terms"][0].update(origin="article", order=None, name="別のもの", aliases=[],
+                            source_article_url="https://example.com/a")
+    save_terms(tmp_path / "terms.json", data, bst.datetime.now(bst.JST))
+    before = (tmp_path / "terms.json").read_text(encoding="utf-8")
+    fetched.clear()
+    client = FakeClient()
+    report = run(tmp_path, [item(1)], client, ids=ids)
+    assert results(report) == {"term-1": "id_clash"}
+    assert report["results"][0]["errors"] and report["remaining"] == ["term-1"]
+    assert client.calls == 0 and fetched == []
+    assert (tmp_path / "terms.json").read_text(encoding="utf-8") == before
+    assert "id_clash 1件" in bst.format_report(report)
+
+    run(tmp_path, [item(1), item(2, related_ids=["term-1"])], FakeClient(draft()))
+    assert saved(tmp_path)["term-2"]["related_ids"] == []  # 記事由来の別の用語にはつながない
 
 
 # ── 作成済みの用語の更新 ──

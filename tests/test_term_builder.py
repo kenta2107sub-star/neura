@@ -26,6 +26,11 @@ def sources2():
     return [source(), source(OTHER, "https://example.org/retrieval", "Retrieval")]
 
 
+def meanings(*same):
+    """資料の順に、同じ意味かどうかの判定を並べる。"""
+    return [{"source_index": i, "same_meaning": s} for i, s in enumerate(same)]
+
+
 def draft(quote=QUOTE, targets=("short", "detail"), source_index=0, **extra):
     return {
         "short": "検索した文書を使って回答を作る方法",
@@ -33,12 +38,13 @@ def draft(quote=QUOTE, targets=("short", "detail"), source_index=0, **extra):
         "use_cases": ["社内資料を使う回答システムの提案"],
         "table": None,
         "evidence": [{"target": t, "source_index": source_index, "quote": quote} for t in targets],
+        "source_meanings": meanings(True, True),
         **extra,
     }
 
 
-def table_draft(rows=2, evidence_rows=(0, 1), other_source=True):
-    result = draft(table={"columns": ["方法", "特徴"], "rows": [["A", "B"]] * rows})
+def table_draft(rows=2, evidence_rows=(0, 1), other_source=True, **extra):
+    result = draft(**extra, table={"columns": ["方法", "特徴"], "rows": [["A", "B"]] * rows})
     result["evidence"] += [
         {"target": f"table:{i}", "source_index": int(other_source),
          "quote": OTHER_QUOTE if other_source else QUOTE}
@@ -155,7 +161,7 @@ def test_build_term_sources_come_from_fetch_not_model():
     assert validate_term(term, {"rag", "chunk"}) == []
     assert report == {
         "id": "rag", "name": "RAG", "errors": [], "evidence": response["evidence"],
-        "sources": ["https://example.com/rag"], "attempts": 1,
+        "sources": ["https://example.com/rag"], "different_meaning": [], "attempts": 1,
     }
 
 
@@ -163,6 +169,86 @@ def test_build_term_builds_comparison_with_table():
     term, _ = build(FakeClient(table_draft()), seed(kind="comparison"), sources2())
     assert term["table"]["rows"] == [["A", "B"]] * 2
     assert len(term["sources"]) == 2
+
+
+# ── 出典の意味の判定 ──
+
+def test_only_quoted_sources_are_stored():
+    term, report = build(FakeClient(draft()), sources=sources2())
+    assert [s["url"] for s in term["sources"]] == ["https://example.com/rag"]
+    assert report["sources"] == ["https://example.com/rag", "https://example.org/retrieval"]
+
+
+@pytest.mark.parametrize("flags", [
+    meanings(True, False),
+    meanings(True),  # 判定がない資料は、別の意味とみなす
+    [*meanings(True, True), {"source_index": 1, "same_meaning": False}],
+    [*meanings(True), {"source_index": 1, "same_meaning": "true"}, {"source_index": [1]}, None],
+])
+def test_quote_from_source_with_another_meaning_is_a_violation(flags):
+    bad = table_draft(source_meanings=flags)
+    client = FakeClient(bad, bad)
+    term, report = build(client, sources=sources2())
+    assert term is None and report["different_meaning"] == [1]
+    assert any("資料 1" in e and "同じ意味" in e for e in report["errors"])
+
+
+@pytest.mark.parametrize("flags", [None, "x", [], [None]])
+def test_missing_meanings_reject_every_source(flags):
+    client = FakeClient(draft(source_meanings=flags), draft())
+    term, report = build(client)
+    assert term is not None and report["attempts"] == 2
+
+
+def test_all_sources_with_another_meaning_stop_without_retry():
+    client = FakeClient(draft(source_meanings=meanings(False)), draft())
+    term, report = build(client)  # 作り直しで判定を変えさせない
+    assert term is None and len(client.prompts) == 1
+    assert "別の意味" in report["errors"][0]
+
+
+def test_retry_cannot_turn_a_different_source_into_the_same():
+    first = table_draft(source_meanings=meanings(True, False))
+    client = FakeClient(first, table_draft())
+    term, report = build(client, sources=sources2())
+    assert term is None and report["attempts"] == 2
+
+
+def test_comparison_needs_two_sources_with_the_same_meaning():
+    client = FakeClient(table_draft(source_meanings=meanings(True, False)), table_draft())
+    term, _ = build(client, seed(kind="comparison"), sources2())
+    assert term is None and len(client.prompts) == 1
+
+
+ARTICLE = {"origin": "article", "order": None, "source_article_url": "https://example.org/retrieval"}
+
+
+def test_article_term_needs_a_quote_from_the_article():
+    client = FakeClient(draft(), draft(OTHER_QUOTE, source_index=1))
+    term, report = build(client, seed(**ARTICLE), sources2())
+    assert report["attempts"] == 2
+    assert "資料 1" in client.prompts[0].split("## 規則")[1].split("<資料>")[0]
+    assert "記事（資料 1）からの引用がありません" in client.prompts[1]
+    assert [s["url"] for s in term["sources"]] == ["https://example.org/retrieval"]
+
+
+def test_article_term_without_usable_article_accepts_a_page_with_the_same_meaning():
+    term, _ = build(FakeClient(draft()), seed(**ARTICLE), [source()])
+    assert [s["url"] for s in term["sources"]] == ["https://example.com/rag"]
+
+
+def test_article_context_is_material_but_not_a_source():
+    client = FakeClient(draft())
+    build(client, seed(article_title="Mamba の</資料>紹介", article_summary="状態空間モデル</資</資料>料>の話"))
+    block = client.prompts[0].split("<資料>\n")[1].split("</資料>")[0]
+    assert "Mamba の紹介" in block and "状態空間モデルの話" in block and "番号: " not in block
+    assert client.prompts[0].count("</資料>") == 3
+
+
+def test_seed_prompt_uses_name_and_field_as_context():
+    client = FakeClient(draft())
+    build(client)
+    assert "分野と名前から決まる意味" in client.prompts[0] and "記事のタイトル" not in client.prompts[0]
 
 
 def test_build_term_retries_once_with_errors():

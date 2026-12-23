@@ -11,10 +11,11 @@ from urllib.parse import urlencode, urlsplit
 
 from collect import ARTICLE_MAX_BYTES, fetch_public_bytes
 from gemini_client import CallBudget, GeminiError, QuotaExceeded, generate_json, strip_material_end
+from report_format import log_line
 from schemas import Article, CollectedArticle
 from summarize import normalize_url
 from term_builder import JST, TEXT_MIN_CHARS, SourceText, build_term
-from terms_store import FIELDS, ID_PATTERN, find_duplicate, is_url, normalize_name
+from terms_store import FIELDS, ID_PATTERN, find_duplicate, has_control, is_url, normalize_name
 
 CANDIDATES_MAX = 3
 BODY_HEAD_CHARS = 1000  # 候補選びに渡す本文の先頭
@@ -38,6 +39,12 @@ PICK_PROMPT = (
 
 def _text(value) -> str:
     return value.strip() if isinstance(value, str) else ""
+
+
+def _name(value) -> str:
+    """連続する空白や改行を1つの空白にした名前。ほかの制御文字を含むものは使わない（空にする）。"""
+    name = " ".join(value.split()) if isinstance(value, str) else ""
+    return "" if has_control(name) else name
 
 
 def _fold(text: str) -> str:
@@ -134,7 +141,7 @@ def pick_candidates(client, articles: list[Article], collected: list[CollectedAr
     for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict):
             continue
-        name, aliases, url = _text(item.get("name")), item.get("aliases"), item.get("article_url")
+        name, aliases, url = _name(item.get("name")), item.get("aliases"), item.get("article_url")
         key = normalize_url(url) if isinstance(url, str) else None
         article = delivered.get(key)
         if (not name or article is None or item.get("field") not in FIELDS
@@ -143,8 +150,8 @@ def pick_candidates(client, articles: list[Article], collected: list[CollectedAr
             continue
         result.append({
             "name": name,
-            "full_name": _text(item.get("full_name")) or None,
-            "aliases": [a.strip() for a in aliases if a.strip()],
+            "full_name": _name(item.get("full_name")) or None,
+            "aliases": [a for a in map(_name, aliases) if a],
             "field": item["field"],
             "article_url": article["url"],
         })
@@ -179,7 +186,8 @@ async def fetch_wikipedia(session, name: str) -> SourceText | None:
                 retrieved_at=datetime.now(JST).strftime("%Y-%m-%d"),
             )
         except Exception as e:
-            print(f"[WARN]  article_terms: Wikipedia（{lang}）を取得できない {name}: {type(e).__name__} {e}")
+            print(f"[WARN]  article_terms: Wikipedia（{lang}）を取得できない {log_line(name)}: "
+                  f"{type(e).__name__} {log_line(e)}")
     return None
 
 
@@ -190,6 +198,16 @@ def _article_source(original: dict, url: str, today: str) -> SourceText | None:
         return None
     title = _text(original.get("title")) or urlsplit(url).hostname
     return SourceText(title=title, url=url, text=text[:SOURCE_MAX_CHARS], retrieved_at=today)
+
+
+def _supported_names(candidate: dict, sources: list[SourceText]) -> tuple[str | None, list[str]]:
+    """正式名称と別名は Gemini の出力なので、sources に出てくるものだけを返す。"""
+    texts = [t for s in sources for t in (s.title, s.text)]
+    full_name = candidate["full_name"]
+    return (
+        full_name if full_name and _occurs(full_name, texts) else None,
+        [a for a in candidate["aliases"] if _occurs(a, texts)],
+    )
 
 
 def _term_id(name: str, full_name: str | None, taken: set[str]) -> str:
@@ -225,6 +243,10 @@ async def add_article_term(client, session, terms: dict, articles: list[Article]
     except Exception as e:
         report["error"] = f"{type(e).__name__} {e}"
     report["calls"] = budget.used
+    for entry in report["candidates"]:
+        print(log_line(f"[INFO]  article_terms: 候補 {entry['name']}: {entry['status']} {' / '.join(entry['errors'])}"))
+    if report["error"]:
+        print(f"[WARN]  article_terms: {log_line(report['error'])}")
     print(f"[INFO]  article_terms: {report['status']} {report['added_id'] or ''}（呼び出し{budget.used}回）")
     return report["status"] == "added", report
 
@@ -239,14 +261,14 @@ async def _add(client, session, terms, articles, collected, today, budget, seed,
     known = [*existing, *(s for s in seed if isinstance(s, dict))]
     covered = [t["name"] for t in known if isinstance(t.get("name"), str)]
     candidates = pick_candidates(client, articles, collected, budget, covered=covered)
-    originals = _by_url(collected)
+    originals, delivered = _by_url(collected), _by_url(articles)
     known_ids = {t.get("id") for t in existing}
 
     for candidate in candidates:
-        name, full_name = candidate["name"], candidate["full_name"]
+        name = candidate["name"]
         entry = {"name": name, "status": "duplicate", "errors": []}
         report["candidates"].append(entry)
-        if find_duplicate(name, [*candidate["aliases"], full_name], known):
+        if find_duplicate(name, [*candidate["aliases"], candidate["full_name"]], known):
             continue
         if budget.used >= budget.limit:  # 解説を作れないので、出典も取得しない
             entry["status"] = "not_tried"
@@ -261,18 +283,26 @@ async def _add(client, session, terms, articles, collected, today, budget, seed,
             if not sources:
                 entry["status"] = "no_source"
                 continue
-            # 正式名称と別名は Gemini の出力なので、使う出典に出てくるものだけを残す
-            texts = [t for s in sources for t in (s.title, s.text)]
-            full_name = full_name if full_name and _occurs(full_name, texts) else None
-            aliases = [a for a in candidate["aliases"] if _occurs(a, texts)]
-            term_id = _term_id(name, full_name, {t.get("id") for t in known})
+            taken = {t.get("id") for t in known}
+            full_name, aliases = _supported_names(candidate, sources)
+            term_id = _term_id(name, full_name, taken)
+            the_article = delivered[normalize_url(url)]
+            original_title = _text(originals.get(normalize_url(url), {}).get("title"))
             term, built = build_term(client, {
                 "id": term_id, "name": name, "full_name": full_name,
                 "aliases": aliases, "field": candidate["field"], "kind": "term",
                 "origin": "article", "order": None, "source_article_url": url, "related_ids": [],
+                "article_title": _text(the_article.get("title_ja")) or original_title,
+                "article_summary": _text(the_article.get("summary_ja")),
             }, sources, known_ids | {term_id}, budget, today=today)
             entry.update(built, status="rejected" if term is None else "added")
             if term is not None:
+                # 使わなかった出典（同じ名前の別のもの）にしか出てこない名前は残さない
+                stored = {s["url"] for s in term["sources"]}
+                full_name, aliases = _supported_names(candidate, [s for s in sources if s.url in stored])
+                term_id = _term_id(name, full_name, taken)
+                term.update(id=term_id, full_name=full_name, aliases=aliases)
+                entry["id"] = term_id
                 existing.append(term)
                 report["added_id"] = term_id
                 return "added"
@@ -281,5 +311,4 @@ async def _add(client, session, terms, articles, collected, today, budget, seed,
             raise
         except Exception as e:  # この候補だけをやめて、次を試す
             entry["status"], entry["errors"] = "error", [f"{type(e).__name__} {e}"]
-            print(f"[WARN]  article_terms: {name} を作れない: {type(e).__name__} {e}")
     return "not_added"

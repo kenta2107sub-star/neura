@@ -75,6 +75,11 @@ def _is_text(value) -> bool:
     return isinstance(value, str) and value.strip() != ""
 
 
+def has_control(text: str) -> bool:
+    """制御文字か改行（U+2028・U+2029 を含む）があるか。"""
+    return any(unicodedata.category(c) in ("Cc", "Zl", "Zp") for c in text)
+
+
 def _is_date(value) -> bool:
     if not isinstance(value, str) or not DATE_PATTERN.fullmatch(value):
         return False
@@ -157,6 +162,10 @@ def validate_term(term: Term, known_ids: set[str]) -> list[str]:
     check("full_name", lambda v: v is None or isinstance(v, str), "は文字列か null にしてください")
     check("aliases", lambda v: isinstance(v, list) and all(isinstance(a, str) for a in v),
           "は文字列の配列にしてください")
+    for key in ("name", "full_name", "aliases"):
+        value = term.get(key)
+        if any(isinstance(v, str) and has_control(v) for v in (value if isinstance(value, list) else [value])):
+            errors.append(f"{key} に制御文字か改行があります")
     check("field", lambda v: v in FIELDS, "が6分野のいずれでもありません")
     check("kind", lambda v: v in KINDS, f"は {'/'.join(KINDS)} のいずれかにしてください")
     check("origin", lambda v: v in ORIGINS, f"は {'/'.join(ORIGINS)} のいずれかにしてください")
