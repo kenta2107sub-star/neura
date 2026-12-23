@@ -23,3 +23,6 @@ flow_retrospective.md
 
 # 一時ファイル
 /tmp/neura_*.json
+
+# Swift のビルド生成物
+ios/NeuraCore/.build/
