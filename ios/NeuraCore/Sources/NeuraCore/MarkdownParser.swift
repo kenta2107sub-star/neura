@@ -1,0 +1,454 @@
+import Foundation
+
+public struct MarkdownListItem: Equatable, Sendable {
+    /// 入れ子の段。0 が一番外側。
+    public let indent: Int
+    public let text: String
+
+    public init(indent: Int, text: String) {
+        self.indent = indent
+        self.text = text
+    }
+}
+
+/// 本文の表示用の部品。太字、行内コード、リンクは文字のまま残す。
+public enum MarkdownBlock: Equatable, Sendable {
+    case heading(level: Int, text: String)
+    case paragraph(String)
+    case list(ordered: Bool, items: [MarkdownListItem])
+    case quote(String)
+    case code(language: String?, text: String)
+    case table(header: [String], rows: [[String]])
+    case divider
+}
+
+public enum MarkdownParser {
+    /// これを超える段落は分ける（画面が固まらないようにする）。
+    private static let paragraphLimit = 3000
+
+    public static func parse(_ source: String) -> [MarkdownBlock] {
+        // 本文は約21万字になることがある。記号はすべて ASCII なので、バイトのまま調べる
+        let lines = source.utf8.split(separator: 0x0A, omittingEmptySubsequences: false).map { bytes in
+            Line(bytes.last == 0x0D ? Array(bytes.dropLast()) : Array(bytes))
+        }
+        var builder = Builder()
+        var index = 0
+        while index < lines.count {
+            let line = lines[index]
+            if let fence = line.openingFence {
+                builder.flush()
+                var code: [String] = []
+                index += 1
+                // 閉じていなければ、最後までコード
+                while index < lines.count, !lines[index].closes(fence) {
+                    code.append(lines[index].text(droppingIndentUpTo: fence.indent))
+                    index += 1
+                }
+                if index == lines.count, code.last == "" { code.removeLast() }
+                builder.blocks.append(.code(language: fence.language, text: code.joined(separator: "\n")))
+            } else if line.isBlank {
+                builder.blankLine()
+            } else if line.isSetextUnderline, let title = builder.paragraph.popLast() {
+                builder.flush()
+                builder.heading(level: 1, text: title)
+            } else if line.isDivider {
+                builder.flush()
+                builder.blocks.append(.divider)
+            } else if let heading = line.heading {
+                builder.flush()
+                builder.heading(level: heading.level, text: heading.text)
+            } else if let quoted = line.quoted {
+                if builder.quote.isEmpty { builder.flush() }
+                builder.quote.append(quoted)
+            } else if let item = line.listItem {
+                builder.listItem(item, indent: line.indent)
+            } else if line.hasPipe, index + 1 < lines.count, lines[index + 1].isTableSeparator {
+                builder.flush()
+                let header = line.cells.map(removingImages)
+                var rows: [[String]] = []
+                index += 2
+                while index < lines.count, lines[index].hasPipe {
+                    let cells = lines[index].cells.prefix(header.count).map(removingImages)
+                    rows.append(cells + Array(repeating: "", count: header.count - cells.count))
+                    index += 1
+                }
+                if header.contains(where: { !$0.isEmpty }) || rows.contains(where: { $0.contains { !$0.isEmpty } }) {
+                    builder.blocks.append(.table(header: header, rows: rows))
+                }
+                continue
+            } else if !builder.items.isEmpty, !builder.afterBlank, line.indent > 0 {
+                builder.items[builder.items.count - 1].lines.append(line.content)
+            } else {
+                if builder.paragraph.isEmpty { builder.flush() }
+                builder.paragraph.append(line.trimmedEnd)
+            }
+            index += 1
+        }
+        builder.flush()
+        return builder.blocks
+    }
+
+    // MARK: - 組み立て
+
+    /// 読んでいる途中の部品。段落、リスト、引用のうち、同時に持つのは1つだけ。
+    private struct Builder {
+        var blocks: [MarkdownBlock] = []
+        var paragraph: [String] = []
+        var quote: [String] = []
+        var items: [(indent: Int, lines: [String])] = []
+        var ordered = false
+        /// リストの後に空行があった。次が項目なら、リストを続ける。
+        var afterBlank = false
+        /// 外側の段から順の字下げの幅。
+        private var widths: [Int] = []
+
+        mutating func blankLine() {
+            if items.isEmpty { flush() } else { afterBlank = true }
+        }
+
+        mutating func heading(level: Int, text: String) {
+            let text = removingImages(text)
+            if !text.isEmpty { blocks.append(.heading(level: level, text: text)) }
+        }
+
+        mutating func listItem(_ item: (ordered: Bool, text: String), indent width: Int) {
+            // 記号の種類が変わって別のリストになるのは、一番外側の段だけ
+            if items.isEmpty || (width <= widths[0] && item.ordered != ordered) {
+                flush()
+                ordered = item.ordered
+            }
+            afterBlank = false
+            while let last = widths.last, width < last { widths.removeLast() }
+            if width > widths.last ?? -1 { widths.append(width) }
+            items.append((widths.count - 1, [item.text]))
+        }
+
+        mutating func flush() {
+            if !paragraph.isEmpty {
+                let text = removingImages(paragraph.joined(separator: "\n"))
+                blocks += split(text).map(MarkdownBlock.paragraph)
+            }
+            if !quote.isEmpty {
+                let text = removingImages(quote.joined(separator: "\n"))
+                    .trimmingCharacters(in: .newlines)
+                if !text.isEmpty { blocks.append(.quote(text)) }
+            }
+            let kept = items.compactMap { item -> MarkdownListItem? in
+                let text = removingImages(item.lines.joined(separator: "\n"))
+                return text.isEmpty ? nil : MarkdownListItem(indent: item.indent, text: text)
+            }
+            if !kept.isEmpty { blocks.append(.list(ordered: ordered, items: kept)) }
+            paragraph = []
+            quote = []
+            items = []
+            widths = []
+            afterBlank = false
+        }
+    }
+
+    // MARK: - 長い段落
+
+    /// 上限を超える段落を、文の区切り（なければ上限の位置）で分ける。文字は失わない。
+    private static func split(_ text: String) -> [String] {
+        if text.isEmpty { return [] }
+        if text.utf8.count <= paragraphLimit { return [text] }
+        var parts: [String] = []
+        var start = text.startIndex
+        var count = 0
+        var sentenceEnd: (index: String.Index, count: Int)?
+        var previous: Character = " "
+        var index = start
+        while index < text.endIndex {
+            let character = text[index]
+            if count == paragraphLimit {
+                let cut = sentenceEnd ?? (index, count)
+                parts.append(String(text[start..<cut.index]))
+                start = cut.index
+                count -= cut.count
+                sentenceEnd = nil
+            }
+            count += 1
+            let next = text.index(after: index)
+            let endsSentence = "。！？".contains(character)
+                || (previous == "." && (character == " " || character == "\n"))
+                // 区切りの直後の改行は、前の側に含める
+                || (character == "\n" && sentenceEnd?.index == index)
+            if endsSentence { sentenceEnd = (next, count) }
+            previous = character
+            index = next
+        }
+        parts.append(String(text[start...]))
+        return parts
+    }
+
+    // MARK: - 画像
+
+    /// 画像 `![alt](url)` と、画像だけのリンク `[![alt](img)](link)` を除く。行内コードの中は残す。
+    private static func removingImages(_ text: String) -> String {
+        guard text.utf8.contains(UInt8(ascii: "!")), text.contains("![") else { return text }
+        let bytes = Array(text.utf8)
+        let squares = closings(of: "[", "]", in: bytes)
+        let rounds = closings(of: "(", ")", in: bytes)
+        let codeEnds = codeSpanEnds(in: bytes)
+
+        /// `start` から `[...](...)` があれば、その次の位置。
+        func linkEnd(_ start: Int) -> Int? {
+            guard start < bytes.count, let label = squares[start], label + 1 < bytes.count,
+                  let url = rounds[label + 1]
+            else { return nil }
+            return url + 1
+        }
+        func imageEnd(_ start: Int) -> Int? {
+            guard start + 1 < bytes.count, bytes[start] == UInt8(ascii: "!") else { return nil }
+            return linkEnd(start + 1)
+        }
+
+        var kept: [UInt8] = []
+        var removed = false
+        // 画像を除いて空になった行は、行ごと除く
+        var lineStart = 0
+        var removedInLine = false
+        func endLine() {
+            guard removedInLine else { return }
+            let line = String(decoding: kept[lineStart...], as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            kept.replaceSubrange(lineStart..., with: line.utf8)
+            if line.isEmpty, lineStart > 0 { kept.removeLast() }
+            removedInLine = false
+        }
+
+        var index = 0
+        while index < bytes.count {
+            var end = imageEnd(index)
+            if end == nil, bytes[index] == UInt8(ascii: "["), let image = imageEnd(index + 1),
+               image < bytes.count, bytes[image] == UInt8(ascii: "]"),
+               image + 1 < bytes.count, let url = rounds[image + 1] {
+                end = url + 1
+            }
+            if let end {
+                removed = true
+                removedInLine = true
+                index = end
+                continue
+            }
+            var next = index + 1
+            if bytes[index] == UInt8(ascii: "\\") {
+                next = min(index + 2, bytes.count)
+            } else if let codeEnd = codeEnds[index] {
+                next = codeEnd
+            }
+            if bytes[index] == 0x0A {
+                endLine()
+                kept.append(0x0A)
+                lineStart = kept.count
+            } else {
+                kept += bytes[index..<next]
+            }
+            index = next
+        }
+        guard removed else { return text }
+        endLine()
+        return String(decoding: kept, as: UTF8.self).trimmingCharacters(in: .newlines)
+    }
+
+    /// 開き括弧の位置から、対応する閉じ括弧の位置への表。
+    private static func closings(of open: Unicode.Scalar, _ close: Unicode.Scalar, in bytes: [UInt8]) -> [Int: Int] {
+        var result: [Int: Int] = [:]
+        var stack: [Int] = []
+        var index = 0
+        while index < bytes.count {
+            if bytes[index] == UInt8(ascii: "\\") {
+                index += 1
+            } else if bytes[index] == UInt8(ascii: open) {
+                stack.append(index)
+            } else if bytes[index] == UInt8(ascii: close), let start = stack.popLast() {
+                // `[...]` は、直後に `(` があるものだけがリンクや画像になる
+                if close != "]" || (index + 1 < bytes.count && bytes[index + 1] == UInt8(ascii: "(")) {
+                    result[start] = index
+                }
+            }
+            index += 1
+        }
+        return result
+    }
+
+    /// 行内コードを始める `` ` `` の位置から、コードの次の位置への表。同じ数の `` ` `` で閉じる。
+    private static func codeSpanEnds(in bytes: [UInt8]) -> [Int: Int] {
+        var runs: [Range<Int>] = []
+        var index = 0
+        while index < bytes.count {
+            let start = index
+            while index < bytes.count, bytes[index] == UInt8(ascii: "`") { index += 1 }
+            if index > start { runs.append(start..<index) } else { index += 1 }
+        }
+        var result: [Int: Int] = [:]
+        var nextEnd: [Int: Int] = [:]
+        for run in runs.reversed() {
+            // 閉じがない並びは、まとめて文字として扱う
+            result[run.lowerBound] = nextEnd[run.count] ?? run.upperBound
+            nextEnd[run.count] = run.upperBound
+        }
+        return result
+    }
+
+    // MARK: - 1行
+
+    private struct Line {
+        private let bytes: [UInt8]
+        /// 行頭の空白の幅（タブは4）。
+        let indent: Int
+        /// 行頭の空白を除いた最初の位置と、行末の空白を除いた終わりの位置。
+        private let start: Int
+        private let end: Int
+
+        init(_ bytes: [UInt8]) {
+            self.bytes = bytes
+            var start = 0
+            var indent = 0
+            while start < bytes.count, Self.isSpace(bytes[start]) {
+                indent += bytes[start] == 0x09 ? 4 : 1
+                start += 1
+            }
+            var end = bytes.count
+            while end > start, Self.isSpace(bytes[end - 1]) { end -= 1 }
+            self.start = start
+            self.end = end
+            self.indent = indent
+        }
+
+        private static func isSpace(_ byte: UInt8) -> Bool { byte == 0x20 || byte == 0x09 }
+
+        var isBlank: Bool { start == end }
+        var content: String { string(start, end) }
+        var trimmedEnd: String { string(0, end) }
+
+        private func string(_ from: Int, _ to: Int) -> String {
+            String(decoding: bytes[from..<to], as: UTF8.self)
+        }
+
+        func text(droppingIndentUpTo limit: Int) -> String {
+            var from = 0
+            var width = 0
+            while from < start, width < limit {
+                width += bytes[from] == 0x09 ? 4 : 1
+                from += 1
+            }
+            return string(from, bytes.count)
+        }
+
+        /// `position` から `character` が続く数。
+        private func run(of character: UInt8, at position: Int) -> Int {
+            var index = position
+            while index < end, bytes[index] == character { index += 1 }
+            return index - position
+        }
+
+        private func skippingSpaces(_ position: Int) -> Int {
+            var index = position
+            while index < end, Self.isSpace(bytes[index]) { index += 1 }
+            return index
+        }
+
+        var openingFence: (marker: UInt8, length: Int, indent: Int, language: String?)? {
+            guard start < end, bytes[start] == UInt8(ascii: "`") || bytes[start] == UInt8(ascii: "~") else { return nil }
+            let marker = bytes[start]
+            let length = run(of: marker, at: start)
+            let info = bytes[(start + length)..<end]
+            // ``` の後に ` があれば、行内コード
+            guard length >= 3, !(marker == UInt8(ascii: "`") && info.contains(marker)) else { return nil }
+            let language = info.split(whereSeparator: Self.isSpace).first.map { String(decoding: $0, as: UTF8.self) }
+            return (marker, length, indent, language)
+        }
+
+        func closes(_ fence: (marker: UInt8, length: Int, indent: Int, language: String?)) -> Bool {
+            let length = run(of: fence.marker, at: start)
+            return length >= fence.length && start + length == end
+        }
+
+        var isSetextUnderline: Bool {
+            end - start >= 3 && run(of: UInt8(ascii: "="), at: start) == end - start
+        }
+
+        /// `---` `***` `___`。間の空白は許す。
+        var isDivider: Bool {
+            guard start < end, "-*_".utf8.contains(bytes[start]) else { return false }
+            var count = 0
+            for byte in bytes[start..<end] where !Self.isSpace(byte) {
+                guard byte == bytes[start] else { return false }
+                count += 1
+            }
+            return count >= 3
+        }
+
+        var heading: (level: Int, text: String)? {
+            let level = run(of: UInt8(ascii: "#"), at: start)
+            guard indent <= 3, (1...6).contains(level) else { return nil }
+            let from = skippingSpaces(start + level)
+            // 末尾の `#` は、空白の後にあるものだけを除く
+            var to = end
+            while to > from, bytes[to - 1] == UInt8(ascii: "#") { to -= 1 }
+            if to > from, !Self.isSpace(bytes[to - 1]) { to = end }
+            while to > from, Self.isSpace(bytes[to - 1]) { to -= 1 }
+            return (level, string(from, to))
+        }
+
+        var quoted: String? {
+            guard start < end, bytes[start] == UInt8(ascii: ">") else { return nil }
+            let from = start + 1 < end && Self.isSpace(bytes[start + 1]) ? start + 2 : start + 1
+            return string(from, end)
+        }
+
+        var listItem: (ordered: Bool, text: String)? {
+            var index = start
+            while index < end, index - start < 9, (0x30...0x39).contains(bytes[index]) { index += 1 }
+            let ordered = index > start
+            let markers = ordered ? ".)" : "-*+"
+            guard index + 1 < end, markers.utf8.contains(bytes[index]), Self.isSpace(bytes[index + 1]) else { return nil }
+            return (ordered, string(skippingSpaces(index + 1), end))
+        }
+
+        var hasPipe: Bool {
+            var index = start
+            while index < end {
+                if bytes[index] == UInt8(ascii: "|") { return true }
+                index += bytes[index] == UInt8(ascii: "\\") ? 2 : 1
+            }
+            return false
+        }
+
+        /// `|` で区切った中身。`\|` は区切らず `|` にする。
+        var cells: [String] {
+            var cells: [[UInt8]] = [[]]
+            var index = start
+            while index < end {
+                if bytes[index] == UInt8(ascii: "\\"), index + 1 < end {
+                    if bytes[index + 1] != UInt8(ascii: "|") { cells[cells.count - 1].append(bytes[index]) }
+                    cells[cells.count - 1].append(bytes[index + 1])
+                    index += 2
+                    continue
+                }
+                if bytes[index] == UInt8(ascii: "|") {
+                    cells.append([])
+                } else {
+                    cells[cells.count - 1].append(bytes[index])
+                }
+                index += 1
+            }
+            var result = cells.map { String(decoding: $0, as: UTF8.self).trimmingCharacters(in: .whitespaces) }
+            // 両端の `|` の外側は、列ではない
+            if result.count > 1, result.first == "" { result.removeFirst() }
+            if result.count > 1, result.last == "" { result.removeLast() }
+            return result
+        }
+
+        var isTableSeparator: Bool {
+            guard hasPipe else { return false }
+            return cells.allSatisfy { cell in
+                var dashes = Substring(cell)
+                if dashes.first == ":" { dashes.removeFirst() }
+                if dashes.last == ":" { dashes.removeLast() }
+                return !dashes.isEmpty && dashes.utf8.allSatisfy { $0 == UInt8(ascii: "-") }
+            }
+        }
+    }
+}

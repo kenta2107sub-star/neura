@@ -1,0 +1,201 @@
+import Foundation
+import NeuraCore
+import Testing
+
+private func parse(_ source: String) -> [MarkdownBlock] {
+    MarkdownParser.parse(source)
+}
+
+private func item(_ text: String, _ indent: Int = 0) -> MarkdownListItem {
+    MarkdownListItem(indent: indent, text: text)
+}
+
+@Test func parsesEachBlock() {
+    let source = """
+        # 見出し
+
+        **太字**と`code`と[リンク](https://example.com)の段落。
+        2行目。
+
+        - 一
+          - 一の中
+        - 二
+
+        1. 最初
+        2. 次
+
+        > 引用1
+        > 引用2
+
+        ```swift
+        let a = 1
+
+        # コメント
+        ```
+
+        | 名前 | 値 |
+        |:---|---:|
+        | a | 1 |
+
+        ---
+        """
+    #expect(parse(source) == [
+        .heading(level: 1, text: "見出し"),
+        .paragraph("**太字**と`code`と[リンク](https://example.com)の段落。\n2行目。"),
+        .list(ordered: false, items: [item("一"), item("一の中", 1), item("二")]),
+        .list(ordered: true, items: [item("最初"), item("次")]),
+        .quote("引用1\n引用2"),
+        .code(language: "swift", text: "let a = 1\n\n# コメント"),
+        .table(header: ["名前", "値"], rows: [["a", "1"]]),
+        .divider,
+    ])
+}
+
+@Test func headings() {
+    #expect(parse("## 二 ##\n###### 六\n##見出し") == [
+        .heading(level: 2, text: "二"), .heading(level: 6, text: "六"), .heading(level: 2, text: "見出し"),
+    ])
+    #expect(parse("####### 七") == [.paragraph("####### 七")])
+    #expect(parse("C# の話\n## ") == [.paragraph("C# の話")])
+}
+
+@Test func setextLines() {
+    #expect(parse("前\n題\n===\n本文\n---") == [
+        .paragraph("前"), .heading(level: 1, text: "題"), .paragraph("本文"), .divider,
+    ])
+    #expect(parse("\n===") == [.paragraph("===")])
+}
+
+@Test(arguments: ["---", "***", "___", "* * *", "----------"])
+func dividers(line: String) {
+    #expect(parse(line) == [.divider])
+}
+
+@Test func lists() {
+    #expect(parse("* a\n+ b") == [.list(ordered: false, items: [item("a"), item("b")])])
+    // 空行を挟んでも、番号は続く
+    #expect(parse("1. a\n\n2. b") == [.list(ordered: true, items: [item("a"), item("b")])])
+    // 字下げした続きの行は、前の項目に含める
+    #expect(parse("- a\n  続き\n後の段落") == [.list(ordered: false, items: [item("a\n続き")]), .paragraph("後の段落")])
+    #expect(parse("- a\n\n  後") == [.list(ordered: false, items: [item("a")]), .paragraph("  後")])
+    // タブは4つの空白。字下げの深さが段になる
+    #expect(parse("- a\n\t- b\n        - c\n    - d\n- e") == [
+        .list(ordered: false, items: [item("a"), item("b", 1), item("c", 2), item("d", 1), item("e")]),
+    ])
+    // 中の段は、記号が違っても同じリスト
+    #expect(parse("1. a\n   - b\n2. c") == [.list(ordered: true, items: [item("a"), item("b", 1), item("c")])])
+    #expect(parse("2.の記録\n-5度") == [.paragraph("2.の記録\n-5度")])
+}
+
+@Test func quotes() {
+    #expect(parse("> a\n>\n>> b\n後") == [.quote("a\n\n> b"), .paragraph("後")])
+}
+
+@Test func codeFences() {
+    #expect(parse("~~~\n```\n~~~") == [.code(language: nil, text: "```")])
+    #expect(parse("````md\n```\n````") == [.code(language: "md", text: "```")])
+    // 字下げしたフェンスは、その分の字下げを除く
+    #expect(parse("  ```\n  a\n    b\n  ```") == [.code(language: nil, text: "a\n  b")])
+    #expect(parse("```a``` は行内コード") == [.paragraph("```a``` は行内コード")])
+}
+
+@Test func unclosedCodeFenceKeepsText() {
+    #expect(parse("前\n```sh\necho\n\n# x\n") == [.paragraph("前"), .code(language: "sh", text: "echo\n\n# x")])
+}
+
+@Test func raggedTableRowsArePadded() {
+    #expect(parse("a|b|c\n-|-|-\n|1|\n|1|2|3|4|\n後") == [
+        .table(header: ["a", "b", "c"], rows: [["1", "", ""], ["1", "2", "3"]]),
+        .paragraph("後"),
+    ])
+}
+
+@Test func tableCellsKeepEscapedPipes() {
+    #expect(parse("| a \\| b |\n|---|\n| `x\\|y` |") == [.table(header: ["a | b"], rows: [["`x|y`"]])])
+}
+
+@Test func pipeLineWithoutSeparatorIsAParagraph() {
+    #expect(parse("| a | b |\n| c | d |") == [.paragraph("| a | b |\n| c | d |")])
+}
+
+@Test func rawHTMLStaysText() {
+    #expect(parse("<script>alert(1)</script>") == [.paragraph("<script>alert(1)</script>")])
+}
+
+@Test func imagesAreRemoved() {
+    #expect(parse("前の文。\n\n![図](https://x/y.png)\n\n後の文。") == [.paragraph("前の文。"), .paragraph("後の文。")])
+    #expect(parse("前![図](https://x/a_(1).png)後") == [.paragraph("前後")])
+    #expect(parse("前\n[![図](https://x/y.png)](https://x)\n後") == [.paragraph("前\n後")])
+    #expect(parse("## ![図](u)\n- ![図](u)\n> ![図](u)\n\n![a\n[b]](u)") == [])
+    #expect(parse("- ![図](u) 説明") == [.list(ordered: false, items: [item("説明")])])
+    #expect(parse("|a|\n|-|\n|![図](u)x|") == [.table(header: ["a"], rows: [["x"]])])
+}
+
+@Test func imageSyntaxInCodeOrUnfinishedStays() {
+    for text in ["`![a](u)` と ``![b](u) ` ``", "\\![a](u)", "![a] (u)", "![a](u", "Vec![x]"] {
+        #expect(parse(text) == [.paragraph(text)])
+    }
+    #expect(parse("```\n![a](u)\n```") == [.code(language: nil, text: "![a](u)")])
+}
+
+@Test func windowsLineEndings() {
+    #expect(parse("# a\r\nb\r\n\r\nc") == [.heading(level: 1, text: "a"), .paragraph("b"), .paragraph("c")])
+}
+
+private func paragraphs(_ source: String) -> [String] {
+    parse(source).compactMap { if case let .paragraph(text) = $0 { text } else { nil } }
+}
+
+@Test(arguments: ["。", "！", "？", ". "])
+func longParagraphIsSplitAtSentenceEnds(end: String) {
+    let sentence = String(repeating: "あ", count: 1000 - end.count) + end
+    let source = String(repeating: sentence, count: 7).trimmingCharacters(in: .whitespaces)
+    let parts = paragraphs(source)
+    #expect(parts.map(\.count).max()! <= 3000)
+    #expect(parts.count == 3)
+    #expect(parts.first == String(repeating: sentence, count: 3))
+    #expect(parts.joined() == source)
+}
+
+@Test func longParagraphWithoutSentenceEndIsSplitAtTheLimit() {
+    let source = String(repeating: "👨‍👩‍👧", count: 6001)
+    let parts = paragraphs(source)
+    #expect(parts.map(\.count) == [3000, 3000, 1])
+    #expect(parts.joined() == source)
+    #expect(paragraphs(String(repeating: "a", count: 3000)).count == 1)
+}
+
+// MARK: - 実データ
+
+private func realBodies() throws -> [String] {
+    try realDigests().flatMap(\.articles).compactMap(\.body)
+}
+
+@Test func longestRealBodyParsesUnderOneSecond() throws {
+    let longest = try #require(try realBodies().max { $0.utf8.count < $1.utf8.count })
+    var blocks: [MarkdownBlock] = []
+    let elapsed = ContinuousClock().measure { blocks = parse(longest) }
+    #expect(!blocks.isEmpty)
+    #expect(elapsed < .seconds(1))
+}
+
+@Test(arguments: [
+    String(repeating: "![", count: 100_000), String(repeating: "`a``", count: 50_000),
+    String(repeating: "- a\n", count: 50_000), "a\n" + String(repeating: "  b\n", count: 50_000),
+    "- a\n" + String(repeating: "  b\n", count: 50_000), String(repeating: "> ![](u)\n", count: 20_000),
+])
+func repetitiveInputParsesUnderOneSecond(source: String) {
+    #expect(ContinuousClock().measure { _ = parse(source) } < .seconds(1))
+}
+
+@Test func everyRealBodyKeepsNonEmptyOutput() throws {
+    let bodies = try realBodies()
+    #expect(!bodies.isEmpty)
+    for body in bodies {
+        let blocks = parse(body)
+        #expect(!blocks.isEmpty, "\(body.prefix(80))")
+        for case let .paragraph(text) in blocks {
+            #expect(!text.isEmpty && text.count <= 3000)
+        }
+    }
+}
