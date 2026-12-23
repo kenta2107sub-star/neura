@@ -39,4 +39,13 @@ struct UITestLaunch: Equatable {
             records: records, directory: directory.appendingPathComponent("Content", isDirectory: true),
             daysLater: daysLater)
     }
+
+    /// 許可を求める表示を出さず、設定も本物とは別に保存する。
+    @MainActor func makeReminder() -> ReminderScheduler {
+        let name = "uiTesting"
+        let defaults = UserDefaults(suiteName: name)!
+        if !keepsData { defaults.removePersistentDomain(forName: name) }
+        let center = InMemoryNotificationCenter(isAllowed: scenario != .notificationsDenied)
+        return ReminderScheduler(center: center, defaults: defaults)
+    }
 }

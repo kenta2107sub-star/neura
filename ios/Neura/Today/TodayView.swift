@@ -4,12 +4,18 @@ import SwiftUI
 /// 「今日」タブ。
 struct TodayView: View {
     @Environment(AppModel.self) private var model
+    @State private var showsSettings = false
 
     var body: some View {
         NavigationStack {
             TodayList()
                 .refreshable { await model.refresh(force: true) }
                 .navigationTitle("今日の学習")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("設定", systemImage: "gearshape") { showsSettings = true }
+                    }
+                }
                 .appDestinations()
                 .navigationDestination(for: TodayRoute.self) { route in
                     switch route {
@@ -17,6 +23,7 @@ struct TodayView: View {
                     }
                 }
         }
+        .sheet(isPresented: $showsSettings) { SettingsView() }
     }
 }
 

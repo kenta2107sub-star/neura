@@ -13,6 +13,8 @@ enum LaunchScenario: String {
     case emptyGlossary
     /// `standard` の3語すべてを、前の日に覚え始めた。
     case review
+    /// 内容は `standard` と同じで、通知が許可されない。
+    case notificationsDenied
 
     static func requested(in arguments: [String]) -> LaunchScenario? {
         guard let flag = arguments.firstIndex(of: "-uiTesting") else { return nil }

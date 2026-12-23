@@ -1,15 +1,27 @@
 import NeuraCore
 import SwiftUI
+import UserNotifications
 
 @main
 struct NeuraApp: App {
     @State private var launch = Launch.open()
+    private let navigation: AppNavigation
+    /// 通知センターは弱い参照しか持たないので、ここで持つ。
+    private let responder: ReminderResponder
+
+    init() {
+        let navigation = AppNavigation()
+        self.navigation = navigation
+        responder = ReminderResponder(navigation: navigation)
+        // 通知を押して起動したことを受け取るため、起動が終わる前に決める
+        UNUserNotificationCenter.current().delegate = responder
+    }
 
     var body: some Scene {
         WindowGroup {
             switch launch {
-            case .ready(let model):
-                RootView().environment(model)
+            case .ready(let model, let reminder):
+                RootView(navigation: navigation).environment(model).environment(reminder)
             case .failed(let error):
                 RecordErrorView(error: error) { launch = Launch.open() }
             }
@@ -20,21 +32,22 @@ struct NeuraApp: App {
 /// 起動の結果。記録を開けないときは、消したり作り直したりせず、画面で知らせる。
 @MainActor
 enum Launch {
-    case ready(AppModel)
+    case ready(AppModel, ReminderScheduler)
     case failed(any Error)
 
     static func open() -> Launch {
         do {
-            return .ready(try makeModel())
+            if let launch = UITestLaunch.requested(in: ProcessInfo.processInfo.arguments) {
+                return .ready(try launch.makeModel(in: UITestLaunch.directory), launch.makeReminder())
+            }
+            return .ready(
+                try makeModel(), ReminderScheduler(center: SystemNotificationCenter(), defaults: .standard))
         } catch {
             return .failed(error)
         }
     }
 
     private static func makeModel() throws -> AppModel {
-        if let launch = UITestLaunch.requested(in: ProcessInfo.processInfo.arguments) {
-            return try launch.makeModel(in: UITestLaunch.directory)
-        }
         let support = URL.applicationSupportDirectory
         let content = try contentDirectory(in: support)
         let container = try RecordStore.container(at: support.appendingPathComponent("Records.store"))
