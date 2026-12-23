@@ -10,13 +10,12 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import sys
 import time
 from datetime import datetime, timezone, timedelta
 
 from config_loader import DEFAULT_GEMINI_PROMPT, load_config
-from gemini_client import MODEL_NAME, QuotaExceeded, generate_json
+from gemini_client import MODEL_NAME, QuotaExceeded, generate_json, strip_material_end
 from schemas import Article, CollectedArticle
 
 INPUT_PATH = "/tmp/neura_collected.json"
@@ -80,7 +79,6 @@ BODY_SCHEMA = {
     "properties": {"translation_ja": {"type": "STRING"}},
     "required": ["translation_ja"],
 }
-_MATERIAL_END = re.compile(r"<\s*/\s*資料\s*>")
 
 
 def get_current_slot(notify_schedules: list) -> dict:
@@ -220,19 +218,11 @@ def build_prompt(articles: list[CollectedArticle], template: str) -> str:
     return template.replace("{articles}", articles_text)
 
 
-def _strip_material_end(text: str) -> str:
-    """資料の囲みを閉じるタグを取り除く。除去後に再びタグができる入れ子も残さない。"""
-    while True:
-        text, count = _MATERIAL_END.subn("", text)
-        if not count:
-            return text
-
-
 def build_body_prompt(title: str, body: str) -> str:
     """1記事の translation_ja を作るプロンプトを構築する。"""
     return BODY_PROMPT.format(
-        title=_strip_material_end(title),
-        body=_strip_material_end(body[:BODY_MAX_CHARS_TRANSLATE]),
+        title=strip_material_end(title),
+        body=strip_material_end(body[:BODY_MAX_CHARS_TRANSLATE]),
     )
 
 

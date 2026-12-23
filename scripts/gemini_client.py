@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 
 MODEL_NAME = "gemini-3.5-flash-lite"
+_MATERIAL_END = re.compile(r"<\s*/\s*資料\s*>")
 
 
 class QuotaExceeded(Exception):
@@ -31,6 +33,14 @@ class CallBudget:
         if self.used >= self.limit:
             raise QuotaExceeded(f"呼び出し回数の上限（{self.limit}回）に達した")
         self.used += 1
+
+
+def strip_material_end(text: str) -> str:
+    """資料の囲みを閉じるタグを取り除く。除去後に再びタグができる入れ子も残さない。"""
+    while True:
+        text, count = _MATERIAL_END.subn("", text)
+        if not count:
+            return text
 
 
 def generate_json(client, prompt: str, schema, *, budget: CallBudget | None = None,
