@@ -79,10 +79,10 @@ public enum ReviewScheduler {
             .map { max(effectiveDue($0.value, on: day), tomorrow) }.min()
     }
 
-    /// 回答日が `day` の2日以上先なら、端末の日付が誤っていた記録。予定を使わず `day` を期限とする。
-    /// 1日先はタイムゾーンの移動で起こるため、そのままにする。
+    /// 回答した日か、まだ回答していなければ覚え始めた日が、`day` の2日以上先なら、端末の日付が誤っていた記録。
+    /// 予定を使わず `day` を期限とする。1日先はタイムゾーンの移動で起こるため、そのままにする。
     private static func effectiveDue(_ state: ReviewState, on day: DayKey) -> DayKey {
-        if let reviewed = state.lastReviewed, day.days(until: reviewed) > 1 { return day }
-        return state.due
+        let recorded = state.lastReviewed ?? state.due.adding(days: -intervals[0])
+        return day.days(until: recorded) > 1 ? day : state.due
     }
 }

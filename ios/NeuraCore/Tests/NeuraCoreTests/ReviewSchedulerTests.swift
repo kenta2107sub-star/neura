@@ -93,11 +93,11 @@ func damagedStageIsClamped(stage: Int, clamped: Int) {
 }
 
 @Test func nextDueIsTheEarliestLaterDay() {
-    #expect(nextDue(["a": state(7), "b": state(3), "gone": state(2)], available: ["a", "b"]) == day0.adding(days: 3))
+    #expect(nextDue(["a": state(7, reviewed: 0), "b": state(3, reviewed: 0), "gone": state(2)], available: ["a", "b"]) == day0.adding(days: 3))
 }
 
 @Test func nextDueOfLeftoverTermsIsTheNextDay() {
-    #expect(nextDue(["a": state(-5), "b": state(3)]) == day0.adding(days: 1))
+    #expect(nextDue(["a": state(-5), "b": state(3, reviewed: 0)]) == day0.adding(days: 1))
     #expect(nextDue(["a": state(0)]) == day0.adding(days: 1))
 }
 
@@ -128,5 +128,19 @@ func damagedStageIsClamped(stage: Int, clamped: Int) {
 }
 
 @Test func nextDueOfAReviewDatedInTheFutureIsTheNextDay() {
-    #expect(nextDue(["wrong": state(400, reviewed: 365), "b": state(3)]) == day0.adding(days: 1))
+    #expect(nextDue(["wrong": state(400, reviewed: 365), "b": state(3, reviewed: 0)]) == day0.adding(days: 1))
+}
+
+// 端末の日付が進んでいたときに覚え始めた用語
+@Test func startDatedInTheFutureIsDueNow() {
+    let wrong = ReviewScheduler.start(on: day0.adding(days: 365))
+    #expect(queue(["wrong": wrong, "old": state(-1), "later": state(1)]) == ["old", "wrong"])
+    #expect(nextDue(["wrong": wrong, "b": state(3, reviewed: 0)]) == day0.adding(days: 1))
+    #expect(queue(["a": ReviewScheduler.start(on: day0.adding(days: 2))]) == ["a"])
+}
+
+@Test func startOneDayAheadIsNotAffected() {
+    let all = ["a": ReviewScheduler.start(on: day0.adding(days: 1))]
+    #expect(queue(all) == [])
+    #expect(nextDue(all) == day0.adding(days: 2))
 }
