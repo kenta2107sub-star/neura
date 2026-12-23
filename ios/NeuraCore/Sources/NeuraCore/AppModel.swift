@@ -1,0 +1,235 @@
+import Foundation
+import Observation
+
+/// 今日覚える用語と、「覚える」か「もう知っている」を押したか。
+public struct TodayPick: Sendable, Equatable {
+    public let term: Term
+    public let isResolved: Bool
+}
+
+/// 画面全体で使う状態。取得した内容と個人の記録をまとめ、画面からの操作を受ける。
+///
+/// 記事は日本の日付、用語と復習は端末の日付で数える。
+@MainActor @Observable public final class AppModel {
+    // MARK: 取得した内容
+
+    public private(set) var library = ArticleLibrary(digests: [])
+    public private(set) var terms: [Term] = []
+    public private(set) var matcher = TermMatcher(terms: [])
+    /// 内容を最後に更新できた日時。
+    public private(set) var lastUpdated: Date?
+    /// 最後の更新で、取得できないものがあったか。
+    public private(set) var lastUpdateFailed = false
+
+    // MARK: 個人の記録
+
+    public private(set) var reviewStates: [String: ReviewState] = [:]
+    public private(set) var readArticles: Set<String> = []
+    public private(set) var favorites: Set<String> = []
+    /// 記録を保存できなかったときの文面。表示し終えたら `nil` に戻す。
+    public var errorMessage: String?
+
+    private var statuses: [String: TermStatus] = [:]
+    private var pick: DailyPick?
+    private var termsByID: [String: Term] = [:]
+    private var today: DayKey
+    private var todayJST: DayKey
+    private var updating: Task<Void, Never>?
+
+    @ObservationIgnored private var lastAttempt: Date?
+    @ObservationIgnored private var isLoaded = false
+    @ObservationIgnored private var loadCount = 0
+
+    private static let updateInterval: TimeInterval = 15 * 60
+    private static let japan = TimeZone(identifier: "Asia/Tokyo")!
+
+    private let records: any RecordStoring
+    private let store: ContentStore
+    private let sync: ContentSync
+    private let deviceTimeZone: @MainActor () -> TimeZone
+    private let now: @MainActor () -> Date
+
+    /// `sync` は `store` と同じ保存先を更新するもの。
+    public init(
+        records: any RecordStoring, store: ContentStore, sync: ContentSync,
+        deviceTimeZone: @escaping @MainActor () -> TimeZone = { .autoupdatingCurrent },
+        now: @escaping @MainActor () -> Date = { Date() }
+    ) {
+        self.records = records
+        self.store = store
+        self.sync = sync
+        self.deviceTimeZone = deviceTimeZone
+        self.now = now
+        today = DayKey(date: now(), timeZone: deviceTimeZone())
+        todayJST = DayKey(date: now(), timeZone: Self.japan)
+        readRecords()
+    }
+
+    // MARK: - 表示する値
+
+    public var hasContent: Bool { !library.articles.isEmpty || !terms.isEmpty }
+    public var isUpdating: Bool { updating != nil }
+
+    /// 選べる用語がないときと、今日の用語が用語集から消えたときは `nil`。
+    public var todayPick: TodayPick? {
+        guard let pick, let term = termsByID[pick.termID] else { return nil }
+        return TodayPick(term: term, isResolved: pick.isResolved)
+    }
+
+    /// 今日の残りの復習。出す順。
+    public var reviewQueue: [Term] {
+        ReviewScheduler.queue(states: reviewStates, available: Set(termsByID.keys), on: today)
+            .compactMap { termsByID[$0] }
+    }
+
+    /// 今日より後で、次に復習がある日。
+    public var nextReviewDay: DayKey? {
+        ReviewScheduler.nextDue(states: reviewStates, available: Set(termsByID.keys), after: today)
+    }
+
+    /// 今日の記事。まだなければ、最新の日の記事。
+    public var todaysArticles: (day: DayKey, isToday: Bool, articles: [LibraryArticle])? {
+        library.today(jst: todayJST)
+    }
+
+    public func status(of termID: String) -> TermStatus {
+        statuses[termID, default: .unlearned]
+    }
+
+    // MARK: - 読み込みと更新
+
+    /// 端末に保存した内容を読み込む。
+    public func load() async {
+        loadCount += 1
+        let current = loadCount
+        // 全記事の読み込みは重いので、画面の処理と分ける
+        let content = await Task.detached(priority: .userInitiated) { [store] in Content(store) }.value
+        // 後から始めた読み込みのほうが新しい
+        guard current == loadCount else { return }
+        library = content.library
+        terms = content.terms
+        matcher = content.matcher
+        termsByID = Dictionary(content.terms.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        lastUpdated = content.lastUpdated
+        isLoaded = true
+        dayChanged()
+    }
+
+    /// 新しい内容を取得する。`force` でなければ、前回から15分は何もしない。
+    /// 呼び出した画面が閉じても、更新は続ける。
+    public func refresh(force: Bool) async {
+        if let updating { return await updating.value }
+        let start = now()
+        if !force, let lastAttempt,
+           (0..<Self.updateInterval).contains(start.timeIntervalSince(lastAttempt)) { return }
+        lastAttempt = start
+        let task = Task {
+            await update(now: start)
+            updating = nil
+        }
+        updating = task
+        await task.value
+    }
+
+    private func update(now start: Date) async {
+        let result = await sync.run(now: start)
+        if result.updated > 0 || !isLoaded { await load() }
+        if !result.indexFailed { lastUpdated = start }
+        lastUpdateFailed = result.failed > 0
+    }
+
+    private struct Content: Sendable {
+        let library: ArticleLibrary
+        let terms: [Term]
+        let matcher: TermMatcher
+        let lastUpdated: Date?
+
+        init(_ store: ContentStore) {
+            library = ArticleLibrary(digests: store.digests())
+            terms = store.terms()
+            matcher = TermMatcher(terms: terms)
+            lastUpdated = store.lastUpdated
+        }
+    }
+
+    /// 日付を読み直し、今日の用語を決める。日付が同じなら、決めた用語は変わらない。
+    public func dayChanged() {
+        today = DayKey(date: now(), timeZone: deviceTimeZone())
+        todayJST = DayKey(date: now(), timeZone: Self.japan)
+        pick = TermPicker.pick(today: today, terms: terms, status: statuses, previous: records.dailyPick)
+        // 保存できなくても、選んだ用語は出す
+        if let pick, pick != records.dailyPick { save { try records.setDailyPick(pick) } }
+    }
+
+    // MARK: - 記録の操作
+
+    /// 今日の用語の「覚える」。
+    public func learnToday() {
+        guard let todayPick, !todayPick.isResolved else { return }
+        addToReview(todayPick.term.id)
+    }
+
+    /// 今日の用語の「もう知っている」。
+    public func knowToday() {
+        guard let todayPick, !todayPick.isResolved else { return }
+        markKnown(todayPick.term.id)
+    }
+
+    public func addToReview(_ termID: String) {
+        save {
+            try records.startReview(termID, on: deviceDay)
+            try resolvePick(termID)
+        }
+    }
+
+    public func markKnown(_ termID: String) {
+        save {
+            try records.markKnown(termID)
+            try resolvePick(termID)
+        }
+    }
+
+    public func removeFromReview(_ termID: String) {
+        save { try records.removeFromReview(termID) }
+    }
+
+    public func answer(_ answer: ReviewAnswer, for termID: String) {
+        save { try records.answer(answer, for: termID, on: deviceDay) }
+    }
+
+    public func markRead(_ articleID: String) {
+        save { try records.markRead(articleID) }
+    }
+
+    public func toggleFavorite(_ articleID: String) {
+        save { try records.toggleFavorite(articleID) }
+    }
+
+    /// 操作した時点の日付。日付が変わった直後は、まだ `today` と違うことがある。
+    private var deviceDay: DayKey { DayKey(date: now(), timeZone: deviceTimeZone()) }
+
+    /// 今日の用語なら、押したことを記録する。
+    private func resolvePick(_ termID: String) throws {
+        guard let pick, pick.termID == termID, !pick.isResolved else { return }
+        let resolved = DailyPick(day: pick.day, termID: termID, origin: pick.origin, isResolved: true)
+        try records.setDailyPick(resolved)
+        self.pick = resolved
+    }
+
+    private func save(_ change: () throws -> Void) {
+        do {
+            try change()
+        } catch {
+            errorMessage = "記録を保存できませんでした。もう一度お試しください。"
+        }
+        // 途中まで保存できた場合もあるため、失敗しても読み直す
+        readRecords()
+    }
+
+    private func readRecords() {
+        statuses = records.statuses
+        reviewStates = records.reviewStates
+        readArticles = records.readArticles
+        favorites = records.favorites
+    }
+}
