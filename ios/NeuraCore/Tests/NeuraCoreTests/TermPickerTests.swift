@@ -103,6 +103,21 @@ func clockMovedBackKeepsPick(resolved: Bool) throws {
     #expect(try pick(sampleTerms(), previous: later) == later)
 }
 
+private let farFuture = DayKey("2026-12-25")!
+
+@Test func wrongClockCarriesOverUnresolvedPick() throws {
+    let later = previous("base2", day: farFuture, resolved: false)
+    #expect(try pick(sampleTerms(), previous: later) == newPick("base2"))
+}
+
+@Test(arguments: [true, false])
+func wrongClockPicksAnew(resolved: Bool) throws {
+    // 解決済み、または未解決でも学習を始めた用語は選び直す
+    let later = previous("base2", day: farFuture, resolved: resolved)
+    let result = try pick(sampleTerms(), status: ["base2": .reviewing], previous: later)
+    #expect(result == newPick("new", .article))
+}
+
 @Test func nothingLeftReturnsNil() throws {
     let terms = try sampleTerms()
     let status = Dictionary(uniqueKeysWithValues: terms.map { ($0.id, $0.order == 1 ? TermStatus.known : .reviewing) })

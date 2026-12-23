@@ -24,8 +24,9 @@ public enum TermPicker {
     public static func pick(
         today: DayKey, terms: [Term], status: [String: TermStatus], previous: DailyPick?
     ) -> DailyPick? {
-        // 同じ日は変えない。端末の日付が前に戻った場合も変えない
-        if let previous, today <= previous.day { return previous }
+        // 同じ日は変えない。前の日付が1日だけ先の場合（時差の移動など）も変えない。
+        // 2日以上先なら端末の日付が誤っていたとみなし、前の日の用語と同じに扱う
+        if let previous, (0...1).contains(today.days(until: previous.day)) { return previous }
 
         let unlearned = terms.filter { status[$0.id, default: .unlearned] == .unlearned }
         // 未解決のまま日付が変わった用語は、続けて出す
