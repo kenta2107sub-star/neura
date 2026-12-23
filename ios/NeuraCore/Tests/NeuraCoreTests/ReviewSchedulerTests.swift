@@ -111,3 +111,22 @@ func damagedStageIsClamped(stage: Int, clamped: Int) {
         #expect(try JSONDecoder().decode(ReviewState.self, from: JSONEncoder().encode(value)) == value)
     }
 }
+
+// 端末の日付が進んでいたときに回答した用語
+@Test func reviewDatedInTheFutureIsDueNow() {
+    let all = ["wrong": state(400, reviewed: 365), "old": state(-1), "today": state(0), "later": state(1)]
+    // 本来の期限は使わず、今日が期限の用語と同じ扱いで並ぶ
+    #expect(queue(all) == ["old", "today", "wrong"])
+    #expect(queue(["a": state(9, reviewed: 2)]) == ["a"])
+}
+
+@Test func reviewOneDayAheadIsNotAffected() {
+    // タイムゾーンの移動で起こりうる範囲
+    let all = ["a": state(8, reviewed: 1)]
+    #expect(queue(all) == [])
+    #expect(nextDue(all) == day0.adding(days: 8))
+}
+
+@Test func nextDueOfAReviewDatedInTheFutureIsTheNextDay() {
+    #expect(nextDue(["wrong": state(400, reviewed: 365), "b": state(3)]) == day0.adding(days: 1))
+}

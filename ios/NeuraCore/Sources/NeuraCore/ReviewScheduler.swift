@@ -46,10 +46,12 @@ public enum ReviewScheduler {
     public static func queue(states: [String: ReviewState], available: Set<String>, on day: DayKey) -> [String] {
         let answered = states.values.filter { $0.lastReviewed == day }.count
         return states
-            .filter { available.contains($0.key) && $0.value.due <= day && $0.value.lastReviewed != day }
-            .sorted { ($0.value.due, $0.key) < ($1.value.due, $1.key) }
+            .filter { available.contains($0.key) && $0.value.lastReviewed != day }
+            .map { (due: effectiveDue($0.value, on: day), id: $0.key) }
+            .filter { $0.due <= day }
+            .sorted { ($0.due, $0.id) < ($1.due, $1.id) }
             .prefix(max(dailyLimit - answered, 0))
-            .map(\.key)
+            .map(\.id)
     }
 
     /// `day` より後で、次に復習がある日。期限を過ぎて残った用語があれば翌日。
@@ -57,6 +59,14 @@ public enum ReviewScheduler {
         states: [String: ReviewState], available: Set<String>, after day: DayKey
     ) -> DayKey? {
         let tomorrow = day.adding(days: 1)
-        return states.filter { available.contains($0.key) }.map { max($0.value.due, tomorrow) }.min()
+        return states.filter { available.contains($0.key) }
+            .map { max(effectiveDue($0.value, on: day), tomorrow) }.min()
+    }
+
+    /// 回答日が `day` の2日以上先なら、端末の日付が誤っていた記録。予定を使わず `day` を期限とする。
+    /// 1日先はタイムゾーンの移動で起こるため、そのままにする。
+    private static func effectiveDue(_ state: ReviewState, on day: DayKey) -> DayKey {
+        if let reviewed = state.lastReviewed, day.days(until: reviewed) > 1 { return day }
+        return state.due
     }
 }
