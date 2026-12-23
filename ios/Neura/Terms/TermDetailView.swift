@@ -87,7 +87,7 @@ private struct TermHeader: View {
                 if let fullName = term.fullName, !fullName.isEmpty { Text(fullName).font(.subheadline) }
                 Text(term.field).font(.caption).foregroundStyle(.secondary)
                 TermStatusLabel(status: model.status(of: term.id))
-                Text("AIが出典をもとに作成").font(.caption).foregroundStyle(.secondary)
+                AINote()
             }
         }
     }

@@ -30,11 +30,14 @@ private struct TodayTermSummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(term.name).font(.title2).bold()
-            Text(term.field).font(.caption).foregroundStyle(.secondary)
-            Text(term.short)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(term.name).font(.title2).bold()
+                Text(term.field).font(.caption).foregroundStyle(.secondary)
+                Text(term.short)
+            }
+            .accessibilityElement(children: .combine)
+            AINote()
         }
-        .accessibilityElement(children: .combine)
     }
 }
 

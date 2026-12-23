@@ -15,6 +15,7 @@ final class TodayUITests: XCTestCase {
     func testLearnTodaysTermThenReviewNextDay() {
         var app = openToday(scene: "standard")
         XCTAssertTrue(app.staticTexts[nothingAdded].exists)
+        XCTAssertTrue(app.staticTexts["AIが出典をもとに作成"].exists)
         app.buttons["覚える"].tap()
         XCTAssertTrue(app.staticTexts["明日から復習に出ます"].waitForExistence(timeout: uiTimeout))
         XCTAssertFalse(app.buttons["もう知っている"].exists)
@@ -63,10 +64,12 @@ final class TodayUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["review-short"].exists)
         XCTAssertFalse(app.buttons["覚えた"].exists)
         XCTAssertFalse(app.staticTexts["項目"].exists)
+        XCTAssertFalse(app.staticTexts["AIが出典をもとに作成"].exists)
 
         app.buttons["答えを見る"].tap()
         XCTAssertTrue(app.staticTexts["review-short"].waitForExistence(timeout: uiTimeout))
         XCTAssertTrue(app.staticTexts["項目"].exists)
+        XCTAssertTrue(app.staticTexts["AIが出典をもとに作成"].exists)
         for answer in ["忘れた", "あいまい", "覚えた"] {
             XCTAssertTrue(app.buttons[answer].isHittable, answer)
         }

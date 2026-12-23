@@ -79,12 +79,13 @@ private struct ReviewDetail: View {
 
     var body: some View {
         if let table = term.table { TermTableView(table: table) }
+        AINote()
         NavigationLink("解説を読む", value: AppRoute.term(term.id))
             .accessibilityIdentifier("review-term-detail")
     }
 }
 
-/// 同じ大きさの3つのボタン。次に出る時期を、それぞれの下に示す。
+/// 同じ大きさの3つのボタン。次に出る時期を、それぞれの下に示す。文字がとても大きいときは縦に並べる。
 private struct ReviewAnswerButtons: View {
     let termID: String
     let answer: (ReviewAnswer) -> Void
@@ -94,7 +95,7 @@ private struct ReviewAnswerButtons: View {
         if typeSize.isAccessibilitySize {
             VStack(spacing: 12) { buttons }
         } else {
-            HStack(spacing: 12) { buttons }
+            HStack(spacing: 8) { buttons }
         }
     }
 
@@ -118,6 +119,9 @@ private struct ReviewAnswerButton: View {
                 Text(choice.title).bold()
                 Text(interval).font(.caption)
             }
+            // 幅の狭い iPhone でも、言葉の途中で改行しない
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
