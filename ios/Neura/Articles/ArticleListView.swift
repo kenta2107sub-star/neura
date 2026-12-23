@@ -10,7 +10,7 @@ struct ArticleListView: View {
 
     var body: some View {
         NavigationStack {
-            ArticleResultList(sections: search.sections)
+            ArticleResultList(search: search)
                 .refreshable { await model.refresh(force: true) }
                 .navigationTitle("記事")
                 // 検索欄と絞り込みを上に固定するので、題名は小さくする
@@ -20,7 +20,10 @@ struct ArticleListView: View {
                     prompt: "タイトルや本文を検索")
                 .safeAreaInset(edge: .top, spacing: 0) { ArticleFilterBar(selection: $filter) }
                 // 条件が変わると、前の検索は取り消される
-                .task(id: query) { await search.run(query, in: model.library) }
+                .task(id: query) {
+                    guard !model.library.articles.isEmpty else { return }
+                    await search.run(query, in: model.library)
+                }
                 .appDestinations()
         }
     }
@@ -31,9 +34,9 @@ struct ArticleListView: View {
     }
 }
 
-/// 配信日ごとの一覧。`sections` は、最初の結果が出るまで `nil`。
+/// 配信日ごとの一覧。
 private struct ArticleResultList: View {
-    let sections: [ArticleSection]?
+    let search: ArticleSearch
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -41,7 +44,7 @@ private struct ArticleResultList: View {
             if model.lastUpdateFailed, !model.library.articles.isEmpty {
                 UpdateFailureNotice()
             }
-            ForEach(sections ?? []) { section in
+            ForEach(search.sections ?? []) { section in
                 Section {
                     ForEach(section.articles) { ArticleRow(article: $0) }
                 } header: {
@@ -57,7 +60,7 @@ private struct ArticleResultList: View {
     @ViewBuilder private var message: some View {
         if model.library.articles.isEmpty {
             NoContentView()
-        } else if let sections, sections.isEmpty {
+        } else if search.foundNothing(contentVersion: model.contentVersion) {
             ContentUnavailableView("見つかりませんでした", systemImage: "magnifyingglass")
         }
     }

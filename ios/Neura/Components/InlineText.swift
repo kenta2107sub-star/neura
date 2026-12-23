@@ -9,7 +9,7 @@ struct InlineText: View {
         Text(Self.attributed(source)).textSelection(.enabled)
     }
 
-    private static func attributed(_ source: String) -> AttributedString {
+    static func attributed(_ source: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(
             interpretedSyntax: .inlineOnlyPreservingWhitespace,
             failurePolicy: .returnPartiallyParsedIfPossible)

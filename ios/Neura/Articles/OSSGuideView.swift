@@ -36,7 +36,7 @@ private struct OSSInstall: View {
     var body: some View {
         OSSSubtitle(text: "導入")
         ForEach(commands.indices, id: \.self) { index in
-            CodeBox(text: commands[index], copyID: "copy-install-\(index)")
+            OSSCode(code: commands[index], copyID: "copy-install-\(index)")
         }
     }
 }
@@ -48,7 +48,19 @@ private struct OSSExamples: View {
         OSSSubtitle(text: "使用例")
         ForEach(examples.indices, id: \.self) { index in
             Text(examples[index].description)
-            CodeBox(text: examples[index].code, copyID: "copy-example-\(index)")
+            OSSCode(code: examples[index].code, copyID: "copy-example-\(index)")
+        }
+    }
+}
+
+private struct OSSCode: View {
+    let code: String
+    let copyID: String
+
+    var body: some View {
+        let parts = CodeLayout.parts(of: code)
+        ForEach(parts.indices, id: \.self) { index in
+            CodeBox(text: parts[index], copyText: index == 0 ? code : nil, copyID: copyID)
         }
     }
 }

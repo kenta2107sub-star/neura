@@ -38,15 +38,24 @@ public enum MarkdownParser {
     private static let fenceInfoLimit = 40
     /// ASCII でない言語名などは、この長さまでの1語だけを認める。
     private static let fenceLabelLimit = 12
+    /// 区切りの記号がこれより多く続く行は、止まらずに続いた区切りとみなす。
+    private static let markLimit = 200
 
     public static func parse(_ source: String) -> [MarkdownBlock] {
         // 本文は約21万字になることがある。記号はすべて ASCII なので、バイトのまま調べる
-        let lines = source.utf8.split(separator: 0x0A, omittingEmptySubsequences: false).map { bytes in
+        var lines = source.utf8.split(separator: 0x0A, omittingEmptySubsequences: false).map { bytes in
             Line(bytes.last == 0x0D ? Array(bytes.dropLast()) : Array(bytes))
         }
         var builder = Builder()
         var index = 0
         while index < lines.count {
+            // コードの中の行は変えない。次の行は、表の区切りかを調べるので先に分ける
+            if lines[index].openingFence == nil {
+                for position in [index, index + 1] where position < lines.count {
+                    guard let parts = lines[position].runawayParts else { continue }
+                    lines.replaceSubrange(position...position, with: parts)
+                }
+            }
             let line = lines[index]
             if let fence = line.openingFence {
                 builder.flush()
@@ -70,7 +79,7 @@ public enum MarkdownParser {
             } else if line.isSetextUnderline, let title = builder.paragraph.popLast() {
                 builder.flush()
                 builder.heading(level: nil, text: title.trimmingCharacters(in: .whitespaces))
-            } else if line.isDivider {
+            } else if line.isDivider || line.isRunaway {
                 builder.flush()
                 builder.blocks.append(.divider)
             } else if let heading = line.heading {
@@ -81,18 +90,25 @@ public enum MarkdownParser {
                 builder.quote.append(quoted)
             } else if let item = line.listItem {
                 builder.listItem(item, indent: line.indent)
-            } else if line.hasPipe, index + 1 < lines.count, lines[index + 1].isTableSeparator {
+            } else if line.hasPipe, index + 1 < lines.count, lines[index + 1].isTableSeparator,
+                      // 続きすぎた区切りで終わる表は、見出しの行を段落にする
+                      !lines[index + 1].isRunaway || (index + 2 < lines.count && lines[index + 2].hasPipe) {
                 let header = line.cells
                 index += 2
                 // 列の数が合わない表と、列が多すぎる表は、段落にする
                 guard header.count == lines[index - 1].cells.count, header.count <= columnLimit else {
                     if builder.paragraph.isEmpty { builder.flush() }
-                    builder.paragraph += [line.trimmedEnd, lines[index - 1].trimmedEnd]
+                    builder.paragraph.append(line.trimmedEnd)
+                    if lines[index - 1].isRunaway {
+                        index -= 1
+                    } else {
+                        builder.paragraph.append(lines[index - 1].trimmedEnd)
+                    }
                     continue
                 }
                 builder.flush()
                 var rows: [[String]] = []
-                while index < lines.count, lines[index].hasPipe {
+                while index < lines.count, lines[index].hasPipe, lines[index].runawayEnd == nil {
                     var cells = lines[index].cells
                     // 余った列は、文字を失わないように最後の列へつなげる
                     if cells.count > header.count {
@@ -253,7 +269,7 @@ public enum MarkdownParser {
     // MARK: - 長い段落
 
     /// 上限を超える段落を、文の区切り（なければ上限の位置）で分ける。文字は失わない。
-    private static func split(_ text: String) -> [String] {
+    static func split(_ text: String) -> [String] {
         if text.isEmpty { return [] }
         if text.utf8.count <= paragraphLimit { return [text] }
         var parts: [String] = []
@@ -453,6 +469,25 @@ public enum MarkdownParser {
             var index = position
             while index < end, bytes[index] == character { index += 1 }
             return index - position
+        }
+
+        /// 区切りの記号と空白だけが行頭から続き、記号が `markLimit` より多いとき、その次の位置。
+        var runawayEnd: Int? {
+            var index = start
+            var marks = 0
+            while index < end, Self.isSpace(bytes[index]) || "-|:=".utf8.contains(bytes[index]) {
+                if !Self.isSpace(bytes[index]) { marks += 1 }
+                index += 1
+            }
+            return marks > markLimit ? index : nil
+        }
+
+        var isRunaway: Bool { runawayEnd == end }
+
+        /// 続きすぎた区切りの後に文字があるとき、区切りと、残りの文字の2行。
+        var runawayParts: [Line]? {
+            guard let runawayEnd, runawayEnd < end else { return nil }
+            return [Line(Array(bytes[..<runawayEnd])), Line(Array(bytes[runawayEnd...]))]
         }
 
         private func skippingSpaces(_ position: Int) -> Int {

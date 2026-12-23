@@ -8,8 +8,12 @@ struct TableBlock: View {
     /// 半角1文字の幅。文字サイズの設定に合わせる。
     @ScaledMetric(relativeTo: .subheadline) private var unit: CGFloat = 8
 
+    /// 大きな文字でも、1つの列が一番狭い iPhone の画面（320 pt）に収まるようにする。
+    private static let maxColumnWidth: CGFloat = 280
+
     var body: some View {
-        let widths = TableLayout.columnWidths(header: header, rows: rows).map { CGFloat($0) * unit }
+        let widths = TableLayout.columnWidths(header: header, rows: rows)
+            .map { min(CGFloat($0) * unit, Self.maxColumnWidth) }
         ScrollView(.horizontal) {
             Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 8) {
                 TableRowCells(cells: header, widths: widths, font: .subheadline.bold())

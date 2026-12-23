@@ -31,13 +31,18 @@ public struct ArticleSection: Identifiable, Sendable, Equatable {
     public private(set) var sections: [ArticleSection]?
 
     /// `sections` の条件。
-    @ObservationIgnored private var shown: ArticleQuery?
+    private var shown: ArticleQuery?
     @ObservationIgnored private var runCount = 0
     private let debounce: Duration
 
     /// `debounce` は、文字の入力が落ち着くまで待つ時間。
     public init(debounce: Duration = .milliseconds(250)) {
         self.debounce = debounce
+    }
+
+    /// 今の内容を探して、何も見つからなかったか。古い内容の結果しかないときは `false`。
+    public func foundNothing(contentVersion: Int) -> Bool {
+        sections?.isEmpty == true && shown?.contentVersion == contentVersion
     }
 
     /// 取り消されたときと、後から別の条件で呼ばれたときは、結果を変えない。

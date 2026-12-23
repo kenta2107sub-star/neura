@@ -119,6 +119,44 @@ func dividers(line: String) {
     #expect(parse("| a \\| b |\n|---|\n| `x\\|y` |") == [.table(header: ["a | b"], rows: [["`x|y`"]])])
 }
 
+// 途中で止まらずに続いた、表の区切りの行（実データに約21万字のものがある）
+private let runaway = "| :--- | :" + String(repeating: "-", count: 207_000)
+
+@Test func runawaySeparatorKeepsTheHeaderAsText() {
+    #expect(parse("前\n\n| 名前 | 範囲 |\n\(runaway)\n後") == [
+        .paragraph("前"), .paragraph("| 名前 | 範囲 |"), .divider, .paragraph("後"),
+    ])
+    // 列の数が合わないとき
+    #expect(parse("| a | b | c |\n\(runaway)") == [.paragraph("| a | b | c |"), .divider])
+}
+
+@Test func textAfterARunawaySeparatorIsKept() {
+    #expect(parse("| 名前 | 範囲 |\n\(runaway)```json\n[1]\n```\n後") == [
+        .paragraph("| 名前 | 範囲 |"), .divider, .code(language: "json", text: "[1]"), .paragraph("後"),
+    ])
+    #expect(parse("\(runaway)文章") == [.divider, .paragraph("文章")])
+}
+
+@Test(arguments: ["|", "- | ", "=", "= - ", "| : "])
+func runawayMarksAreADivider(mark: String) {
+    let line = String(repeating: mark, count: 300)
+    #expect(parse(line) == [.divider])
+    #expect(parse("- 項目\n\n\(line)\n後") == [
+        .list(items: [.init(indent: 0, number: nil, text: "項目")]), .divider, .paragraph("後"),
+    ])
+}
+
+@Test func longValidSeparatorIsStillATable() {
+    let separator = "|" + String(repeating: "-", count: 150) + "|" + String(repeating: "-", count: 150) + "|"
+    #expect(parse("|a|b|\n\(separator)\n|1|2|") == [.table(header: ["a", "b"], rows: [["1", "2"]])])
+    #expect(parse("|a|b|\n|-|-|\n|1|2|\n\(runaway)") == [.table(header: ["a", "b"], rows: [["1", "2"]]), .divider])
+}
+
+@Test func runawayMarksInCodeAreKept() {
+    let line = String(repeating: "=", count: 300) + " 題"
+    #expect(parse("```\n\(line)\n```") == [.code(language: nil, text: line)])
+}
+
 @Test func pipeLineWithoutSeparatorIsAParagraph() {
     #expect(parse("| a | b |\n| c | d |") == [.paragraph("| a | b |\n| c | d |")])
 }

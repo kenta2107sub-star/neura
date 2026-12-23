@@ -29,7 +29,7 @@ struct MarkdownView<Header: View, Footer: View>: View {
             LazyVStack(alignment: .leading, spacing: 16) {
                 header
                 if let rows {
-                    ForEach(rows) { MarkdownBlockView(block: $0.block) }
+                    ForEach(rows) { MarkdownRowView(row: $0) }
                     if rows.isEmpty { Text(emptyMessage).foregroundStyle(.secondary) }
                     footer
                 }
@@ -45,16 +45,16 @@ struct MarkdownView<Header: View, Footer: View>: View {
     }
 }
 
-private struct MarkdownBlockView: View {
-    let block: MarkdownBlock
+private struct MarkdownRowView: View {
+    let row: MarkdownRow
 
     var body: some View {
-        switch block {
+        switch row.block {
         case .heading(let level, let text): HeadingBlock(level: level, text: text)
         case .paragraph(let text): InlineText(source: text)
         case .list(let items): ListBlock(items: items)
         case .quote(let text): QuoteBlock(text: text)
-        case .code(let language, let text): CodeBox(text: text, language: language)
+        case .code(let language, let text): CodeBox(text: text, copyText: row.copyText, language: language)
         case .table(let header, let rows): TableBlock(header: header, rows: rows)
         case .divider: Divider()
         }

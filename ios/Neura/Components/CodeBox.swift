@@ -1,24 +1,30 @@
 import SwiftUI
 import UIKit
 
-/// コピーできるコード。長い行は横に動かして読む。
+/// コピーできるコード。横に動かして読む。
 struct CodeBox: View {
+    /// 表示する文字。`CodeLayout` で折り返して分けたもの。
     let text: String
+    /// コピーする元の文字。分けたコードの2つ目からは `nil` にして、ボタンを出さない。
+    let copyText: String?
     var language: String?
     /// UI テストで探すための名前。
     var copyID = "copy-code"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                if let language { Text(verbatim: language).font(.caption).foregroundStyle(.secondary) }
-                Spacer()
-                CopyButton(text: text).accessibilityIdentifier(copyID)
+            if let copyText {
+                HStack {
+                    if let language { Text(verbatim: language).font(.caption).foregroundStyle(.secondary) }
+                    Spacer()
+                    CopyButton(text: copyText).accessibilityIdentifier(copyID)
+                }
             }
             ScrollView(.horizontal) {
                 Text(verbatim: text)
                     .font(.system(.footnote, design: .monospaced))
                     .textSelection(.enabled)
+                    .padding(.top, copyText == nil ? 8 : 0)
                     .padding(.bottom, 8)
             }
         }
@@ -33,6 +39,9 @@ private struct CopyButton: View {
     @State private var isCopied = false
 
     private static let copiedMessage = "コピーしました"
+    /// UI テストは操作に時間がかかるので、長く出す。
+    private static let feedbackTime: Duration =
+        ProcessInfo.processInfo.arguments.contains("-uiTesting") ? .seconds(6) : .seconds(2)
 
     var body: some View {
         Button(action: copy) {
@@ -45,7 +54,12 @@ private struct CopyButton: View {
         .task(id: copyCount) {
             guard isCopied else { return }
             // 続けて押したときは取り消され、最後に押してから数え直す
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            do {
+                // すぐに知らせると、ボタンの読み上げに消されることがある
+                try await Task.sleep(for: .milliseconds(500))
+                UIAccessibility.post(notification: .announcement, argument: Self.copiedMessage)
+                try await Task.sleep(for: Self.feedbackTime)
+            } catch { return }
             isCopied = false
         }
     }
@@ -54,6 +68,5 @@ private struct CopyButton: View {
         UIPasteboard.general.string = text
         isCopied = true
         copyCount += 1
-        UIAccessibility.post(notification: .announcement, argument: Self.copiedMessage)
     }
 }

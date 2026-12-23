@@ -18,8 +18,11 @@ final class ArticlesUITests: XCTestCase {
         XCTAssertTrue(app.buttons[ragArticle].exists)
         XCTAssertTrue(app.chip("活用事例").isSelected)
 
+        app.chip("すべて").tap()
+        XCTAssertTrue(app.buttons[paper].waitForExistence(timeout: uiTimeout))
         app.search("RAG")
-        XCTAssertTrue(app.buttons[ragArticle].waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(app.waitUntilGone(app.buttons[paper]))
+        XCTAssertTrue(app.buttons[ragArticle].exists)
 
         app.chip("お気に入り").tap()
         XCTAssertTrue(app.staticTexts["見つかりませんでした"].waitForExistence(timeout: uiTimeout))
@@ -85,8 +88,9 @@ final class ArticlesUITests: XCTestCase {
         let app = openArticles(scene: "longArticle")
         let row = app.buttons["article-https://example.com/articles/very-long"]
         XCTAssertTrue(app.reveal(row))
-        row.tap()
+        // `tap()` は画面の処理が終わるまで待つので、固まった時間も数えられるように先に始める
         let start = Date()
+        row.tap()
         XCTAssertTrue(app.staticTexts["長い本文の先頭です。"].waitForExistence(timeout: uiTimeout))
         XCTAssertLessThan(Date().timeIntervalSince(start), 3)
         // 表示した後も、すぐに操作できる
