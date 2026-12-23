@@ -48,8 +48,17 @@ jobs:
         run: python scripts/archive.py
         # GITHUB_TOKEN はcheckout時に自動設定されるため env: 不要
 
+      - name: Add learning data (terms and OSS)
+        # archive.py が保存した当日の記事から用語と OSS の使い方を加え、別のコミットで push する（失敗しても配信は成功にする）
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/learn.py
+
       - name: Retry Pages deployment if it fails
-        # archive.py の push が GitHub 側の "pages build and deployment" を起動するが、
+        # archive.py と learn.py の push が GitHub 側の "pages build and deployment" を起動するが、
         # そのデプロイがGitHub側の一時的なエラーで失敗することがあるため監視・自動リトライする
         continue-on-error: true
         env:
