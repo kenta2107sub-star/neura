@@ -41,16 +41,6 @@ enum TodayRoute: Hashable {
     case review
 }
 
-extension View {
-    /// 分野の色の画面で、上のバーを同じ色に、下のタブを読みやすい地にする。
-    @MainActor func groundBars(_ ground: Color) -> some View {
-        toolbarBackground(ground, for: .navigationBar)
-            .toolbarBackground(Palette.page, for: .tabBar)
-            // 一番下まで動かすとタブの地が消え、分野の色の上に文字が出る
-            .toolbarBackground(.visible, for: .tabBar)
-    }
-}
-
 @MainActor
 private struct TodayContent: View {
     let ground: Color
@@ -66,13 +56,15 @@ private struct TodayContent: View {
                     }
                     .padding(EdgeInsets(top: 8, leading: 20, bottom: 28, trailing: 20))
                     .frame(maxWidth: .infinity)
-                    // 題名の後ろと、引き下げたときに見える場所まで塗る
-                    .background { ground.padding(.top, -1000) }
+                    .background { ground }
                     VStack(spacing: 20) {
                         TodayReviewSection()
                         TodayArticleSection()
                     }
                     .padding(20)
+                    // 内容が少なくても、画面の真ん中より下まで届かせて、`groundBackdrop` の境目を隠す
+                    .frame(maxWidth: .infinity, minHeight: 320, alignment: .top)
+                    .background { Palette.page }
                 }
             } else {
                 TermCardFrame {
@@ -81,7 +73,7 @@ private struct TodayContent: View {
                 .padding(EdgeInsets(top: 8, leading: 20, bottom: 28, trailing: 20))
             }
         }
-        .background(model.hasContent ? Palette.page : ground)
+        .groundBackdrop(ground, below: model.hasContent ? Palette.page : ground)
     }
 }
 

@@ -16,7 +16,8 @@ struct ReviewCard: View {
     var body: some View {
         GeometryReader { geometry in
             // 上の線と余白を除いて、カードが画面に収まる高さ
-            let height = min(max(geometry.size.height - 70, 340), 540)
+            // 文字が大きいときは、めくると下のボタンがなくなって枠が広がる。カードの高さが変わらないように決めておく
+            let height = typeSize.isAccessibilitySize ? 340 : min(max(geometry.size.height - 70, 340), 540)
             ScrollView {
                 VStack(spacing: 16) {
                     ReviewProgress()

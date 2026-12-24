@@ -14,6 +14,7 @@ struct TermNameText: View {
             text(scale: 0.8).lineLimit(1)
             text(scale: 0.65).lineLimit(1)
             text(scale: 0.55).lineLimit(1)
+            text(scale: 0.5).lineLimit(1)
             text(scale: 0.65)
                 // とても大きな文字では、3行に収まらない名前がある
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 3)

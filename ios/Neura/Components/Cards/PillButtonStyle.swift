@@ -22,7 +22,7 @@ struct PillButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.bold())
             .multilineTextAlignment(.center)
-            .foregroundStyle(configuration.role == .destructive ? Palette.destructive : text)
+            .foregroundStyle(textColor(for: configuration.role))
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .frame(minHeight: 54)
@@ -32,7 +32,11 @@ struct PillButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 
-    private var text: Color { kind == .primary ? Palette.onInk : Palette.ink }
+    private func textColor(for role: ButtonRole?) -> Color {
+        // `ink` の地では、取り消せない操作の色が読みにくい
+        if kind == .primary { return Palette.onInk }
+        return role == .destructive ? Palette.destructive : Palette.ink
+    }
 
     private var ground: Color {
         switch kind {

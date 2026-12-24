@@ -32,7 +32,7 @@ struct MiniTermCard: View {
                     .padding(.bottom, 2)
             }
             .padding(5)
-            .frame(minHeight: minHeight)
+            .frame(minHeight: minHeight, alignment: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background { MiniCardFace(field: field, isCollected: status != .unlearned) }
         }

@@ -87,6 +87,15 @@ final class TodayUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["review-term"].label, "LLM と SLM の違い")
     }
 
+    /// 「めくる」と「覚えた」は同じ場所に出る。続けて押しても、答えたことにしない。
+    @MainActor
+    func testDoubleTapOnRevealDoesNotAnswer() {
+        let app = openReview()
+        app.buttons["めくる"].doubleTap()
+        XCTAssertTrue(app.staticTexts["review-short"].waitForExistence(timeout: uiTimeout))
+        XCTAssertEqual(app.staticTexts["review-progress"].label, "3語のうち1語目")
+    }
+
     @MainActor
     func testReviewResumesAfterRelaunch() {
         var app = openReview()

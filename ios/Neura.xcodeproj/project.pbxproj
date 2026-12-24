@@ -42,6 +42,7 @@
 		4E4657A751BF9A010CF62372 /* WhiteBackButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4641AF9A4FFA1C9789070D /* WhiteBackButton.swift */; };
 		4E465980BCBCC70A54970E0F /* ExplanationLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E46508287ACE99860F1D4B7 /* ExplanationLink.swift */; };
 		4E465AAC2D7D0E9BFA029F21 /* SettingsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E46F7E5B24E362EF8D11649 /* SettingsUITests.swift */; };
+		4E465B95BC09450AFD29C38C /* GroundBars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E46F31B06030B6F282AB173 /* GroundBars.swift */; };
 		4E465F8A58CD3D74EBD4DB8B /* URLSessionClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E460A23A54D3385902C186D /* URLSessionClientTests.swift */; };
 		4E4662DCB0A835C3465C334D /* FlipCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E467D44B59D91B7D5AB4A7E /* FlipCard.swift */; };
 		4E46668389838CC1915C5F35 /* ReviewSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E46C8F7957C3A6F66D4319F /* ReviewSessionView.swift */; };
@@ -191,6 +192,7 @@
 		4E46EDD3D72DB460FDAB7839 /* ReadingUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingUITests.swift; sourceTree = "<group>"; };
 		4E46EEBFB63D0EB139F7C228 /* TodayUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayUITests.swift; sourceTree = "<group>"; };
 		4E46F20608B6F48D204B90EF /* InlineTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineTextTests.swift; sourceTree = "<group>"; };
+		4E46F31B06030B6F282AB173 /* GroundBars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroundBars.swift; sourceTree = "<group>"; };
 		4E46F57D685C7D7B5A519344 /* TermListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TermListView.swift; sourceTree = "<group>"; };
 		4E46F7E5B24E362EF8D11649 /* SettingsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsUITests.swift; sourceTree = "<group>"; };
 		4E46FE4CEAD9C73E40CA6F77 /* PillButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillButtonStyle.swift; sourceTree = "<group>"; };
@@ -257,6 +259,7 @@
 				4E4674430A1B7DBFFE73259E /* CategoryTile.swift */,
 				4E464FF87E7BBA18004FF8EE /* FieldArt.swift */,
 				4E460CF6B85C910863E3564F /* FieldArtShapes.swift */,
+				4E46F31B06030B6F282AB173 /* GroundBars.swift */,
 				4E462E7FC3081F207DC5DDE8 /* MiniTermCard.swift */,
 				4E460028F96826261323EE30 /* Palette.swift */,
 				4E46FE4CEAD9C73E40CA6F77 /* PillButtonStyle.swift */,
@@ -600,6 +603,7 @@
 				4E46C6CE8531D3DBC0A84705 /* CategoryTile.swift in Sources */,
 				4E46335595CA532F9CA49840 /* FieldArt.swift in Sources */,
 				4E46D67562C2E83F40DDD3E6 /* FieldArtShapes.swift in Sources */,
+				4E465B95BC09450AFD29C38C /* GroundBars.swift in Sources */,
 				4E46CB78C0E99082B55C7889 /* MiniTermCard.swift in Sources */,
 				4E466D4437FC149A0E6E41FD /* Palette.swift in Sources */,
 				4E462AE94E404BF7293496F3 /* PillButtonStyle.swift in Sources */,
