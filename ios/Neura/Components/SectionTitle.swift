@@ -11,7 +11,7 @@ struct SectionTitle: View {
 
     var body: some View {
         Text(text)
-            .font(.title3)
+            .font(.title2)
             .bold()
             .padding(.top, 8)
             .accessibilityAddTraits(.isHeader)
