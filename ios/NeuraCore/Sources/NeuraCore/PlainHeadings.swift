@@ -3,9 +3,10 @@ import Foundation
 /// 記号のない見出しを、Markdown の見出しに直す。
 enum PlainHeadings {
     private static let headingLimit = 45
-    private static let titleLimit = 100
+    /// 「はじめに」のような短い行は、題名ではなく見出し。
+    private static let titleLengths = 9...100
 
-    /// 元の題名の行を省き、記号のない見出しに `#` を付ける。コードの中は変えない。
+    /// 元の題名の行を省き、記号のない見出しに `#` を付ける。番号とコードの中は変えない。
     /// `chapterLevel` は章にする見出しの段。
     static func normalized(_ source: String, chapterLevel: Int = 2) -> String {
         let lines = MarkdownParser.lines(of: source)
@@ -26,10 +27,11 @@ enum PlainHeadings {
             let isAfterBlank = index == 0 || lines[index - 1].isBlank
             if previous == nil, next > index + 1, isTitle(line) {
                 output[index] = ""
-            } else if let heading = heading(line, next: lines[next], previous: previous.map { lines[$0] }),
-                      isAfterBlank || heading.isSub {
-                let level = min(heading.isSub ? chapterLevel + 1 : chapterLevel, 6)
-                output[index] = String(repeating: "#", count: level) + " " + heading.title
+            } else if isHeading(line, next: lines[next], previous: previous.map { lines[$0] }) {
+                let isSub = numbering(of: line.content)?.isSub ?? false
+                guard isAfterBlank || isSub else { continue }
+                let level = min(isSub ? chapterLevel + 1 : chapterLevel, 6)
+                output[index] = String(repeating: "#", count: level) + " " + line.content
             }
         }
         return output.joined(separator: "\n")
@@ -50,24 +52,23 @@ enum PlainHeadings {
     private static func isTitle(_ line: MarkdownParser.Line) -> Bool {
         let text = line.content
         // 「。」が途中にある行は、題名ではなく文章
-        return text.count <= titleLimit && !text.contains("。") && !endsWith("、．.，,!！:：…・", text)
+        return titleLengths.contains(text.count) && !text.contains("。") && !endsWith("、．.，,!！:：…・", text)
             && isPlain(line) && numbering(of: text) == nil
     }
 
-    private static func heading(
+    /// 前の空行のほかは、見出しの形に合う行か。
+    private static func isHeading(
         _ line: MarkdownParser.Line, next: MarkdownParser.Line, previous: MarkdownParser.Line?
-    ) -> (title: String, isSub: Bool)? {
+    ) -> Bool {
         let text = line.content
         guard line.indent == 0, text.count <= headingLimit, !endsWith("。、．.，,：:；;", text),
               !next.isSetextUnderline, !(line.hasPipe && next.isTableSeparator)
-        else { return nil }
+        else { return false }
         if let numbering = numbering(of: text) {
             return numbering.isSub || !isListItem(line, next: next, previous: previous)
-                ? (numbering.title, numbering.isSub) : nil
         }
         let sentenceEnds = ["です", "ます", "でした", "ました", "ません", "だ", "！", "!", "…"]
-        guard isPlain(line), !text.contains("。"), !sentenceEnds.contains(where: text.hasSuffix) else { return nil }
-        return (text, false)
+        return isPlain(line) && !text.contains("。") && !sentenceEnds.contains(where: text.hasSuffix)
     }
 
     /// 番号の行が、番号付きのリストの項目か。項目の間に空行があるリストもある。

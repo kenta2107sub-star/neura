@@ -65,6 +65,21 @@ private let numberedBody = """
     #expect(reading.rows.map(\.content).contains(.subheading("小")))
 }
 
+/// 「3.1 …」の番号も、アプリの章の番号とずれるので外す。小見出しの「1. 」は残す。
+@Test func numberOfASectionIsRemovedOnce() {
+    let reading = Reading(body: "## 3.1 A\n文。\n### 3-1 小\n文。\n### 1. 手順\n文。\n## 4. 2.5 Pro\n文。\n4.1 3.5 Sonnet\n文。")
+    #expect(reading.chapterTitles == ["A", "2.5 Pro"])
+    let subheadings = reading.rows.compactMap { if case .subheading(let text) = $0.content { text } else { nil } }
+    #expect(subheadings == ["小", "1. 手順", "3.5 Sonnet"])
+    #expect(contents("## 3.1 A\n文。") == [.subheading("A"), .paragraph("文。")])
+}
+
+@Test func shortFirstLineIsNotATitle() {
+    #expect(Reading(body: "はじめに\n\n文。\n\nまとめ\n\n文。").chapterTitles == ["はじめに", "まとめ"])
+    #expect(contents("ニュース\n\n文。") == [.subheading("ニュース"), .paragraph("文。")])
+    #expect(contents("届きました\n\n文。") == [.paragraph("届きました"), .paragraph("文。")])
+}
+
 @Test func onlyTopHeadingMakesTheNextLevelChapters() {
     #expect(Reading(body: "# 題\n文。\n### A\n文。\n#### 小\n文。\n### B\n文。").chapterTitles == ["題", "A", "B"])
     #expect(Reading(body: "### A\n文。\n## 題\n文。\n### B\n文。").chapterTitles == ["A", "題", "B"])
@@ -150,8 +165,9 @@ private let numberedBody = """
 // MARK: - リストの項目の見出し
 
 @Test(arguments: [
-    ("**名前**：説明", "名前", "説明"), ("**名前:** 説明", "名前", "説明"), ("**量に弱い。**差分", "量に弱い", "差分"),
-    ("**名前**。説明", "名前", "説明"),
+    ("**名前**：説明", "名前", "説明"), ("**名前:** 説明", "名前", "説明"), ("**量に弱い。** 差分", "量に弱い", "差分"),
+    ("**名前**。説明", "名前", "説明"), ("**名前**. 説明", "名前", "説明"), ("**名前**:\n  説明", "名前", "説明"),
+    ("**.NET** 対応", ".NET", "対応"), ("**必要ですか？** はい。", "必要ですか？", "はい。"),
     ("**名前** — 説明", "名前", "— 説明"), ("**名前**", "名前", ""), ("短い文。 続き。 後", "短い文", "続き。 後"),
     ("`a` を使う。 続き", "`a` を使う", "続き"),
 ])
@@ -160,6 +176,7 @@ func listItemHasATitle(source: String, title: String, text: String) {
 }
 
 @Test(arguments: [
+    "**Windows 用 Rex** はまだアルファ版です。", "**Fable 5**での検出", "**量に弱い。**差分", "**GPT-5**.6 の結果",
     "ただの項目", "文。続き", "短い文。", "短。 続き", "**あ** 説明", "説明の**太字**", "**閉じない太字 説明", "太い**字。 途中**です",
     String(repeating: "あ", count: 45) + "。 続き", "**" + String(repeating: "あ", count: 61) + "** 続き",
 ])

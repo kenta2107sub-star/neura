@@ -4,7 +4,7 @@ public struct ReadingListItem: Equatable, Sendable {
     /// 入れ子の段。0 が一番外側。
     public let indent: Int
     public let number: Int?
-    /// 項目の見出し。「太字の部分」か「短い文。＋空白＋説明」で始まる項目だけが持つ。
+    /// 項目の見出し。文が続かない「太字の部分」か「短い文。＋空白＋説明」で始まる項目だけが持つ。
     public let title: String?
     /// 見出しを除いた文字。項目が見出しだけなら空。
     public let text: String
@@ -25,13 +25,29 @@ public struct ReadingListItem: Equatable, Sendable {
         guard text.hasPrefix("**"), let end = text.dropFirst(2).range(of: "**") else { return nil }
         let bold = text[text.index(text.startIndex, offsetBy: 2)..<end.lowerBound]
         guard (2...60).contains(bold.count) else { return nil }
-        let spaces = CharacterSet.whitespacesAndNewlines
-        let title = bold.trimmingCharacters(in: spaces.union(CharacterSet(charactersIn: "。.：:")))
-        if title.isEmpty { return nil }
-        // 見出しと説明の間の記号は、分けて表示すると要らない
-        var rest = text[end.upperBound...].drop(while: \.isWhitespace)
-        if let first = rest.first, "：:。".contains(first) { rest = rest.dropFirst() }
-        return (title, rest.trimmingCharacters(in: spaces))
+        var title = bold[...]
+        while let last = title.last, last.isWhitespace || "。.：:".contains(last) { title.removeLast() }
+        let isSentence = bold.last.map("。.：:？！?!".contains) ?? false
+        guard !title.isEmpty, let rest = explanation(after: text[end.upperBound...], isSentence: isSentence)
+        else { return nil }
+        return (title.trimmingCharacters(in: .whitespaces), rest)
+    }
+
+    /// 太字の後の説明。間の記号は、分けて表示すると要らないので除く。太字から文が続くなら nil。
+    /// `isSentence` は、太字だけで文が終わっているか。
+    private static func explanation(after bold: Substring, isSentence: Bool) -> String? {
+        var rest = bold
+        if let first = rest.first, "：:。.".contains(first) {
+            rest = rest.dropFirst()
+            // 「**GPT-5**.6」のような名前の途中では分けない
+            if first == ".", rest.first?.isWhitespace == false { return nil }
+        } else if let first = rest.first, !first.isWhitespace {
+            return nil
+        } else if !isSentence, let next = rest.first(where: { !$0.isWhitespace }), "はがをにでともへのや".contains(next) {
+            // 「**名前** は…」の助詞の前で分けると、文が切れる
+            return nil
+        }
+        return rest.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func sentenceTitle(_ text: String) -> (title: String, text: String)? {

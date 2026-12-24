@@ -14,21 +14,21 @@ private func isHeading(_ line: String) -> Bool {
     #expect(normalized("前の文。\n\n1. 課題：転記\n本文。\n4.1 構成\n本文。\n\nまとめ\n\n本文。") == """
         前の文。
 
-        ## 課題：転記
+        ## 1. 課題：転記
         本文。
-        ### 構成
+        ### 4.1 構成
         本文。
 
         ## まとめ
 
         本文。
         """)
-    #expect(normalized("前。\n\n1．課題\n文。\n\n4-1 構成\n文。") == "前。\n\n## 課題\n文。\n\n### 構成\n文。")
+    #expect(normalized("前。\n\n1．課題\n文。\n\n4-1 構成\n文。") == "前。\n\n## 1．課題\n文。\n\n### 4-1 構成\n文。")
 }
 
 @Test func marksFollowTheChapterLevel() {
     #expect(PlainHeadings.normalized("### A\n文。\n\nまとめ\n4.1 構成\n文。", chapterLevel: 3)
-        == "### A\n文。\n\n### まとめ\n#### 構成\n文。")
+        == "### A\n文。\n\n### まとめ\n#### 4.1 構成\n文。")
 }
 
 @Test(arguments: [
@@ -54,7 +54,7 @@ func shortLineIsAHeading(line: String) {
         #expect(normalized(source) == source)
     }
     // 「4.1 …」の形だけは、前が空行でなくてよい
-    #expect(normalized("前。\n4.1 構成\n本文。") == "前。\n### 構成\n本文。")
+    #expect(normalized("前。\n4.1 構成\n本文。") == "前。\n### 4.1 構成\n本文。")
 }
 
 @Test(arguments: [
@@ -67,12 +67,12 @@ func numberedListIsNotHeadings(source: String) {
 
 /// 前の章がリストで終わっても、続きの番号でなければ見出し。
 @Test func numberedHeadingAfterAListIsAHeading() {
-    #expect(normalized("前。\n\n1. a\n2. b\n\n5. 結果\n本文。") == "前。\n\n1. a\n2. b\n\n## 結果\n本文。")
+    #expect(normalized("前。\n\n1. a\n2. b\n\n5. 結果\n本文。") == "前。\n\n1. a\n2. b\n\n## 5. 結果\n本文。")
 }
 
 @Test func titleLineIsRemoved() {
     #expect(normalized("OCRじゃなくLLMでいい？ 比べた\n\n本文。") == "\n\n本文。")
-    #expect(normalized("\n題名\r\n\r\n本文。") == "\n\n\n本文。")
+    #expect(normalized("\nあいうえおかきくけ\r\n\r\n本文。") == "\n\n\n本文。")
     #expect(normalized(String(repeating: "あ", count: 100) + "\n\n本文。") == "\n\n本文。")
 }
 
@@ -85,8 +85,11 @@ func firstLineIsKeptUnlessItIsATitle(source: String) {
 }
 
 @Test func firstLineCanBeAHeading() {
-    #expect(normalized("1. 課題\n\n本文。") == "## 課題\n\n本文。")
-    #expect(normalized("1．課題\n\n本文。") == "## 課題\n\n本文。")
+    #expect(normalized("1. 課題\n\n本文。") == "## 1. 課題\n\n本文。")
+    #expect(normalized("1．課題\n\n本文。") == "## 1．課題\n\n本文。")
+    // 9字より短ければ、題名ではなく見出し
+    #expect(normalized("はじめに\n\n本文。") == "## はじめに\n\n本文。")
+    #expect(normalized("あいうえおかきく\n\n本文。") == "## あいうえおかきく\n\n本文。")
     // 次が空行でなければ、題名ではなく見出し
     #expect(normalized("課題\n本文。") == "## 課題\n本文。")
 }

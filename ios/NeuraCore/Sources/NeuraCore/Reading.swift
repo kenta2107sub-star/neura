@@ -46,18 +46,21 @@ public struct Reading: Equatable, Sendable {
         var headings: [String] = []
         var contents: [ReadingRow.Content] = []
 
-        var heading: String { headings.joined(separator: "：") }
+        /// 章の帯を出さないときの見出し。
+        var heading: String { headings.map(Reading.withoutSectionNumber).joined(separator: "：") }
         /// アプリが番号を付けるので、元の番号を外した題名。
         var title: String {
-            headings.isEmpty ? "はじめに" : headings.map(Self.withoutNumber).joined(separator: "：")
+            headings.isEmpty ? "はじめに"
+                : headings.map { PlainHeadings.numbering(of: $0)?.title ?? $0 }.joined(separator: "：")
         }
         /// 区切り線だけなら、中身がないとみなす。
         var isEmpty: Bool { contents.allSatisfy { $0 == .divider } }
+    }
 
-        private static func withoutNumber(_ heading: String) -> String {
-            guard let numbering = PlainHeadings.numbering(of: heading), !numbering.isSub else { return heading }
-            return numbering.title
-        }
+    /// 「4.1 構成」の番号は、アプリが付ける章の番号とずれるので外す。「1. 手順」の番号は残す。
+    private static func withoutSectionNumber(_ heading: String) -> String {
+        guard let numbering = PlainHeadings.numbering(of: heading), numbering.isSub else { return heading }
+        return numbering.title
     }
 
     private static func chapters(of rows: [MarkdownRow], level chapterLevel: Int) -> [Chapter] {
@@ -73,7 +76,7 @@ public struct Reading: Equatable, Sendable {
                     current = Chapter(headings: [text])
                 }
             case .heading(_, let text):
-                current.contents.append(.subheading(text))
+                current.contents.append(.subheading(withoutSectionNumber(text)))
             case .paragraph(let text):
                 current.contents += SentenceSplitter.paragraphs(text).map(ReadingRow.Content.paragraph)
             case .list(let items):
