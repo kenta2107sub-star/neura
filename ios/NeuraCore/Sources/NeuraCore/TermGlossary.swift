@@ -7,11 +7,6 @@ public struct TermSection: Identifiable, Sendable, Equatable {
 
 /// 「用語」の一覧。並べ替えと、検索に使う文字列の変換は、作るときに一度だけ行う。
 public struct TermGlossary: Sendable {
-    /// 分野を並べる順。
-    private static let fields = [
-        "AIの基礎", "RAG・データ", "エージェント・開発ツール", "設計・開発手法", "製造・材料", "ロボット・現場",
-    ]
-
     private let sections: [(field: String, entries: [Entry])]
 
     private struct Entry: Sendable {
@@ -20,9 +15,10 @@ public struct TermGlossary: Sendable {
     }
 
     public init(terms: [Term]) {
+        let fields = TermField.allCases.map(\.rawValue)
         sections = Dictionary(grouping: terms, by: \.field)
             // 知らない分野は、最後に名前の順で並べる
-            .map { (rank: Self.fields.firstIndex(of: $0.key) ?? Self.fields.count, field: $0.key, terms: $0.value) }
+            .map { (rank: fields.firstIndex(of: $0.key) ?? fields.count, field: $0.key, terms: $0.value) }
             .sorted { ($0.rank, $0.field) < ($1.rank, $1.field) }
             .map { section in
                 let base = section.terms.filter { $0.origin == .base }.sorted(by: Term.precedes)

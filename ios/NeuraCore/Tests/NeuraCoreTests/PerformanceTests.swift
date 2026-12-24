@@ -79,6 +79,36 @@ import Testing
         expectWithinLimit { _ = matcher.articles(for: terms[0], in: library) }
     }
 
+    /// 記事を開くたびに調べるので、一番長い本文と用語の数で確かめる。
+    @Test(arguments: [60, 300])
+    func firstMentionsInTheLongestRealBody(count: Int) throws {
+        let bodies = try realDigests().flatMap(\.articles).compactMap(\.body)
+        let longest = try #require(bodies.max { $0.count < $1.count })
+        // 画面の行は多いと約2,500なので、短く区切る
+        let characters = Array(longest)
+        let rows = stride(from: 0, to: characters.count, by: 84)
+            .map { String(characters[$0..<min($0 + 84, characters.count)]) }
+        // 本文にある語と、ない語の両方を調べる
+        let words = ["AI", "モデル", "データ", "エージェント", "学習", "RAG", "LLM", "の"]
+        let terms = try (0..<count).map { number in
+            try makeTerm(number < words.count ? words[number] : "存在しない用語\(number)", aliases: ["Nothing\(number)"])
+        }
+        let matcher = TermMatcher(terms: terms)
+        var found: [[TermMention]] = []
+        let elapsed = ContinuousClock().measure { found = matcher.firstMentions(in: rows) }
+        print("firstMentions: \(count) terms, \(rows.count) rows, \(longest.count) characters: \(elapsed)")
+        #expect(elapsed < limit, "\(elapsed)")
+        #expect(found.count == rows.count)
+        #expect(!found.joined().isEmpty)
+    }
+
+    /// 長い名前に隠れる一致が、何万か所もある行。
+    @Test func firstMentionsInRepetitiveText() throws {
+        let matcher = try TermMatcher(terms: [makeTerm("AI"), makeTerm("生成AI")])
+        let text = String(repeating: "生成AI", count: 50_000)
+        expectWithinLimit { _ = matcher.firstMentions(in: [text]) }
+    }
+
     /// 1文字ずつ比べ直す方法では終わらない長さの、部分的な一致が続く本文。
     @Test func searchingRepetitiveText() throws {
         let body = String(repeating: "a", count: 1_000_000)

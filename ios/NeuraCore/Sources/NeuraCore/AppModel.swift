@@ -153,6 +153,11 @@ public struct TodayPick: Sendable, Equatable {
         termsByID[id]
     }
 
+    /// 「復習中」と「知っている」の用語の数。用語集から消えた用語は数えない。
+    public var collectedCount: Int {
+        terms.filter { status(of: $0.id) != .unlearned }.count
+    }
+
     /// 関連する用語のうち、用語集にあるもの。
     public func relatedTerms(to term: Term) -> [Term] {
         var seen: Set = [term.id]

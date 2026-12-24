@@ -399,6 +399,21 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
         }
     }
 
+    @Test func collectedCountIgnoresTermsGoneFromTheGlossary() async throws {
+        try await withApp { app in
+            await app.model.refresh(force: false)
+            #expect(app.model.collectedCount == 0)
+            app.model.addToReview("RAG")
+            app.model.markKnown("ROS")
+            #expect(app.model.collectedCount == 2)
+            await app.client.set("terms.json", .ok(try terms([ros, moe]), etag: "terms2"))
+            app.advance(minutes: 16)
+            await app.model.refresh(force: false)
+            #expect(app.model.term(id: "RAG") == nil)
+            #expect(app.model.collectedCount == 1)
+        }
+    }
+
     @Test func termsAreFoundByID() async throws {
         let specs = [TermSpec(id: "RAG", order: 1, related: ["MoE", "消えた用語", "RAG", "ROS", "MoE"]), ros, moe]
         try await withApp(specs) { app in

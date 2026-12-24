@@ -2,7 +2,7 @@ import Foundation
 
 /// 記事に出る用語を、名前と別名から調べる。
 public struct TermMatcher: Sendable {
-    private let entries: [(term: Term, names: [Name])]
+    let entries: [(term: Term, names: [Name])]
 
     public init(terms: [Term]) {
         entries = terms.map { ($0, Self.names(of: $0)) }
@@ -28,7 +28,7 @@ public struct TermMatcher: Sendable {
         ([term.name, term.fullName ?? ""] + term.aliases).compactMap(Name.init)
     }
 
-    private struct Name: Sendable {
+    struct Name: Sendable {
         let bytes: [UInt8]
         let isCaseSensitive: Bool
         let needsWordBoundary: Bool

@@ -29,22 +29,31 @@ struct SearchText: Sendable {
 
     /// `needle` を含むか。`wholeWord` のときは、前後に英数字が続かない箇所だけを一致とする。
     static func contains(_ needle: [UInt8], in text: [UInt8], wholeWord: Bool = false) -> Bool {
-        guard !needle.isEmpty else { return false }
+        index(of: needle, in: text, wholeWord: wholeWord) != nil
+    }
+
+    /// `start` バイト目以降で、最初に一致する位置。`end` より後にはみ出す一致は含まない。
+    /// 単語の区切りは、範囲の外の文字も見て調べる。
+    static func index(
+        of needle: [UInt8], in text: [UInt8], from start: Int = 0, to end: Int? = nil, wholeWord: Bool
+    ) -> Int? {
+        guard !needle.isEmpty, start < text.count else { return nil }
+        let limit = end ?? text.count
         return text.withUnsafeBytes { text in
             needle.withUnsafeBytes { needle in
-                guard let start = text.baseAddress, let target = needle.baseAddress else { return false }
-                var offset = 0
-                while let found = memmem(start + offset, text.count - offset, target, needle.count) {
-                    let index = start.distance(to: UnsafeRawPointer(found))
-                    let end = index + needle.count
+                guard let base = text.baseAddress, let target = needle.baseAddress else { return nil }
+                var offset = start
+                while offset < limit, let found = memmem(base + offset, limit - offset, target, needle.count) {
+                    let index = base.distance(to: UnsafeRawPointer(found))
+                    let next = index + needle.count
                     if !wholeWord
                         || (index == 0 || !isASCIIAlphanumeric(text[index - 1]))
-                        && (end == text.count || !isASCIIAlphanumeric(text[end])) {
-                        return true
+                        && (next == text.count || !isASCIIAlphanumeric(text[next])) {
+                        return index
                     }
                     offset = index + 1
                 }
-                return false
+                return nil
             }
         }
     }
