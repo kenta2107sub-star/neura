@@ -1,6 +1,8 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 5.9
 import PackageDescription
 
+// アプリは Xcode 15.2（Swift 5.9）でもビルドする。
+// テストは Swift Testing を使うので、`swift test` は Swift 6 以降で行う。アプリのビルドには使われない。
 let package = Package(
     name: "NeuraCore",
     // macOS は Mac 上で `swift test` するための指定。
@@ -10,5 +12,5 @@ let package = Package(
         .target(name: "NeuraCore"),
         .testTarget(name: "NeuraCoreTests", dependencies: ["NeuraCore"]),
     ],
-    swiftLanguageModes: [.v6]
+    swiftLanguageVersions: [.v5]
 )

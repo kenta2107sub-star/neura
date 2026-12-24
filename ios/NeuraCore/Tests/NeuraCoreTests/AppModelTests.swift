@@ -47,7 +47,7 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
     let directory: URL
     private(set) var model: AppModel!
 
-    init(_ directory: URL, records: InMemoryRecordStore = InMemoryRecordStore()) {
+    init(_ directory: URL, records: InMemoryRecordStore) {
         self.directory = directory
         self.records = records
         relaunch()
@@ -86,12 +86,12 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
 }
 
 @MainActor private func withApp(
-    _ specs: [TermSpec] = [rag, ros, moe], records: InMemoryRecordStore = InMemoryRecordStore(),
+    _ specs: [TermSpec] = [rag, ros, moe], records: InMemoryRecordStore? = nil,
     _ body: @MainActor (Fixture) async throws -> Void
 ) async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("neura-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: directory) }
-    let app = Fixture(directory, records: records)
+    let app = Fixture(directory, records: records ?? InMemoryRecordStore())
     try await app.serve(specs)
     try await body(app)
 }

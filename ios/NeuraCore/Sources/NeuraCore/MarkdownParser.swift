@@ -254,7 +254,7 @@ public enum MarkdownParser {
             let end = codeEnd == nil ? ends.first { bytes[index...].starts(with: $0) } : nil
             let next = codeEnd ?? index + (end?.count ?? 1)
             // UTF-8 の続きのバイトは数えない
-            count += bytes[index..<next].count { $0 & 0xC0 != 0x80 }
+            count += bytes[index..<next].reduce(0) { $0 + ($1 & 0xC0 == 0x80 ? 0 : 1) }
             index = next
             if end != nil, count >= repairedParagraphLength {
                 parts.append(String(decoding: bytes[start..<index], as: UTF8.self))

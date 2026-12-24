@@ -42,7 +42,7 @@ public struct TermMatcher: Sendable {
             needsWordBoundary = cased.allSatisfy { $0.isASCII || !$0.isLetter }
             // RAG のような略語は、rag などの普通の語と区別する
             isCaseSensitive = needsWordBoundary
-                && cased.count(where: \.isLetter) >= 2 && !cased.contains(where: \.isLowercase)
+                && cased.filter(\.isLetter).count >= 2 && !cased.contains(where: \.isLowercase)
             bytes = SearchText.bytes(cased, ignoringCase: !isCaseSensitive)
         }
 
