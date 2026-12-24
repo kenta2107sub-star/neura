@@ -43,7 +43,7 @@
 3. 直したら `python3 ios/tools/generate_project.py --check` を実行する。Swift 6 でも通る書き方を保つ（GitHub Actions は新しい Xcode で確認する）
 4. シミュレーターで `NeuraTests` を実行する。`URLSessionClientTests` の3件は、どの環境でもまだ成功したことがない。`NeuraCore` のテストは、この Mac では動かない
 5. シミュレーターで画面のテストを実行する。メモリが8GBなので、1つずつ実行する
-6. 画面の画像を見本と比べる。`ScreensUITests` が、ライト、ダーク、一番大きい文字の画像を結果に残す（Xcode のテスト結果の画面で開く）。1枚ずつ撮る場合は、シミュレーターで `-uiTesting standard` を付けて起動し、`xcrun simctl io booted screenshot 保存先.png` を使う。違いを直してから、画像をユーザーに見せて確認する。続けて `performAccessibilityAudit()` を行う
+6. 画面の画像を見本と比べる。`ScreensUITests` が、ライト、ダーク、一番大きい文字の画像を結果に残す（Xcode のテスト結果の画面で開く）。1枚ずつ撮る場合は、シミュレーターで `-uiTesting standard` を付けて起動し、`xcrun simctl io booted screenshot 保存先.png` を使う。違いを直してから、画像をユーザーに見せて確認する。画像「最大の文字、今日」の文字が本当に大きいかも見る（普通の大きさなら、起動引数が効いていない）。続けて `performAccessibilityAudit()` を行う
 7. Release でビルドして iPhone に入れ、下の「実機で確かめること」を行う。証明書や識別名の登録が発生する前に、ユーザーに説明して承認を得る
 
 ### B. Neura（GitHub への送信が必要）
