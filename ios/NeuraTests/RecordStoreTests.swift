@@ -1,11 +1,10 @@
-import Foundation
 import NeuraCore
 import SwiftData
-import Testing
+import XCTest
 @testable import Neura
 
 @MainActor
-@Suite struct RecordStoreTests {
+final class RecordStoreTests: XCTestCase {
     private let day = DayKey("2026-12-23")!
 
     /// 使い終わったら消すフォルダに、記録のファイルを置く。
@@ -40,7 +39,7 @@ import Testing
         }
     }
 
-    @Test func recordsSurviveReopen() throws {
+    func testRecordsSurviveReopen() throws {
         try withFile { url in
             let pick = DailyPick(day: day, termID: "rag", origin: .base, isResolved: true)
             try autoreleasepool {
@@ -55,15 +54,15 @@ import Testing
                 try store.toggleFavorite("https://example.com/b")
             }
             let store = try open(url)
-            #expect(store.statuses == ["rag": .reviewing, "llm": .known])
-            #expect(store.reviewStates == ["rag": ReviewScheduler.start(on: day)])
-            #expect(store.dailyPick == pick)
-            #expect(store.readArticles == ["https://example.com/a"])
-            #expect(store.favorites == ["https://example.com/a"])
+            XCTAssertEqual(store.statuses, ["rag": .reviewing, "llm": .known])
+            XCTAssertEqual(store.reviewStates, ["rag": ReviewScheduler.start(on: day)])
+            XCTAssertEqual(store.dailyPick, pick)
+            XCTAssertEqual(store.readArticles, ["https://example.com/a"])
+            XCTAssertEqual(store.favorites, ["https://example.com/a"])
         }
     }
 
-    @Test func answerIsSavedImmediately() throws {
+    func testAnswerIsSavedImmediately() throws {
         try withFile { url in
             let container = try RecordStore.container(at: url)
             let store = try RecordStore(container: container)
@@ -71,33 +70,33 @@ import Testing
             let next = day.adding(days: 1)
             try store.answer(.remembered, for: "rag", on: next)
             let expected = ReviewState(stage: 1, due: next.adding(days: 3), lastReviewed: next)
-            #expect(store.reviewStates == ["rag": expected])
-            #expect(try RecordStore(container: container).reviewStates == ["rag": expected])
+            XCTAssertEqual(store.reviewStates, ["rag": expected])
+            XCTAssertEqual(try RecordStore(container: container).reviewStates, ["rag": expected])
         }
     }
 
-    @Test func removeFromReviewReturnsToUnlearned() throws {
+    func testRemoveFromReviewReturnsToUnlearned() throws {
         try withFile { url in
             let store = try open(url)
             try store.startReview("rag", on: day)
             try store.removeFromReview("rag")
-            #expect(store.statuses.isEmpty)
+            XCTAssertTrue(store.statuses.isEmpty)
             let reopened = try open(url)
-            #expect(reopened.statuses.isEmpty)
-            #expect(reopened.reviewStates.isEmpty)
+            XCTAssertTrue(reopened.statuses.isEmpty)
+            XCTAssertTrue(reopened.reviewStates.isEmpty)
         }
     }
 
     /// 新しい版のアプリが書いた状態などを、読めなくても消さない。
-    @Test func unknownStatusIsUnlearnedAndKept() throws {
+    func testUnknownStatusIsUnlearnedAndKept() throws {
         try withFile { url in
             let container = try RecordStore.container(at: url)
             try insertUnknownStatus(in: container)
 
             let store = try RecordStore(container: container)
-            #expect(store.statuses.isEmpty)
+            XCTAssertTrue(store.statuses.isEmpty)
             try store.markKnown("llm")
-            #expect(try storedStatuses(in: container) == ["rag": "mastered", "llm": "known"])
+            XCTAssertEqual(try storedStatuses(in: container), ["rag": "mastered", "llm": "known"])
         }
     }
 }

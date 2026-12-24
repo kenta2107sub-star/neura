@@ -1,12 +1,11 @@
-import Foundation
-import Testing
+import XCTest
 @testable import Neura
 
 /// 送った要求と、返す応答を決めるサーバーの代わり。
 private final class StubProtocol: URLProtocol {
-    nonisolated(unsafe) static var requests: [URLRequest] = []
-    nonisolated(unsafe) static var status = 200
-    nonisolated(unsafe) static var body = Data()
+    static var requests: [URLRequest] = []
+    static var status = 200
+    static var body = Data()
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -23,7 +22,7 @@ private final class StubProtocol: URLProtocol {
     override func stopLoading() {}
 }
 
-@Suite(.serialized) struct URLSessionClientTests {
+final class URLSessionClientTests: XCTestCase {
     private let url = URL(string: "https://example.com/data/index.json")!
 
     private func client(status: Int, body: String, maxBytes: Int = 100) -> URLSessionClient {
@@ -35,26 +34,29 @@ private final class StubProtocol: URLProtocol {
         return URLSessionClient(configuration: configuration, maxBytes: maxBytes)
     }
 
-    @Test func returnsBodyAndETag() async throws {
+    func testReturnsBodyAndETag() async throws {
         let result = try await client(status: 200, body: "{}").get(url, etag: nil)
-        #expect(result.status == 200)
-        #expect(result.data == Data("{}".utf8))
-        #expect(result.etag == "\"new\"")
-        #expect(StubProtocol.requests.first?.value(forHTTPHeaderField: "If-None-Match") == nil)
+        XCTAssertEqual(result.status, 200)
+        XCTAssertEqual(result.data, Data("{}".utf8))
+        XCTAssertEqual(result.etag, "\"new\"")
+        XCTAssertNil(StubProtocol.requests.first?.value(forHTTPHeaderField: "If-None-Match"))
     }
 
-    @Test func sendsETagAndReportsNotModified() async throws {
+    func testSendsETagAndReportsNotModified() async throws {
         let result = try await client(status: 304, body: "").get(url, etag: "\"old\"")
-        #expect(result.status == 304)
-        #expect(result.data.isEmpty)
-        #expect(StubProtocol.requests.count == 1)
-        #expect(StubProtocol.requests.first?.value(forHTTPHeaderField: "If-None-Match") == "\"old\"")
+        XCTAssertEqual(result.status, 304)
+        XCTAssertTrue(result.data.isEmpty)
+        XCTAssertEqual(StubProtocol.requests.count, 1)
+        XCTAssertEqual(StubProtocol.requests.first?.value(forHTTPHeaderField: "If-None-Match"), "\"old\"")
     }
 
-    @Test func rejectsTooLargeResponse() async {
+    func testRejectsTooLargeResponse() async {
         let client = client(status: 200, body: String(repeating: "a", count: 101))
-        await #expect(throws: URLSessionClient.ResponseTooLarge.self) {
-            try await client.get(url, etag: nil)
+        do {
+            _ = try await client.get(url, etag: nil)
+            XCTFail("大きすぎる応答を受け取った")
+        } catch {
+            XCTAssertTrue(error is URLSessionClient.ResponseTooLarge, "\(error)")
         }
     }
 }

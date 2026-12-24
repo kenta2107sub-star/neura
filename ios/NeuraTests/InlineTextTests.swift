@@ -1,29 +1,30 @@
-import Foundation
-import Testing
+import XCTest
 @testable import Neura
 
 /// 本文の HTML を文字として出し、`http` と `https` のリンクだけを残すことの確認。
 @MainActor
-@Suite struct InlineTextTests {
+final class InlineTextTests: XCTestCase {
     private func links(_ text: AttributedString) -> [URL] {
         text.runs.compactMap(\.link)
     }
 
-    @Test(arguments: ["<script>alert(1)</script>", "前<b>太字</b>後"])
-    func htmlIsShownAsText(source: String) {
-        #expect(String(InlineText.attributed(source).characters) == source)
+    func testHTMLIsShownAsText() {
+        for source in ["<script>alert(1)</script>", "前<b>太字</b>後"] {
+            XCTAssertEqual(String(InlineText.attributed(source).characters), source)
+        }
     }
 
-    @Test(arguments: ["javascript:alert", "/relative/page", "mailto:a@example.com"])
-    func otherLinksBecomePlainText(destination: String) {
-        let text = InlineText.attributed("前[リンク](\(destination))後")
-        #expect(String(text.characters) == "前リンク後")
-        #expect(links(text).isEmpty)
+    func testOtherLinksBecomePlainText() {
+        for destination in ["javascript:alert", "/relative/page", "mailto:a@example.com"] {
+            let text = InlineText.attributed("前[リンク](\(destination))後")
+            XCTAssertEqual(String(text.characters), "前リンク後", destination)
+            XCTAssertEqual(links(text), [], destination)
+        }
     }
 
-    @Test func webLinkIsKept() {
+    func testWebLinkIsKept() {
         let text = InlineText.attributed("前[悪い](javascript:alert)と[リンク](https://example.com/a)後")
-        #expect(String(text.characters) == "前悪いとリンク後")
-        #expect(links(text) == [URL(string: "https://example.com/a")!])
+        XCTAssertEqual(String(text.characters), "前悪いとリンク後")
+        XCTAssertEqual(links(text), [URL(string: "https://example.com/a")!])
     }
 }
