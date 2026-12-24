@@ -45,16 +45,14 @@ struct MiniTermCard: View {
 
     private func picture(_ status: TermStatus) -> some View {
         let palette = FieldPalette(field)
-        return Group {
-            if status == .unlearned { UnknownArt(field: field) } else { FieldArt(field: field) }
-        }
-        .aspectRatio(FieldArt.ratio, contentMode: .fit)
-        // 文字が大きいときはカードの幅も広い。絵柄まで大きくすると、名前が画面の外に出る
-        .frame(height: typeSize.isAccessibilitySize ? 120 : nil)
-        .frame(maxWidth: .infinity)
-        .background(status == .unlearned ? palette.tint : palette.fill)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .fixedSize(horizontal: false, vertical: true)
+        return TermArt(field: field, status: status)
+            .aspectRatio(FieldArt.ratio, contentMode: .fit)
+            // 文字が大きいときはカードの幅も広い。絵柄まで大きくすると、名前が画面の外に出る
+            .frame(height: typeSize.isAccessibilitySize ? 120 : nil)
+            .frame(maxWidth: .infinity)
+            .background(status == .unlearned ? palette.tint : palette.fill)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

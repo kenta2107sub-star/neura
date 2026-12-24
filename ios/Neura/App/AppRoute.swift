@@ -23,7 +23,7 @@ extension View {
         }
     }
 
-    /// 押せる文字を、いつもの色にする。「今日」の `NavigationStack` は、戻るボタンのために色を変えている。
+    /// 押せる文字を、いつもの色にする。各タブの `NavigationStack` は、戻るボタンのために色を変えている。
     @MainActor func contentTint() -> some View {
         tint(Color("AccentColor"))
     }
@@ -39,6 +39,8 @@ private struct ArticleDestination: View {
             ArticleDetailView(article: article)
         } else {
             ContentUnavailableView("記事が見つかりませんでした", systemImage: "newspaper")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Palette.page)
         }
     }
 }

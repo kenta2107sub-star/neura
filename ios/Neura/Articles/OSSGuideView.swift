@@ -15,7 +15,10 @@ struct OSSGuideView: View {
             if !guide.examples.isEmpty { OSSExamples(examples: guide.examples) }
             OSSSubtitle(text: "ライセンス")
             Text(guide.licenseText)
-            Link(guide.repo, destination: guide.sourceURL).accessibilityIdentifier("open-repository")
+            Link(destination: guide.sourceURL) {
+                Text(guide.repo).frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("open-repository")
         }
     }
 }

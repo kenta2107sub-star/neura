@@ -65,11 +65,9 @@ private struct TermPeekHeader: View {
     private var status: TermStatus { model.status(of: term.id) }
 
     private var picture: some View {
-        Group {
-            if status == .unlearned { UnknownArt(field: field) } else { FieldArt(field: field) }
-        }
-        .frame(width: 120, height: 82)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        TermArt(field: field, status: status)
+            .frame(width: 120, height: 82)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private var name: some View {

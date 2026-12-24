@@ -11,13 +11,15 @@ struct TermSourceSection: View {
     var body: some View {
         if !sources.isEmpty {
             TermDetailSection("出典") {
-                ForEach(sources.indices, id: \.self) { index in
-                    let source = sources[index]
-                    TermDetailRow {
-                        TermWebLink(
-                            title: source.title, url: source.url,
-                            note: "確認日：\(source.retrievedAt.displayText(today: model.todayJST))", open: open)
-                            .accessibilityIdentifier("source-\(index)")
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(sources.indices, id: \.self) { index in
+                        let source = sources[index]
+                        DividedRow {
+                            TermWebLink(
+                                title: source.title, url: source.url,
+                                note: "確認日：\(source.retrievedAt.displayText(today: model.todayJST))", open: open)
+                                .accessibilityIdentifier("source-\(index)")
+                        }
                     }
                 }
             }
@@ -34,7 +36,7 @@ struct TermOriginSection: View {
 
     var body: some View {
         TermDetailSection("この用語を見つけた記事") {
-            TermDetailRow {
+            DividedRow {
                 if let article = model.library.article(url: url) {
                     ArticleRow(article: article)
                 } else {

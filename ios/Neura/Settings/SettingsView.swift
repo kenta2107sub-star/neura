@@ -34,7 +34,9 @@ private struct UpdateSection: View {
 
     var body: some View {
         SettingsSection("更新") {
-            LabeledContent("最終更新", value: model.lastUpdatedText ?? "まだ更新していません")
+            LabeledContent("最終更新") {
+                Text(model.lastUpdatedText ?? "まだ更新していません").foregroundStyle(Palette.note)
+            }
             if model.isUpdating {
                 // 同じ部品を使い回すと、2回目から動かないことがある
                 ProgressView("更新中").id(model.updateCount)
@@ -42,7 +44,7 @@ private struct UpdateSection: View {
                 Button("今すぐ更新") { update() }
                 if hasUpdated {
                     Text(model.updateFailureText ?? "更新しました")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.note)
                         .accessibilityIdentifier("update-result")
                 }
             }
@@ -62,7 +64,7 @@ private struct UpdateSection: View {
 private struct AboutSection: View {
     var body: some View {
         SettingsSection("このアプリについて") {
-            LabeledContent("アプリの版", value: version)
+            LabeledContent("アプリの版") { Text(version).foregroundStyle(Palette.note) }
             Text("記事は、Neura が毎日集めて GitHub で公開しているデータから取得します。")
             Text("用語の解説は、AIが出典をもとに作成しています。")
         }

@@ -10,12 +10,10 @@ struct TermHeader: View {
 
     var body: some View {
         TermCardFrame {
-            Group {
-                if status == .unlearned { UnknownArt(field: field) } else { FieldArt(field: field) }
-            }
-            // 文字が大きいときは、絵柄を低くして用語名を画面に残す
-            .aspectRatio(368 / (typeSize.isAccessibilitySize ? 120 : 210), contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: FieldArt.cardRadius))
+            TermArt(field: field, status: status)
+                // 文字が大きいときは、絵柄を低くして用語名を画面に残す
+                .aspectRatio(368 / (typeSize.isAccessibilitySize ? 120 : 210), contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: FieldArt.cardRadius))
             VStack(alignment: .leading, spacing: 8) {
                 TermNameText(name: term.name, isProminent: true)
                     .foregroundStyle(FieldPalette(field).title)

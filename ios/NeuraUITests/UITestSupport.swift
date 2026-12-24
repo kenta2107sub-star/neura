@@ -6,11 +6,15 @@ let uiTimeout: TimeInterval = 30
 extension XCUIApplication {
     /// 固定のデータと日時（12月23日 12:00）で起動する。起動中のアプリは終了する。
     /// `keepsData` なら、前の起動で保存した記録と内容を使う。`daysLater` は、何日後の日付にするか。
+    /// `textSize` は、iOS の文字サイズの設定の名前（`UICTContentSizeCategory…`）。
     @MainActor
-    static func launch(scene: String, daysLater: Int = 0, keepsData: Bool = false) -> XCUIApplication {
+    static func launch(
+        scene: String, daysLater: Int = 0, keepsData: Bool = false, textSize: String? = nil
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", scene, "-uiTestingDay", String(daysLater)]
         if keepsData { app.launchArguments.append("-uiTestingKeepsData") }
+        if let textSize { app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize] }
         app.launch()
         return app
     }
@@ -30,11 +34,19 @@ extension XCUIApplication {
     /// 下に動かしながら、操作できる位置に出るまで探す。
     @MainActor
     func reveal(_ element: XCUIElement) -> Bool {
-        for _ in 0..<10 {
+        for _ in 0..<20 {
             if element.waitForExistence(timeout: 1), element.isHittable { return true }
-            swipeUp()
+            drag(from: 0.7, to: 0.35)
         }
         return element.exists && element.isHittable
+    }
+
+    /// 縦に動かす。位置は、画面の高さを1とした割合。払う操作と違い、指を離した後に動き続けないので、通り過ぎない。
+    @MainActor
+    func drag(from start: CGFloat, to end: CGFloat) {
+        coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start)).press(
+            forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)),
+            withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
     @MainActor

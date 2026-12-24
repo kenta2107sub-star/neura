@@ -5,7 +5,7 @@ extension View {
     /// 表示している間だけ、戻るボタンを白くする。濃い色のナビゲーションバーの画面に付ける。
     ///
     /// 戻るボタンの色は `NavigationStack` の `tint` で決まり、開いた画面の `tint` では変わらない。
-    /// タブごとに色が違うので、開いた画面の側から変える。
+    /// 濃い色のバーはほかの画面にはないので、開いた画面の側から変える。
     @MainActor func whiteBackButton() -> some View {
         background { BarTint().allowsHitTesting(false).accessibilityHidden(true) }
     }

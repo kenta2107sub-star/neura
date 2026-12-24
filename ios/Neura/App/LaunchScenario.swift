@@ -15,6 +15,8 @@ enum LaunchScenario: String {
     case failedTerms
     /// `standard` の3語すべてを、前の日に覚え始めた。
     case review
+    /// `standard` の今日の用語が、とても長い名前で、表もある。
+    case longName
     /// 内容は `standard` と同じで、通知が許可されない。
     case notificationsDenied
 
@@ -75,7 +77,31 @@ struct FixtureClient: HTTPClient {
         guard let file = Bundle.main.url(forResource: "fixture-\(name)", withExtension: "json") else {
             return HTTPResult(status: 404, data: Data(), etag: nil)
         }
-        return HTTPResult(status: 200, data: try Data(contentsOf: file), etag: nil)
+        let data = try Data(contentsOf: file)
+        let isLongName = scenario == .longName && name == "terms"
+        return HTTPResult(status: 200, data: isLongName ? try LongName.terms(from: data) : data, etag: nil)
+    }
+}
+
+/// 実データで一番長い用語名。
+private enum LongName {
+    /// 最初の用語（RAG）を、名前の長い比較の用語に置き換える。
+    static func terms(from data: Data) throws -> Data {
+        guard var file = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              var terms = file["terms"] as? [[String: Any]], !terms.isEmpty
+        else { throw CocoaError(.fileReadCorruptFile) }
+        terms[0]["name"] = "グラフDB・ベクトルDB・RDB・NoSQL"
+        terms[0]["full_name"] = nil
+        terms[0]["kind"] = "comparison"
+        terms[0]["table"] = [
+            "columns": ["種類", "得意なこと", "使う場面"],
+            "rows": [
+                ["グラフDB", "つながりをたどる", "部品と設備の関係を調べる"],
+                ["ベクトルDB", "意味の近さで探す", "似た文書を探す"],
+            ],
+        ] as [String: Any]
+        file["terms"] = terms
+        return try JSONSerialization.data(withJSONObject: file)
     }
 }
 

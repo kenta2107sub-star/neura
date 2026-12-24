@@ -20,25 +20,6 @@ struct TermDetailSection<Content: View>: View {
     }
 }
 
-/// 上に線を引いた1行。記事と出典の並びに使う。
-@MainActor
-struct TermDetailRow<Content: View>: View {
-    private let content: Content
-
-    init(@ViewBuilder content: () -> Content) {
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Rectangle().fill(Palette.separator).frame(height: 0.5)
-            // 押せる文字の色と中央寄せになるのを防ぐ
-            content.buttonStyle(.plain).multilineTextAlignment(.leading)
-        }
-        .padding(.bottom, 2)
-    }
-}
-
 /// 説明、表、使われる場面。
 @MainActor
 struct TermExplanation: View {
@@ -94,9 +75,7 @@ struct TermArticleSection: View {
         if articles?.isEmpty != true {
             TermDetailSection("この用語が出た記事") {
                 if let articles {
-                    ForEach(articles) { article in
-                        TermDetailRow { ArticleRow(article: article) }
-                    }
+                    DividedArticleRows(articles: articles)
                 } else {
                     Text("記事を調べています").foregroundStyle(Palette.note)
                 }

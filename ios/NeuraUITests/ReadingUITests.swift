@@ -57,6 +57,10 @@ final class ReadingUITests: XCTestCase {
     /// 段落の先頭にある用語を押す。文章の中のリンクは、iOS の版によって部品として見つからない。
     @MainActor
     private func tapTerm(at paragraph: XCUIElement, in app: XCUIApplication) {
+        // 読んでいる章を示す帯（高さ 44 pt）に隠れていると、帯を押してしまう
+        let top = app.navigationBars.firstMatch.frame.maxY + 44
+        for _ in 0..<5 where paragraph.frame.minY < top { app.drag(from: 0.4, to: 0.6) }
+        XCTAssertGreaterThanOrEqual(paragraph.frame.minY, top)
         let link = app.links["RAG"].firstMatch
         if link.exists, link.isHittable {
             link.tap()

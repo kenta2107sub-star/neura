@@ -12,6 +12,7 @@ struct ArticleListView: View {
     var body: some View {
         NavigationStack {
             ArticleResultList(search: search)
+                .contentTint()
                 .refreshable { await model.refresh(force: true) }
                 .navigationTitle("記事")
                 .searchable(
@@ -25,6 +26,8 @@ struct ArticleListView: View {
                 }
                 .appDestinations()
         }
+        // 用語の画面の分野の色の上では、戻るボタンの青い文字が読みにくい
+        .tint(Palette.ink)
     }
 
     private var query: ArticleQuery {

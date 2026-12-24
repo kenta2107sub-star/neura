@@ -18,14 +18,7 @@ struct TodayArticleSection: View {
                     }
                     .padding(.bottom, 12)
                 }
-                ForEach(latest.articles) { article in
-                    Rectangle().fill(Palette.separator).frame(height: 0.5)
-                    ArticleRow(article: article)
-                        // 一覧の外では、押せる文字の色と中央寄せになるのを防ぐ
-                        .buttonStyle(.plain)
-                        .multilineTextAlignment(.leading)
-                        .padding(.vertical, 10)
-                }
+                DividedArticleRows(articles: latest.articles)
             } else {
                 TodayArticleHeader(date: nil)
                 NoArticlesTodayText()

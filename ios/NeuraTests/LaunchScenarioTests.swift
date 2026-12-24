@@ -61,6 +61,23 @@ final class LaunchScenarioTests: XCTestCase {
         XCTAssertNotNil(model.library.article(url: url))
     }
 
+    /// 長い名前の用語が今日の用語になり、覚えると翌日の復習に出る。
+    func testLongNameSceneShowsItTodayAndInReview() async throws {
+        let name = "グラフDB・ベクトルDB・RDB・NoSQL"
+        let directory = newDirectory()
+        let model = try UITestLaunch(scenario: .longName, daysLater: 0, keepsData: false).makeModel(in: directory)
+        await model.refresh(force: false)
+        XCTAssertFalse(model.lastUpdateFailed)
+        XCTAssertEqual(model.terms.count, 3)
+        XCTAssertEqual(model.todayPick?.term.name, name)
+        XCTAssertEqual(model.todayPick?.term.table?.columns.count, 3)
+        model.learnToday()
+
+        let next = try UITestLaunch(scenario: .longName, daysLater: 1, keepsData: true).makeModel(in: directory)
+        await next.load()
+        XCTAssertEqual(next.reviewQueue.map(\.name), [name])
+    }
+
     // MARK: - UI テストの起動
 
     /// UI テスト用の、まだない保存先。記録のファイルを開いたまま消さないように、使い終わっても消さない。
