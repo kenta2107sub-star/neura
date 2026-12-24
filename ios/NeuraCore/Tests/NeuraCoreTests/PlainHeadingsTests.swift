@@ -11,24 +11,24 @@ private func isHeading(_ line: String) -> Bool {
 }
 
 @Test func marksNumberedAndPlainHeadings() {
-    #expect(normalized("前の文。\n\n1. 課題：転記\n本文。\n4.1 構成\n本文。\n\nまとめ\n\n本文。") == """
+    #expect(normalized("前の文。\n\n1. 課題：転記\n本文。\n1.1 構成\n本文。\n\nまとめ\n\n本文。") == """
         前の文。
 
         ## 1. 課題：転記
         本文。
-        ### 4.1 構成
+        ### 1.1 構成
         本文。
 
         ## まとめ
 
         本文。
         """)
-    #expect(normalized("前。\n\n1．課題\n文。\n\n4-1 構成\n文。") == "前。\n\n## 1．課題\n文。\n\n### 4-1 構成\n文。")
+    #expect(normalized("前。\n\n1．課題\n文。\n\n1-1 構成\n文。") == "前。\n\n## 1．課題\n文。\n\n### 1-1 構成\n文。")
 }
 
 @Test func marksFollowTheChapterLevel() {
-    #expect(PlainHeadings.normalized("### A\n文。\n\nまとめ\n4.1 構成\n文。", chapterLevel: 3)
-        == "### A\n文。\n\n### まとめ\n#### 4.1 構成\n文。")
+    #expect(PlainHeadings.normalized("### 4. A\n文。\n\nまとめ\n4.1 構成\n文。", chapterLevel: 3)
+        == "### 4. A\n文。\n\n### まとめ\n#### 4.1 構成\n文。")
 }
 
 @Test(arguments: [
@@ -50,11 +50,37 @@ func shortLineIsAHeading(line: String) {
 }
 
 @Test func headingNeedsABlankLineBeforeAndTextAfter() {
-    for source in ["前。\nまとめ\n本文。", "前。\n1. 課題\n本文。", "前。\n\nまとめ", "前。\n\nまとめ\n\n", "前。\n\n4.1 構成"] {
+    for source in ["前。\nまとめ\n本文。", "前。\n1. 課題\n本文。", "前。\n\nまとめ", "前。\n\nまとめ\n\n", "## 4. A\n\n4.1 構成"] {
         #expect(normalized(source) == source)
     }
     // 「4.1 …」の形だけは、前が空行でなくてよい
-    #expect(normalized("前。\n4.1 構成\n本文。") == "前。\n### 4.1 構成\n本文。")
+    #expect(normalized("## 4. A\n前。\n4.1 構成\n本文。") == "## 4. A\n前。\n### 4.1 構成\n本文。")
+}
+
+/// 小数で始まる行から、数字を消さない。
+@Test(arguments: [
+    "前。\n処理時間は以前の\n1.5 倍になりました\nと報告された。", "前。\n\n2.5 億円を削減\n\nしたという。", "## 1. A\n文。\n\n2.5 億円を削減\n\n文。",
+    "## 1. A\n## 2. B\n文。\n1.5 倍に\n文。", "## 2つの理由\n文。\n2.5 億円を削減\n文。", "## 1. A\n処理時間は\n1.5 倍になりました\n文。",
+    "## 1. A\n### 2. 小\n文。\n2.5 億円を削減\n文。",
+])
+func decimalIsNotASectionNumber(source: String) {
+    #expect(normalized(source) == source)
+}
+
+@Test(arguments: ["## 4. A", "## 4 A", "# 4．A", "4. A"])
+func sectionNumberFollowsTheChapterNumber(chapter: String) {
+    let marked = chapter.hasPrefix("#") ? chapter : "## " + chapter
+    #expect(normalized("\(chapter)\n文。\n\nまとめ\n文。\n4.1 構成\n文。") == "\(marked)\n文。\n\n## まとめ\n文。\n### 4.1 構成\n文。")
+}
+
+@Test func headingEndingWithANumberSignKeepsIt() {
+    #expect(contentsOfHeading("移植先は C #") == "移植先は C #")
+    #expect(contentsOfHeading("移植先は C#") == "移植先は C#")
+}
+
+private func contentsOfHeading(_ line: String) -> String? {
+    let blocks = MarkdownParser.parse(normalized("前。\n\n\(line)\n文。"))
+    return blocks.compactMap { if case .heading(_, let text) = $0 { text } else { nil } }.first
 }
 
 @Test(arguments: [

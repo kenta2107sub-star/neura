@@ -67,11 +67,27 @@ private let numberedBody = """
 
 /// 「3.1 …」の番号も、アプリの章の番号とずれるので外す。小見出しの「1. 」は残す。
 @Test func numberOfASectionIsRemovedOnce() {
-    let reading = Reading(body: "## 3.1 A\n文。\n### 3-1 小\n文。\n### 1. 手順\n文。\n## 4. 2.5 Pro\n文。\n4.1 3.5 Sonnet\n文。")
+    let reading = Reading(body: "## 3. A\n文。\n### 3-1 小\n文。\n### 1. 手順\n文。\n## 4. 2.5 Pro\n文。\n4.1 3.5 Sonnet\n文。")
     #expect(reading.chapterTitles == ["A", "2.5 Pro"])
     let subheadings = reading.rows.compactMap { if case .subheading(let text) = $0.content { text } else { nil } }
     #expect(subheadings == ["小", "1. 手順", "3.5 Sonnet"])
-    #expect(contents("## 3.1 A\n文。") == [.subheading("A"), .paragraph("文。")])
+    // 章の番号と合わなければ、番号ではない
+    #expect(contents("## 2.5 Pro の紹介\n文。") == [.subheading("2.5 Pro の紹介"), .paragraph("文。")])
+    #expect(Reading(body: "## 1. A\n文。\n## 2.5 Pro\n文。\n### 3.5 Sonnet\n文。").chapterTitles == ["A", "2.5 Pro"])
+    #expect(contents("## 1. A\n文。\n### 2.5 Pro\n文。\n## B\n文。").contains(.subheading("2.5 Pro")))
+}
+
+@Test func decimalsInProseAreKept() {
+    #expect(contents("結果。\n1.5 倍になりました\nと報告された。") == [.paragraph("結果。\n1.5 倍になりました\nと報告された。")])
+    #expect(contents("導入した結果は\n\n2.5 億円を削減\n\nしたという。").contains(.paragraph("2.5 億円を削減")))
+}
+
+@Test func questionOnTheFirstLineIsKept() {
+    let question = "自分の端末でモデルを動かすことは、開発者にとって、いま本当に必要なことなのでしょうか"
+    for mark in ["？", "?"] {
+        let line = "そもそも、" + question + mark
+        #expect(contents("\(line)\n\n文。") == [.paragraph(line), .paragraph("文。")])
+    }
 }
 
 @Test func shortFirstLineIsNotATitle() {
@@ -86,14 +102,14 @@ private let numberedBody = """
 }
 
 @Test func plainHeadingsAreAtTheChapterLevel() {
-    let reading = Reading(body: "# 題\n文。\n### A\n文。\n\nまとめ\n文。\n4.1 小\n文。\n### B\n文。")
+    let reading = Reading(body: "# 題\n文。\n### 4. A\n文。\n\nまとめ\n文。\n4.1 小\n文。\n### B\n文。")
     #expect(reading.chapterTitles == ["題", "A", "まとめ", "B"])
     #expect(reading.rows.map(\.content).contains(.subheading("小")))
 }
 
-/// 「4.1 …」の形は、記号のない見出しが1つしかなくても、章にしない。
+/// 「4.1 …」の形は、章が1つしかなくても、章にしない。
 @Test func numberedSubheadingsAreNeverChapters() {
-    let reading = Reading(body: "文。\n\n考察\n4.1 小A\n文。\n4.2 小B\n文。")
+    let reading = Reading(body: "文。\n\n4. 考察\n4.1 小A\n文。\n4.2 小B\n文。")
     #expect(reading.chapterTitles == ["はじめに", "考察"])
 }
 
@@ -165,7 +181,7 @@ private let numberedBody = """
 // MARK: - リストの項目の見出し
 
 @Test(arguments: [
-    ("**名前**：説明", "名前", "説明"), ("**名前:** 説明", "名前", "説明"), ("**量に弱い。** 差分", "量に弱い", "差分"),
+    ("**名前**：説明", "名前", "説明"), ("**名前:** 説明", "名前", "説明"), ("**量に弱い。**差分", "量に弱い", "差分"), ("**量に弱い。** 差分", "量に弱い", "差分"),
     ("**名前**。説明", "名前", "説明"), ("**名前**. 説明", "名前", "説明"), ("**名前**:\n  説明", "名前", "説明"),
     ("**.NET** 対応", ".NET", "対応"), ("**必要ですか？** はい。", "必要ですか？", "はい。"),
     ("**名前** — 説明", "名前", "— 説明"), ("**名前**", "名前", ""), ("短い文。 続き。 後", "短い文", "続き。 後"),
@@ -176,7 +192,8 @@ func listItemHasATitle(source: String, title: String, text: String) {
 }
 
 @Test(arguments: [
-    "**Windows 用 Rex** はまだアルファ版です。", "**Fable 5**での検出", "**量に弱い。**差分", "**GPT-5**.6 の結果",
+    "**Windows 用 Rex** はまだアルファ版です。", "**Fable 5**での検出", "**GPT-5** から移行できる", "**Rust** より速い", "**朝** まで動く",
+    "結論は「まず試す。 次に測る」の順", "（注。 補足）の説明", "**GPT-5**.6 の結果",
     "ただの項目", "文。続き", "短い文。", "短。 続き", "**あ** 説明", "説明の**太字**", "**閉じない太字 説明", "太い**字。 途中**です",
     String(repeating: "あ", count: 45) + "。 続き", "**" + String(repeating: "あ", count: 61) + "** 続き",
 ])

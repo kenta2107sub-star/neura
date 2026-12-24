@@ -42,33 +42,35 @@ public struct Reading: Equatable, Sendable {
         /// つなげた章の題名の長さの上限。
         static let titleLimit = 120
 
-        /// 元の見出し。中身のない章の見出しは、次の章の見出しとつなげる。最初の見出しより前では空。
+        /// 中身のない章の見出しは、次の章の見出しとつなげる。最初の見出しより前では空。
         var headings: [String] = []
         var contents: [ReadingRow.Content] = []
 
         /// 章の帯を出さないときの見出し。
-        var heading: String { headings.map(Reading.withoutSectionNumber).joined(separator: "：") }
+        var heading: String { headings.joined(separator: "：") }
         /// アプリが番号を付けるので、元の番号を外した題名。
         var title: String {
-            headings.isEmpty ? "はじめに"
-                : headings.map { PlainHeadings.numbering(of: $0)?.title ?? $0 }.joined(separator: "：")
+            headings.isEmpty ? "はじめに" : headings.map(Self.withoutNumber).joined(separator: "：")
         }
         /// 区切り線だけなら、中身がないとみなす。
         var isEmpty: Bool { contents.allSatisfy { $0 == .divider } }
-    }
 
-    /// 「4.1 構成」の番号は、アプリが付ける章の番号とずれるので外す。「1. 手順」の番号は残す。
-    private static func withoutSectionNumber(_ heading: String) -> String {
-        guard let numbering = PlainHeadings.numbering(of: heading), numbering.isSub else { return heading }
-        return numbering.title
+        private static func withoutNumber(_ heading: String) -> String {
+            guard let numbering = PlainHeadings.numbering(of: heading), !numbering.isSection else { return heading }
+            return numbering.title
+        }
     }
 
     private static func chapters(of rows: [MarkdownRow], level chapterLevel: Int) -> [Chapter] {
         var chapters: [Chapter] = []
         var current = Chapter()
+        /// 直前の番号付きの章に、元から付いている番号。
+        var number: Int?
         for row in rows {
             switch row.block {
-            case .heading(let level, let text) where level <= chapterLevel:
+            case .heading(let level, let heading) where level <= chapterLevel:
+                let text = PlainHeadings.sectionTitle(of: heading, chapter: number) ?? heading
+                number = PlainHeadings.chapterNumber(of: heading) ?? number
                 if current.isEmpty, current.headings.isEmpty || current.heading.count + text.count < Chapter.titleLimit {
                     current = Chapter(headings: current.headings + [text])
                 } else {
@@ -76,7 +78,9 @@ public struct Reading: Equatable, Sendable {
                     current = Chapter(headings: [text])
                 }
             case .heading(_, let text):
-                current.contents.append(.subheading(withoutSectionNumber(text)))
+                // 「4.1 構成」の番号は、アプリが付ける章の番号とずれるので外す
+                let title = PlainHeadings.sectionTitle(of: text, chapter: number) ?? text
+                current.contents.append(.subheading(title))
             case .paragraph(let text):
                 current.contents += SentenceSplitter.paragraphs(text).map(ReadingRow.Content.paragraph)
             case .list(let items):

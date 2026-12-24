@@ -27,37 +27,34 @@ public struct ReadingListItem: Equatable, Sendable {
         guard (2...60).contains(bold.count) else { return nil }
         var title = bold[...]
         while let last = title.last, last.isWhitespace || "。.：:".contains(last) { title.removeLast() }
-        let isSentence = bold.last.map("。.：:？！?!".contains) ?? false
-        guard !title.isEmpty, let rest = explanation(after: text[end.upperBound...], isSentence: isSentence)
-        else { return nil }
+        guard !title.isEmpty, let rest = explanation(after: bold, text[end.upperBound...]) else { return nil }
         return (title.trimmingCharacters(in: .whitespaces), rest)
     }
 
     /// 太字の後の説明。間の記号は、分けて表示すると要らないので除く。太字から文が続くなら nil。
-    /// `isSentence` は、太字だけで文が終わっているか。
-    private static func explanation(after bold: Substring, isSentence: Bool) -> String? {
-        var rest = bold
+    private static func explanation(after bold: Substring, _ text: Substring) -> String? {
+        var rest = text
         if let first = rest.first, "：:。.".contains(first) {
             rest = rest.dropFirst()
             // 「**GPT-5**.6」のような名前の途中では分けない
             if first == ".", rest.first?.isWhitespace == false { return nil }
-        } else if let first = rest.first, !first.isWhitespace {
-            return nil
-        } else if !isSentence, let next = rest.first(where: { !$0.isWhitespace }), "はがをにでともへのや".contains(next) {
-            // 「**名前** は…」の助詞の前で分けると、文が切れる
-            return nil
+            return rest.trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        return rest.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let first = rest.first, !first.isWhitespace, bold.last != "。" { return nil }
+        let explanation = rest.trimmingCharacters(in: .whitespacesAndNewlines)
+        // 「**名前** は…」の助詞の前で分けると、文が切れる。太字だけで文が終わっていれば、助詞ではない
+        let particles = ["は", "が", "を", "に", "で", "と", "も", "へ", "の", "や", "から", "より", "まで"]
+        let isSentence = bold.last.map("。.：:？！?!".contains) ?? false
+        return !isSentence && particles.contains(where: explanation.hasPrefix) ? nil : explanation
     }
 
+    /// かっこ、行内コード、太字の外にある最初の「。」の後が空白なら、そこまでを見出しにする。
     private static func sentenceTitle(_ text: String) -> (title: String, text: String)? {
-        guard let end = text.firstIndex(of: "。") else { return nil }
-        let title = text[..<end]
-        let rest = text[text.index(after: end)...]
-        guard (3...44).contains(title.count), rest.first?.isWhitespace == true,
-              // 太字や行内コードの途中では分けない
-              title.components(separatedBy: "**").count % 2 == 1, title.filter({ $0 == "`" }).count % 2 == 0
-        else { return nil }
+        let sentences = SentenceSplitter.sentences(text)
+        guard let index = sentences.firstIndex(where: { $0.last == "。" }) else { return nil }
+        let title = sentences[...index].joined().dropLast()
+        let rest = String(sentences[(index + 1)...].joined())
+        guard (3...44).contains(title.count), !title.contains("。"), rest.first?.isWhitespace == true else { return nil }
         let trimmed = rest.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : (String(title), trimmed)
     }

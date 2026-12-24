@@ -21,7 +21,8 @@ public enum SentenceSplitter {
         return paragraphs.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
-    private static func sentences(_ text: String) -> [ArraySlice<Character>] {
+    /// 句点の後で分けた文。つなぐと元の文字に戻る。
+    static func sentences(_ text: String) -> [ArraySlice<Character>] {
         let characters = Array(text)
         let spans = Spans(characters)
         var sentences: [ArraySlice<Character>] = []

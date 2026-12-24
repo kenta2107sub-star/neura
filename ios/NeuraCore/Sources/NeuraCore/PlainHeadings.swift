@@ -15,6 +15,8 @@ enum PlainHeadings {
         /// 直前の空行でない行。コードの中の行は入れない。
         var previous: Int?
         var fence: MarkdownParser.Line.Fence?
+        /// 直前の番号付きの章に、元から付いている番号。
+        var chapter: Int?
         for (index, line) in lines.enumerated() where !line.isBlank {
             if let opened = fence {
                 if line.closes(opened) { fence = nil }
@@ -24,14 +26,21 @@ enum PlainHeadings {
             // 続きすぎた区切りの後からも、コードが始まる
             fence = (line.runawayParts?.last ?? line).openingFence
             guard fence == nil, let next = following[index] else { continue }
+            if let heading = line.heading, heading.level <= chapterLevel {
+                chapter = chapterNumber(of: heading.text) ?? chapter
+            }
             let isAfterBlank = index == 0 || lines[index - 1].isBlank
             if previous == nil, next > index + 1, isTitle(line) {
                 output[index] = ""
             } else if isHeading(line, next: lines[next], previous: previous.map { lines[$0] }) {
-                let isSub = numbering(of: line.content)?.isSub ?? false
-                guard isAfterBlank || isSub else { continue }
-                let level = min(isSub ? chapterLevel + 1 : chapterLevel, 6)
-                output[index] = String(repeating: "#", count: level) + " " + line.content
+                let isSection = sectionTitle(of: line.content, chapter: chapter) != nil
+                // 小数で始まる文は、見出しではない
+                guard isSection || (isAfterBlank && numbering(of: line.content)?.isSection != true) else { continue }
+                if !isSection { chapter = chapterNumber(of: line.content) ?? chapter }
+                let level = min(isSection ? chapterLevel + 1 : chapterLevel, 6)
+                // 見出しの終わりの「#」は記号とみなされるので、もう1つ付けて残す
+                let end = line.content.hasSuffix("#") ? " #" : ""
+                output[index] = String(repeating: "#", count: level) + " " + line.content + end
             }
         }
         return output.joined(separator: "\n")
@@ -52,7 +61,7 @@ enum PlainHeadings {
     private static func isTitle(_ line: MarkdownParser.Line) -> Bool {
         let text = line.content
         // 「。」が途中にある行は、題名ではなく文章
-        return titleLengths.contains(text.count) && !text.contains("。") && !endsWith("、．.，,!！:：…・", text)
+        return titleLengths.contains(text.count) && !text.contains("。") && !endsWith("、．.，,!！?？:：…・", text)
             && isPlain(line) && numbering(of: text) == nil
     }
 
@@ -64,8 +73,8 @@ enum PlainHeadings {
         guard line.indent == 0, text.count <= headingLimit, !endsWith("。、．.，,：:；;", text),
               !next.isSetextUnderline, !(line.hasPipe && next.isTableSeparator)
         else { return false }
-        if let numbering = numbering(of: text) {
-            return numbering.isSub || !isListItem(line, next: next, previous: previous)
+        if numbering(of: text)?.isSection == false {
+            return !isListItem(line, next: next, previous: previous)
         }
         let sentenceEnds = ["です", "ます", "でした", "ました", "ません", "だ", "！", "!", "…"]
         return isPlain(line) && !text.contains("。") && !sentenceEnds.contains(where: text.hasSuffix)
@@ -94,12 +103,26 @@ enum PlainHeadings {
         text.last.map(marks.contains) ?? false
     }
 
-    /// 「1. 課題」「4.1 構成」「4-1 構成」の、番号を除いた題名。
-    static func numbering(of text: String) -> (title: String, isSub: Bool)? {
+    /// 「4.1 構成」の番号が章の番号に続くときの、番号を除いた題名。「2.5 億円」のような数は番号とみなさない。
+    static func sectionTitle(of text: String, chapter: Int?) -> String? {
+        guard let numbering = numbering(of: text), numbering.isSection, numbering.number == chapter else { return nil }
+        return numbering.title
+    }
+
+    /// 章の見出しに付いた番号。「4 考察」のように、点がないものも含める。
+    static func chapterNumber(of text: String) -> Int? {
+        if let numbering = numbering(of: text) { return numbering.isSection ? nil : numbering.number }
+        let digits = text.prefix { $0.isASCII && $0.isNumber }
+        guard digits.count <= 2, text.dropFirst(digits.count).first?.isWhitespace == true else { return nil }
+        return Int(digits)
+    }
+
+    /// 「1. 課題」「4.1 構成」「4-1 構成」の、一番上の番号と、番号を除いた題名。
+    static func numbering(of text: String) -> (number: Int, title: String, isSection: Bool)? {
         func digits(_ text: Substring) -> Substring { text.prefix { $0.isASCII && $0.isNumber } }
         let major = digits(text[...])
         let rest = text.dropFirst(major.count)
-        guard (1...2).contains(major.count), let mark = rest.first, ".．-".contains(mark) else { return nil }
+        guard major.count <= 2, let number = Int(major), let mark = rest.first, ".．-".contains(mark) else { return nil }
         var title = rest.dropFirst()
         let minor = digits(title)
         if !minor.isEmpty {
@@ -111,6 +134,6 @@ enum PlainHeadings {
             return nil
         }
         let trimmed = title.trimmingCharacters(in: .whitespaces)
-        return trimmed.isEmpty ? nil : (trimmed, !minor.isEmpty)
+        return trimmed.isEmpty ? nil : (number, trimmed, !minor.isEmpty)
     }
 }
