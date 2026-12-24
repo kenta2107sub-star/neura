@@ -15,7 +15,7 @@ struct TermTableView: View {
         let widths = TableLayout.columnWidths(header: table.columns, rows: table.rows)
             .map { min(CGFloat($0) * unit, Self.maxColumnWidth) }
         ScrollView(.horizontal) {
-            Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 8) {
+            Grid(alignment: .topLeading, horizontalSpacing: 6, verticalSpacing: 8) {
                 TermTableHeader(columns: table.columns, widths: widths)
                 ForEach(table.rows.indices, id: \.self) { index in
                     Divider().gridCellUnsizedAxes(.horizontal)
@@ -24,6 +24,8 @@ struct TermTableView: View {
                         spokenText: table.spokenText(of: table.rows[index]))
                 }
             }
+            // 端まで動かしたときに、最後の列を画面の端から離す
+            .padding(.trailing, 20)
             .padding(.bottom, 8)
         }
     }

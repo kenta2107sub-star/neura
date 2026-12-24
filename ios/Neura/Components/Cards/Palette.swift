@@ -52,6 +52,8 @@ struct FieldPalette {
 /// 分野によらない色。
 enum Palette {
     static let page = Color(light: 0xFFFFFF, dark: 0x0C1020)
+    /// 設定の画面の地。行の囲み（`card`）が見える色。
+    static let form = Color(light: 0xEEF0F5, dark: 0x0C1020)
     static let card = Color(light: 0xFFFFFF, dark: 0x1B2338)
     /// 要点や箇条書きの囲み。
     static let box = Color(light: 0xEEF0F5, dark: 0x1B2338)

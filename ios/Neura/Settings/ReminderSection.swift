@@ -12,7 +12,7 @@ struct ReminderSection: View {
 
     var body: some View {
         // `Section` に付けた処理は、行ごとに呼ばれることがある。部品に付ける
-        Section("通知") {
+        SettingsSection("通知") {
             Toggle("毎日の通知", isOn: $isOn)
                 .accessibilityIdentifier("reminder-switch")
                 .onAppear { show() }

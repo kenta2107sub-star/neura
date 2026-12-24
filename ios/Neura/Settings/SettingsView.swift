@@ -13,6 +13,8 @@ struct SettingsView: View {
                 UpdateSection()
                 AboutSection()
             }
+            .scrollContentBackground(.hidden)
+            .background(Palette.form)
             .navigationTitle("設定")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -31,7 +33,7 @@ private struct UpdateSection: View {
     @State private var hasUpdated = false
 
     var body: some View {
-        Section("更新") {
+        SettingsSection("更新") {
             LabeledContent("最終更新", value: model.lastUpdatedText ?? "まだ更新していません")
             if model.isUpdating {
                 // 同じ部品を使い回すと、2回目から動かないことがある
@@ -59,7 +61,7 @@ private struct UpdateSection: View {
 @MainActor
 private struct AboutSection: View {
     var body: some View {
-        Section("このアプリについて") {
+        SettingsSection("このアプリについて") {
             LabeledContent("アプリの版", value: version)
             Text("記事は、Neura が毎日集めて GitHub で公開しているデータから取得します。")
             Text("用語の解説は、AIが出典をもとに作成しています。")

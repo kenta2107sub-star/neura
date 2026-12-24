@@ -5,11 +5,17 @@ import SwiftUI
 @MainActor
 struct TermNameText: View {
     let name: String
+    /// 短い用語名を、さらに大きく出す。
+    var isProminent = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 60
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
+            if isProminent, !typeSize.isAccessibilitySize {
+                text(scale: 1.6).lineLimit(1)
+                text(scale: 1.3).lineLimit(1)
+            }
             text(scale: 1).lineLimit(1)
             text(scale: 0.8).lineLimit(1)
             text(scale: 0.65).lineLimit(1)

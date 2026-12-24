@@ -8,21 +8,53 @@ struct TermReviewSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Section {
+        TermDetailSection("復習") {
+            // 上のカードは画面の外にあるので、押した結果をここにも出す
             TermStatusLabel(status: model.status(of: termID))
-            switch model.status(of: termID) {
-            case .unlearned:
-                AddToReviewButton(termID: termID)
-                Button("もう知っている") { model.markKnown(termID) }
-                    .accessibilityIdentifier("mark-known")
-            case .reviewing:
-                if let day = model.nextReviewText(of: termID) { Text("次の復習：\(day)") }
-                RemoveFromReviewButton(termID: termID)
-            case .known:
-                AddToReviewButton(termID: termID)
+            Group {
+                switch model.status(of: termID) {
+                case .unlearned:
+                    // 文字が大きいときは縦に並べる
+                    ViewThatFits(in: .horizontal) {
+                        // 横に並べるときは、言葉の途中で改行しない
+                        HStack(spacing: 10) { unlearnedButtons }.lineLimit(1)
+                        VStack(spacing: 10) { unlearnedButtons }
+                    }
+                case .reviewing:
+                    if let day = model.nextReviewText(of: termID) { Text("次の復習：") + Text(day).bold() }
+                    RemoveFromReviewButton(termID: termID)
+                case .known:
+                    AddToReviewButton(termID: termID)
+                }
             }
-        } header: {
-            TermSectionHeader("復習")
+            .padding(.top, 4)
+        }
+    }
+
+    @ViewBuilder private var unlearnedButtons: some View {
+        AddToReviewButton(termID: termID)
+        Button { model.markKnown(termID) } label: { Text("もう知っている").frame(maxWidth: .infinity) }
+            .buttonStyle(PillButtonStyle(.plain))
+            .accessibilityIdentifier("mark-known")
+    }
+}
+
+/// 学習の状態。色を使わず、印と文字で示す。
+@MainActor
+struct TermStatusLabel: View {
+    let status: TermStatus
+
+    var body: some View {
+        Label(status.title, systemImage: symbol)
+            .font(.subheadline)
+            .foregroundStyle(Palette.note)
+    }
+
+    private var symbol: String {
+        switch status {
+        case .unlearned: "circle"
+        case .reviewing: "arrow.triangle.2.circlepath"
+        case .known: "checkmark.circle"
         }
     }
 }
@@ -33,7 +65,8 @@ private struct AddToReviewButton: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Button("復習に加える") { model.addToReview(termID) }
+        Button { model.addToReview(termID) } label: { Text("復習に加える").frame(maxWidth: .infinity) }
+            .buttonStyle(PillButtonStyle(.primary))
             .accessibilityIdentifier("add-to-review")
     }
 }
@@ -46,13 +79,16 @@ private struct RemoveFromReviewButton: View {
     @State private var isConfirming = false
 
     var body: some View {
-        Button("復習から外す", role: .destructive) { isConfirming = true }
-            .accessibilityIdentifier("remove-from-review")
-            .confirmationDialog("復習から外しますか？", isPresented: $isConfirming, titleVisibility: .visible) {
-                Button("外す", role: .destructive) { model.removeFromReview(termID) }
-                Button("キャンセル", role: .cancel) {}
-            } message: {
-                Text("これまでの復習の進み具合は消えます。")
-            }
+        Button(role: .destructive) { isConfirming = true } label: {
+            Text("復習から外す").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PillButtonStyle(.plain))
+        .accessibilityIdentifier("remove-from-review")
+        .confirmationDialog("復習から外しますか？", isPresented: $isConfirming, titleVisibility: .visible) {
+            Button("外す", role: .destructive) { model.removeFromReview(termID) }
+            Button("キャンセル", role: .cancel) {}
+        } message: {
+            Text("これまでの復習の進み具合は消えます。")
+        }
     }
 }

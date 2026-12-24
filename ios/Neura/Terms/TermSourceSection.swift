@@ -6,39 +6,21 @@ import SwiftUI
 struct TermSourceSection: View {
     let sources: [TermSource]
     let open: (URL) -> Void
-
-    var body: some View {
-        if !sources.isEmpty {
-            Section {
-                ForEach(sources.indices, id: \.self) { index in
-                    TermSourceRow(source: sources[index], open: open)
-                        .accessibilityIdentifier("source-\(index)")
-                }
-            } header: {
-                TermSectionHeader("出典")
-            }
-        }
-    }
-}
-
-@MainActor
-private struct TermSourceRow: View {
-    let source: TermSource
-    let open: (URL) -> Void
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Button { open(source.url) } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(source.title)
-                Group {
-                    Text(source.url.host() ?? "")
-                    Text("確認日：\(source.retrievedAt.displayText(today: model.todayJST))")
+        if !sources.isEmpty {
+            TermDetailSection("出典") {
+                ForEach(sources.indices, id: \.self) { index in
+                    let source = sources[index]
+                    TermDetailRow {
+                        TermWebLink(
+                            title: source.title, url: source.url,
+                            note: "確認日：\(source.retrievedAt.displayText(today: model.todayJST))", open: open)
+                            .accessibilityIdentifier("source-\(index)")
+                    }
                 }
-                .font(.caption)
-                .foregroundStyle(Color.secondary)
             }
-            .multilineTextAlignment(.leading)
         }
     }
 }
@@ -51,20 +33,37 @@ struct TermOriginSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Section {
-            if let article = model.library.article(url: url) {
-                ArticleRow(article: article)
-            } else {
-                Button { open(url) } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("元の記事を開く")
-                        Text(url.host() ?? "").font(.caption).foregroundStyle(Color.secondary)
-                    }
+        TermDetailSection("この用語を見つけた記事") {
+            TermDetailRow {
+                if let article = model.library.article(url: url) {
+                    ArticleRow(article: article)
+                } else {
+                    TermWebLink(title: "元の記事を開く", url: url, note: nil, open: open)
+                        .accessibilityIdentifier("open-source-article")
                 }
-                .accessibilityIdentifier("open-source-article")
             }
-        } header: {
-            TermSectionHeader("この用語を見つけた記事")
+        }
+    }
+}
+
+/// Web ページを開く行。題名の下に、ホスト名と補足を出す。
+@MainActor
+private struct TermWebLink: View {
+    let title: String
+    let url: URL
+    let note: String?
+    let open: (URL) -> Void
+
+    var body: some View {
+        Button { open(url) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).fontWeight(.semibold).foregroundStyle(Color("AccentColor"))
+                Text([url.host(), note].compactMap { $0 }.joined(separator: "、"))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.note)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
     }
 }

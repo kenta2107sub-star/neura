@@ -16,7 +16,7 @@ struct TableBlock: View {
         let widths = TableLayout.columnWidths(header: header, rows: rows)
             .map { min(CGFloat($0) * unit, Self.maxColumnWidth) }
         ScrollView(.horizontal) {
-            Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 8) {
+            Grid(alignment: .topLeading, horizontalSpacing: 6, verticalSpacing: 8) {
                 TableRowCells(cells: header, widths: widths, font: .subheadline.bold())
                 ForEach(rows.indices, id: \.self) { index in
                     Divider().gridCellUnsizedAxes(.horizontal)
@@ -25,6 +25,8 @@ struct TableBlock: View {
             }
             .padding(.bottom, 8)
         }
+        // 右に続きがあることが分かるように、画面の端まで見せる
+        .scrollClipDisabled()
     }
 }
 

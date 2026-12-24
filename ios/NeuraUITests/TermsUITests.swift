@@ -15,6 +15,7 @@ final class TermsUITests: XCTestCase {
         field.typeText("検索拡張生成")
         XCTAssertTrue(app.waitUntilGone(app.buttons["term-moe"]))
         XCTAssertTrue(app.buttons["term-rag"].exists)
+        XCTAssertFalse(app.staticTexts[collected(0)].exists)
         field.typeText("zzzz")
         XCTAssertTrue(app.staticTexts["見つかりませんでした"].waitForExistence(timeout: uiTimeout))
     }
@@ -52,6 +53,7 @@ final class TermsUITests: XCTestCase {
         let app = openTerms()
         let row = app.buttons["term-rag"]
         XCTAssertTrue(row.label.contains("未学習"))
+        XCTAssertTrue(app.staticTexts[collected(0)].exists)
         open("rag", in: app)
         let add = app.buttons["add-to-review"]
         XCTAssertTrue(app.reveal(add))
@@ -61,6 +63,7 @@ final class TermsUITests: XCTestCase {
         app.goBack()
         XCTAssertTrue(row.waitForExistence(timeout: uiTimeout))
         XCTAssertTrue(app.waitUntil { row.label.contains("復習中") })
+        XCTAssertTrue(app.staticTexts[collected(1)].exists)
 
         open("rag", in: app)
         let remove = app.buttons["remove-from-review"]
@@ -74,6 +77,7 @@ final class TermsUITests: XCTestCase {
         app.goBack()
         XCTAssertTrue(row.waitForExistence(timeout: uiTimeout))
         XCTAssertTrue(app.waitUntil { row.label.contains("未学習") })
+        XCTAssertTrue(app.staticTexts[collected(0)].exists)
     }
 
     @MainActor
@@ -83,7 +87,10 @@ final class TermsUITests: XCTestCase {
         XCTAssertTrue(app.reveal(app.staticTexts["この用語が出た記事"]))
         XCTAssertFalse(app.staticTexts["関連する用語"].exists)
         XCTAssertTrue(app.reveal(app.staticTexts["この用語を見つけた記事"]))
-        let article = app.buttons.matching(identifier: "article-https://example.com/articles/moe-paper").firstMatch
+        // 同じ記事が「この用語が出た記事」にもある。調べ終わって数が決まってから、後のほうを押す
+        XCTAssertTrue(app.waitUntilGone(app.staticTexts["記事を調べています"]))
+        let articles = app.buttons.matching(identifier: "article-https://example.com/articles/moe-paper")
+        let article = articles.element(boundBy: articles.count - 1)
         XCTAssertTrue(app.reveal(article))
         article.tap()
         XCTAssertTrue(app.staticTexts["article-title"].waitForExistence(timeout: uiTimeout))
@@ -119,6 +126,8 @@ final class TermsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["通信できる場所で更新してください"].waitForExistence(timeout: uiTimeout))
         XCTAssertTrue(app.buttons["再試行"].exists)
     }
+
+    private func collected(_ count: Int) -> String { "集まったカード \(count)枚 / 3枚" }
 
     @MainActor
     private func openTerms() -> XCUIApplication {
