@@ -38,6 +38,11 @@ extension XCUIApplication {
     }
 
     @MainActor
+    func wait(seconds: TimeInterval) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+
+    @MainActor
     func waitUntil(_ condition: () -> Bool) -> Bool {
         let limit = Date().addingTimeInterval(uiTimeout)
         while Date() < limit {

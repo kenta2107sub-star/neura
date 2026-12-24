@@ -14,7 +14,7 @@ struct NoContentView: View {
                 Label("通信できる場所で更新してください", systemImage: "wifi.slash")
             } actions: {
                 Button("再試行") { Task { await model.refresh(force: true) } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PillButtonStyle(.primary))
             }
         } else if model.lastUpdated == nil {
             // 起動した直後
@@ -37,7 +37,7 @@ struct UpdateFailureNotice: View {
                 if let text = model.lastUpdatedText { Text("最終更新：\(text)") }
             }
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.note)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("update-failure")
         }

@@ -66,10 +66,13 @@ final class TodayUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["項目"].exists)
         XCTAssertFalse(app.staticTexts["AIが出典をもとに作成"].exists)
 
-        app.buttons["答えを見る"].tap()
+        app.buttons["めくる"].tap()
         XCTAssertTrue(app.staticTexts["review-short"].waitForExistence(timeout: uiTimeout))
         XCTAssertTrue(app.staticTexts["項目"].exists)
         XCTAssertTrue(app.staticTexts["AIが出典をもとに作成"].exists)
+        // 表の用語名は、裏を出した後は見つからない
+        XCTAssertEqual(app.staticTexts.matching(identifier: "review-term").count, 1)
+        XCTAssertFalse(app.buttons["めくる"].exists)
         for answer in ["忘れた", "あいまい", "覚えた"] {
             XCTAssertTrue(app.buttons[answer].isHittable, answer)
         }
@@ -184,8 +187,11 @@ final class TodayUITests: XCTestCase {
 
     @MainActor
     private func answer(_ choice: String, in app: XCUIApplication) {
-        app.buttons["答えを見る"].tap()
+        // 前の操作から0.4秒の間は、続けて押したとみなして受け付けない
+        app.wait(seconds: 0.5)
+        app.buttons["めくる"].tap()
         XCTAssertTrue(app.buttons[choice].waitForExistence(timeout: uiTimeout))
+        app.wait(seconds: 0.5)
         app.buttons[choice].tap()
     }
 }

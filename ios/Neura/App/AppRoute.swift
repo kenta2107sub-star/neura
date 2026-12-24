@@ -13,11 +13,19 @@ extension View {
     /// `NavigationLink(value: AppRoute)` の行き先。各タブの `NavigationStack` の一番上の画面に付ける。
     @MainActor func appDestinations() -> some View {
         navigationDestination(for: AppRoute.self) { route in
-            switch route {
-            case .article(let id): ArticleDestination(articleID: id)
-            case .term(let id): TermDetailView(termID: id)
+            Group {
+                switch route {
+                case .article(let id): ArticleDestination(articleID: id)
+                case .term(let id): TermDetailView(termID: id)
+                }
             }
+            .contentTint()
         }
+    }
+
+    /// 押せる文字を、いつもの色にする。「今日」の `NavigationStack` は、戻るボタンのために色を変えている。
+    @MainActor func contentTint() -> some View {
+        tint(Color("AccentColor"))
     }
 }
 
