@@ -15,11 +15,16 @@ struct InlineText: View {
     /// `marks` の位置は、Markdown の記号を除いた文字で数える。
     nonisolated static func attributed(_ source: String, marks: TextMarks = TextMarks()) -> AttributedString {
         var text = parsed(source)
-        let numbers = marks.numbers.compactMap { text.range(ofCharacters: $0) }
+        let numbers = marks.numbers.compactMap { text.range(ofCharacters: $0) }.flatMap { range in
+            text[range].runs.map { (range: $0.range, intent: $0.inlinePresentationIntent ?? []) }
+        }
         let terms = marks.terms.compactMap { term in
             text.range(ofCharacters: term.range).map { (range: $0, link: TermLink.url(for: term.termID)) }
         }
-        for range in numbers { text[range].inlinePresentationIntent = .stronglyEmphasized }
+        // 元からある斜体や取り消し線は残す
+        for number in numbers {
+            text[number.range].inlinePresentationIntent = number.intent.union(.stronglyEmphasized)
+        }
         for term in terms {
             text[term.range].link = term.link
             text[term.range].underlineStyle = Text.LineStyle(pattern: .solid)

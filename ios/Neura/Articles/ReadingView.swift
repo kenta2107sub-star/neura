@@ -33,10 +33,13 @@ struct ReadingView<Intro: View, Footer: View>: View {
                 if let reading {
                     if reading.chapterTitles.isEmpty { BodyTitle(isEmpty: reading.rows.isEmpty) }
                     ForEach(reading.rows) { row in
-                        ReadingRowView(row: row, marks: marks[row.id])
-                            .background {
-                                if row.chapter != nil { PositionProbe(row: row.id, position: position) }
-                            }
+                        // 種類で中身が変わる行も、いつも1つの部品にする
+                        VStack(alignment: .leading, spacing: 0) {
+                            ReadingRowView(row: row, marks: marks[row.id])
+                        }
+                        .background {
+                            if row.chapter != nil { PositionProbe(row: row.id, position: position) }
+                        }
                     }
                     footer
                         .background { PositionProbe(row: reading.rows.last?.id, position: position) }

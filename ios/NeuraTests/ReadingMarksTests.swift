@@ -54,6 +54,19 @@ final class ReadingMarksTests: XCTestCase {
         XCTAssertEqual(marks[2], TextMarks())
     }
 
+    /// 数値を太字にしても、元からある取り消し線と斜体は残る。
+    func testNumberKeepsExistingEmphasis() {
+        func intents(_ source: String) -> [InlinePresentationIntent?] {
+            let numbers = TextEmphasis.numberRanges(in: InlineText.searchable(source))
+            return InlineText.attributed(source, marks: TextMarks(numbers: numbers))
+                .runs.map(\.inlinePresentationIntent)
+        }
+        XCTAssertEqual(intents("~~$13~~ $9"), [[.strikethrough, .stronglyEmphasized], nil, .stronglyEmphasized])
+        XCTAssertEqual(intents("*40%*"), [[.emphasized, .stronglyEmphasized]])
+        // 一部だけが斜体の数値
+        XCTAssertEqual(intents("*4*0%"), [[.emphasized, .stronglyEmphasized], .stronglyEmphasized])
+    }
+
     func testMarksOutsideTheTextAreIgnored() {
         let text = InlineText.attributed("短い", marks: TextMarks(numbers: [1..<9, 5..<6]))
         XCTAssertEqual(text, InlineText.attributed("短い"))

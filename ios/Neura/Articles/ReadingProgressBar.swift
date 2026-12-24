@@ -28,8 +28,9 @@ struct PositionProbe: View {
             let frame = geometry.frame(in: .named(ReadingPosition.space))
             // 帯に隠れない一番上の場所を調べる
             let isAtTop = frame.minY <= ReadingProgressBar.height && frame.maxY > ReadingProgressBar.height
-            Color.clear.onChange(of: isAtTop, initial: true) { _, isAtTop in
-                if isAtTop { position.row = row }
+            // 上にある間は動くたびに確かめ、変化を1回逃しても直るようにする
+            Color.clear.onChange(of: isAtTop ? frame.minY : nil, initial: true) { _, top in
+                if top != nil, position.row != row { position.row = row }
             }
         }
     }
@@ -48,6 +49,8 @@ struct ReadingProgressBar: View {
         if let row = position.row, reading.rows.indices.contains(row), let chapter = reading.rows[row].chapter {
             let title = InlineText.plain(reading.chapterTitles[chapter - 1])
             let count = reading.chapterTitles.count
+            // 短い本文では、前の章を読んでいるときから終わりが見える
+            let isFinished = position.isAtEnd && chapter == count
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Text(title).bold().lineLimit(1).foregroundStyle(Palette.ink)
@@ -60,7 +63,7 @@ struct ReadingProgressBar: View {
                 .font(.footnote)
                 .padding(.horizontal, 20)
                 .frame(maxHeight: .infinity)
-                ProgressLine(progress: position.isAtEnd ? 1 : reading.rows[row].progress).frame(height: 4)
+                ProgressLine(progress: isFinished ? 1 : reading.rows[row].progress).frame(height: 4)
             }
             .frame(height: Self.height)
             .background(Palette.card)
