@@ -2,17 +2,26 @@
 
 Neura の記事と用語を読み、1日1語を覚えて復習する、自分用の iPhone アプリ。設計は [`design/neura_ios_design.md`](../design/neura_ios_design.md) を参照。
 
-> **2026-12-23 時点で、アプリ本体は一度も Xcode でビルドしていない。** 計算とデータ取得（`NeuraCore`）は Linux で279件のテストに成功している。画面は、iOS の部品に似せた代用品での型の確認までしか行っていない。
+> **2026-12-24 時点で、アプリ本体は一度も Xcode でビルドしていない。** 計算とデータ取得（`NeuraCore`）は Linux で279件のテストに成功している。画面は、iOS の部品に似せた代用品での型の確認（Swift 5.9 と 6.2）までしか行っていない。
 
 ## 必要なもの
 
-- Xcode 26 以降が動く Mac
+- Xcode 15.2 以降（Swift 5.9 以降）が動く Mac
 - iOS 17 以降の iPhone
 - Apple Developer Program のチーム ID
 
 ## 最初の設定（iPhone に入れる前に必ず行う）
 
-`ios/Config/Local.xcconfig` を作り、次の2行を書く。このファイルは Git に入らない。
+1. **ほかの作業に使っていない、専用のフォルダに置く。** 以下のコマンドは、すべてそのフォルダの一番上で実行する。
+
+```
+git clone https://github.com/kenta2107sub-star/neura.git ~/neura-ios
+cd ~/neura-ios
+```
+
+2. `ios/` フォルダがなければ、アプリのブランチ（`codex/neura-ios-core`）に切り替える
+3. Xcode → Settings → Accounts で、Apple Developer Program のアカウントにサインインしていることを確かめる
+4. `ios/Config/Local.xcconfig` を作り、次の2行を書く。このファイルは Git に入らないので、フォルダを作り直したときは書き直す
 
 ```
 DEVELOPMENT_TEAM = あなたのチームID
@@ -24,27 +33,59 @@ PRODUCT_BUNDLE_IDENTIFIER = com.自分の名前など.neura
 
 ## iPhone に入れる
 
-1. `ios/Neura.xcodeproj` を Xcode で開く
-2. iPhone を Mac につなぎ、上部の実行先で iPhone を選ぶ
-3. ▶ を押す。iPhone 側でデベロッパモードを求められたら、案内に沿ってオンにする
+Xcode 15.2 から iOS 27 の iPhone へは、付属の `devicectl` での導入に失敗した記録がある（2026-12-08）。そのため、ビルドと導入を分ける。
 
-更新するときは、最新のコードを取得してから同じ手順で入れる。**アプリを削除すると、復習、既読、お気に入りの記録も消える。** 上書きなら残る。
+1. ビルドする。初回は、証明書などの作成のために確認が出る場合がある
+
+```
+xcodebuild build -project ios/Neura.xcodeproj -scheme Neura -configuration Release \
+  -destination 'generic/platform=iOS' -derivedDataPath "$HOME/neura-build" -allowProvisioningUpdates
+```
+
+2. iPhone を USB でつなぎ、できた `~/neura-build/Build/Products/Release-iphoneos/Neura.app` を、USB 経由（InstallationProxy）で入れる
+3. 開くときにデベロッパモードを求められたら、iPhone の「設定」→「プライバシーとセキュリティ」でオンにする
+
+Xcode の画面でビルドする場合は、実行先に「Any iOS Device」を選んで Product → Build を行う。できるのは動作の遅い Debug 版なので、普段使うものは上のコマンドで作る。
+
+Xcode の ▶ と、iPhone の上でのデバッグは使えない見込み。動きを調べるときは、シミュレーターを使う（Xcode 15.2 では iOS 17.2）。
+
+更新するときは、`git pull` で最新のコードを取得してから、同じ手順で入れる。**アプリを削除すると、復習、既読、お気に入りの記録も消える。** 上書きなら残る。
 
 ## 用語が出ないとき
 
-`docs/data/terms.json` が `main` に入るまで、用語と復習は空になる。その前に画面を試すには、Xcode の Product → Scheme → Edit Scheme → Run → Arguments に `-uiTesting standard` または `-uiTesting review` を加える。本物の記録とは別のデータで動く。試した後は外す。
+`docs/data/terms.json` が `main` に入るまで、用語と復習は空になる。その前に画面を試すには、シミュレーターを選び、Xcode の Product → Scheme → Edit Scheme → Run → Arguments に `-uiTesting standard` または `-uiTesting review` を加える。本物の記録とは別のデータで動く。試した後は外す。
 
 ## テスト
 
 | 対象 | 実行方法 |
 |---|---|
-| `NeuraCore` | `cd ios/NeuraCore` の後に `swift test` |
+| `NeuraCore` | Swift 6 以降で、`cd ios/NeuraCore` の後に `swift test` |
 | アプリと画面 | Xcode で実行先にシミュレーターを選び、Product → Test |
 
-画面のテストは、普段使う iPhone ではなくシミュレーターで行う。GitHub に送ると、`.github/workflows/ios.yml` でも同じテストが動く。
+**`NeuraCore` のテストは、Xcode 15.2 の Mac では動かない**（Swift Testing を使うため）。アプリのビルドには影響しない。Docker がある環境なら、リポジトリの一番上のフォルダで次を実行する。
+
+```
+docker run --rm -v "$PWD:/repo" -w /repo/ios/NeuraCore swift:6.2 swift test
+```
+
+画面のテストは、普段使う iPhone ではなくシミュレーターで行う。GitHub に送ると、`.github/workflows/ios.yml` で、新しい Xcode を使ってすべてのテストが動く。
+
+## ファイルや設定を変えるとき
+
+`Neura/`、`NeuraTests/`、`NeuraUITests/` のファイルを加える、消す、名前を変えるときは、その後にプロジェクトを作り直す。
+
+```
+python3 ios/tools/generate_project.py
+```
+
+- `project.pbxproj` は、手や Xcode の画面では変えない。次に作り直したときに消える。ビルドの設定は、`generate_project.py` か `Config/Base.xcconfig` で変える。
+- 作り直していないと、GitHub の確認（`--check`）が失敗する。
+- `NeuraCore/` のファイルには、作り直しはいらない。
+- Xcode 15.2 でビルドできるように、Swift 6 だけの書き方と、iOS 17.2 より新しい部品は使わない。画面の型（`View` など）には `@MainActor` を付ける（付け忘れは `--check` で見つかる）。
 
 ## 構成
 
 - `NeuraCore/`：データの型、検索、今日の用語、復習の日付、取得と保存、画面の状態
 - `Neura/`：画面、個人の記録（SwiftData）、通知
 - `NeuraTests/`、`NeuraUITests/`：アプリと画面のテスト
+- `tools/`：Xcode のプロジェクトを作るスクリプト

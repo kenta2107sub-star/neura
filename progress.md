@@ -18,7 +18,7 @@ Phase 8以降：iOSアプリと学習データの追加（Neura側はローカ�
 最終更新：2026-12-23
 ```
 
-**Mac で続ける場合は、最初に `design/plans/2026-12-23-mac-handover.md` を読む。** iOSアプリの画面までのコードは `codex/neura-ios-core` にある。アプリ本体は Xcode で未ビルド。
+**Mac で続ける場合は、最初に `design/plans/2026-12-23-mac-handover.md` を読む。** iOSアプリの画面までのコードは `codex/neura-ios-core` にある。アプリ本体は Xcode で未ビルド。2026-12-24 に、ユーザーの Mac で使える Xcode 15.2（Swift 5.9）向けへ作り替えた。
 
 2026-12-23：iOSアプリの設計書 `design/neura_ios_design.md`（承認済み）と実装計画2件（`design/plans/`）を作成し、実装を始めた。
 

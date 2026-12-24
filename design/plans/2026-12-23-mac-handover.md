@@ -1,4 +1,4 @@
-# Mac への引き継ぎ（2026-12-23）
+# Mac への引き継ぎ（2026-12-23、2026-12-24 に Xcode 15.2 向けへ更新）
 
 クラウドで進めた iOS アプリと学習データの作業を、Mac の Claude Code で続けるための文書。
 **続きを担当する Claude へ：最初にこの文書を最後まで読む。** 続けて `progress.md`、`design/neura_ios_design.md`、`design/plans/` の2つの計画、`ios/README.md` を読む。
@@ -10,12 +10,20 @@
 | `codex/neura-learning-data` | Neura 側。本文の修正、用語、OSS、毎日の処理、設計書と README | Python 691件、Node.js 13件のテストに成功。全体のレビュー済み | GitHub Actions、実際の Gemini、実際の README の応答、出典 URL 137件 |
 | `codex/neura-ios-core` | 上のブランチの内容に、iOS アプリを加えたもの | `NeuraCore` の279件のテストに成功。全体のレビュー済み | **アプリ本体は一度も Xcode でビルドしていない。** 画面のテスト、実機での動作、見た目 |
 
-どちらも GitHub には送っていない。`main` は `ea3c177` のまま。
+どちらも GitHub には送っていない。作った時点の `main` は `ea3c177`。
+
+### Mac と iPhone の条件（2026-12-24 に確認）
+
+- macOS 13.7.8、Intel、メモリ8GB。使える Xcode は 15.2 まで（Swift 5.9、iOS 17.2 SDK）。**Xcode と macOS は更新できない前提で進める**
+- iPhone 12 Pro Max、iOS 27.2.1。Xcode 15.2 付属の `devicectl` では導入に失敗し、USB 経由（InstallationProxy）では成功した記録がある。Neura でも、その記録と同じ方法を使う
+- 実機でのデバッグは使えない見込み。不具合は、シミュレーター（iOS 17.2）と、アプリ内の表示で調べる
+- アプリは Xcode 15.2 向けに作り替え済み。代用品を使った Swift 5.9 での型の確認と、全ソースのレビューまで終わっている。今後の iOS の更新で導入できなくなった場合は、GitHub Actions の新しい Xcode と TestFlight に切り替えられる
 
 ## 2. 守ること
 
 - **push、PR の作成、`main` への反映は、1回ごとにユーザーの承認を得る。** force push は使わない（`AGENTS.md`）。
 - リポジトリは公開されている。チーム ID、API キー、個人情報をコミットしない。
+- **Mac にすでにある `neura` フォルダには触らない。** 未送信のコミットがある。作業は専用のフォルダ（`~/neura-ios`）だけで行う。
 - 設計書にない動作を加えるときは、先に設計書を直してユーザーに確認する。
 - Superpowers が使える場合は、不具合には systematic-debugging、完了の報告の前には verification-before-completion を使う。
 
@@ -26,13 +34,17 @@
 ### A. アプリ（Mac だけで始められる）
 
 1. `ios/README.md` の「最初の設定」に沿って、ユーザーと `Local.xcconfig` を作る。識別名は後から変えない
-2. アプリ本体をビルドし、エラーを直す。先に見る箇所：
-   - `RecordSchema.swift`（SwiftData）、`SystemNotificationCenter.swift`（必要なら `@preconcurrency import UserNotifications`）
-   - `NeuraTests` で未定義のシンボルが出たら、このターゲットに `NeuraCore` を加える
-3. シミュレーターで `NeuraTests` を実行する。`URLSessionClientTests` の3件は、どの環境でもまだ成功したことがない
-4. シミュレーターで画面のテストを実行する。iOS 26 ではタブの見つけ方が違う場合がある（`UITestSupport.swift`）
-5. 計画の Task 12 の残りを行う：ライト、ダーク、最大の文字サイズの画像、`performAccessibilityAudit()`。画像をユーザーに見せて確認する
-6. iPhone に入れ、下の「実機で確かめること」を行う
+2. 先にシミュレーター向けにビルドし（署名が不要）、エラーを直す。起きやすい順の候補と直し方：
+   - `Missing package product 'NeuraCore'`：同じフォルダを開いた別の Xcode を閉じ、File → Packages → Reset Package Caches
+   - メインアクターに関するエラー：その型か関数に `@MainActor` を付ける。通知の delegate のメソッドは `nonisolated`
+   - `@Model` や `#Predicate` の展開のエラー（`RecordSchema.swift`、`RecordStore.swift`）：型名を省略せず、クロージャの引数に名前を付ける
+   - 式が複雑すぎるというエラー：画面を小さく分ける
+   - `NeuraTests` の未定義のシンボル：`ios/tools/generate_project.py` で、このターゲットにも `NeuraCore` を加える
+3. 直したら `python3 ios/tools/generate_project.py --check` を実行する。Swift 6 でも通る書き方を保つ（GitHub Actions は新しい Xcode で確認する）
+4. シミュレーターで `NeuraTests` を実行する。`URLSessionClientTests` の3件は、どの環境でもまだ成功したことがない。`NeuraCore` のテストは、この Mac では動かない
+5. シミュレーターで画面のテストを実行する。メモリが8GBなので、1つずつ実行する
+6. 計画の Task 12 の残りを行う：ライト、ダーク、最大の文字サイズの画像、`performAccessibilityAudit()`。画像をユーザーに見せて確認する
+7. Release でビルドして iPhone に入れ、下の「実機で確かめること」を行う。証明書や識別名の登録が発生する前に、ユーザーに説明して承認を得る
 
 ### B. Neura（GitHub への送信が必要）
 
@@ -50,7 +62,7 @@
 - 初回の起動（遅い通信、通信なし、再試行）と、2回目の更新で失敗の表示が出ないこと
 - 新しい版を上書きしても、復習の記録が残ること
 - 「覚える」と「もう知っている」が別々に反応し、翌日に復習が出ること
-- 小さい画面で、復習の3つのボタンの文字が切れないこと
+- 復習の3つのボタンの文字が切れないこと。iOS 27 で、タブ、検索欄、下のボタンの見え方が崩れないこと
 - 通知：許可、拒否、iOS の設定での取り消し、2日続けて届くこと、押すと「今日」が開くこと
 - 10月3日の長い記事、10月7日の横に長いコード、本文中の HTML が文字として出ること
 - VoiceOver：答えを見た後の読み上げ位置、「コピーしました」
@@ -117,5 +129,5 @@
 - コピーの直後に画面を動かすと、読み上げがもう一度流れる場合がある
 - 用語の「出た記事」は、該当がないと見出しが一度出てから消える
 - 日付の秒より細かい部分は、保存し直すと失われる
-- 表示の幅を広げた設定の小さい iPhone では、復習のボタンの文字が切れる可能性がある
+- 「画面表示の拡大」と大きな文字を併用すると、復習のボタンの文字が切れる可能性がある
 - `TermsUITests.swift` の71、84、86行付近は、最初の実行で不安定になる可能性がある

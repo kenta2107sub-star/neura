@@ -341,9 +341,27 @@ def project_text():
     return "\n".join(lines) + "\n"
 
 
+def views_without_main_actor():
+    """`@MainActor` のない画面の型。iOS 17 の SDK では `body` だけが対象なので、Xcode 15.2 でエラーになる。"""
+    declaration = re.compile(
+        r"^[ \t]*(?:(?:private|fileprivate|internal|public) )?struct (\w+)[^{\n]*:[^{]*"
+        r"\b(?:View|ViewModifier|App|UIViewControllerRepresentable)\b", re.MULTILINE)
+    missing = []
+    for path in sorted((ROOT / APP).rglob("*.swift")):
+        text = path.read_text(encoding="utf-8")
+        for found in declaration.finditer(text):
+            before = text[:found.start()].rstrip("\n").rsplit("\n", 1)[-1]
+            if "@MainActor" not in before + found.group(0):
+                missing.append(f"{path.relative_to(ROOT)}: {found.group(1)}")
+    return missing
+
+
 def main(arguments):
     if arguments not in ([], ["--check"]):
         raise SystemExit("使い方: python3 ios/tools/generate_project.py [--check]")
+    missing = views_without_main_actor()
+    if missing:
+        raise SystemExit("[ERROR] generate_project: @MainActor がない画面の型: " + ", ".join(missing))
     text = project_text()
     current = PROJECT.read_text(encoding="utf-8") if PROJECT.exists() else ""
     if text == current:
