@@ -2,7 +2,7 @@
 
 Neura の記事と用語を読み、1日1語を覚えて復習する、自分用の iPhone アプリ。設計は [`design/neura_ios_design.md`](../design/neura_ios_design.md) を参照。
 
-> **2026-12-24 時点で、アプリ本体は一度も Xcode でビルドしていない。** 計算とデータ取得（`NeuraCore`）は Linux で279件のテストに成功している。画面は、iOS の部品に似せた代用品での型の確認（Swift 5.9 と 6.2）までしか行っていない。
+> **2026-12-24 時点で、アプリ本体は一度も Xcode でビルドしていない。** 計算とデータ取得（`NeuraCore`）は Linux で347件のテストに成功している。画面は、iOS の部品に似せた代用品での型の確認（Swift 5.9 と 6.2）までしか行っていない。
 
 ## 必要なもの
 
@@ -68,7 +68,7 @@ Xcode の ▶ と、iPhone の上でのデバッグは使えない見込み。�
 docker run --rm -v "$PWD:/repo" -w /repo/ios/NeuraCore swift:6.2 swift test
 ```
 
-画面のテストは、普段使う iPhone ではなくシミュレーターで行う。GitHub に送ると、`.github/workflows/ios.yml` で、新しい Xcode を使ってすべてのテストが動く。
+画面のテストは、普段使う iPhone ではなくシミュレーターで行う。`ScreensUITests` は、主な画面の画像をテストの結果に残す。GitHub に送ると、`.github/workflows/ios.yml` で、新しい Xcode を使ってすべてのテストが動く。
 
 ## ファイルや設定を変えるとき
 
@@ -85,7 +85,7 @@ python3 ios/tools/generate_project.py
 
 ## 構成
 
-- `NeuraCore/`：データの型、検索、今日の用語、復習の日付、取得と保存、画面の状態
-- `Neura/`：画面、個人の記録（SwiftData）、通知
+- `NeuraCore/`：データの型、検索、今日の用語、復習の日付、取得と保存、本文を章に分ける処理、画面の状態
+- `Neura/`：画面、個人の記録（SwiftData）、通知。分野の色、絵柄、カードは `Components/Cards/`
 - `NeuraTests/`、`NeuraUITests/`：アプリと画面のテスト
 - `tools/`：Xcode のプロジェクトを作るスクリプト
