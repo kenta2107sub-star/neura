@@ -27,7 +27,7 @@
 確認のコマンド（`$S` は代用品の置き場所）:
 
 ```bash
-docker run --rm -v "$PWD/ios/NeuraCore:/w/ios/NeuraCore" -v "$PWD/docs:/w/docs:ro" -w /w/ios/NeuraCore swift:6.2 swift test --scratch-path /tmp/b
+bash $S/../core-test.sh .
 bash $S/check.sh . && bash $S/check.sh . --swift59
 python3 ios/tools/generate_project.py --check
 ```
