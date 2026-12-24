@@ -1,8 +1,8 @@
 /// 本文で太字にする部分。
 public enum TextEmphasis {
     private static let digits: Set<Character> = Set("0123456789０１２３４５６７８９")
-    /// 「〜」は、入力する環境によって全角の「～」になる。
-    private static let separators: Set<Character> = [",", ".", "〜", "～", "~"]
+    /// 「〜」は、入力する環境によって全角の「～」になる。全角の数字には、全角の「，」「．」が付く。
+    private static let separators: Set<Character> = [",", ".", "，", "．", "〜", "～", "~"]
     private static let units = ["%", "％", "倍", "ポイント"].map(Array.init)
 
     /// 「40%」「$13」「11ポイント」「3倍」のような数値の位置。文字（Character）の番号で返す。

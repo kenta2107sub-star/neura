@@ -7,7 +7,7 @@ struct CategoryTile: View {
     let category: ArticleCategory?
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(systemName: Self.symbol(for: category))
             // 飾りなので、文字サイズの設定に合わせず、題名の幅を残す
             .font(.system(size: 21))
             .foregroundStyle(.white)
@@ -16,7 +16,7 @@ struct CategoryTile: View {
             .accessibilityHidden(true)
     }
 
-    private var symbol: String {
+    static func symbol(for category: ArticleCategory?) -> String {
         switch category {
         case .useCase: "briefcase"
         case .research: "flask"

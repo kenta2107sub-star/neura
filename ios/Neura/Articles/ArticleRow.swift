@@ -23,22 +23,32 @@ struct ArticleRow: View {
 private struct ArticleSummary: View {
     let article: Article
     let isRead: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(article.title)
-                .font(.headline)
-                .foregroundStyle(isRead ? .secondary : .primary)
-            HStack(spacing: 8) {
-                if let category = article.category { CategoryLabel(category: category) }
-                // 薄い色だけでは分からないので、文字でも示す
-                if isRead { Text("既読").font(.caption).foregroundStyle(.secondary) }
+        HStack(alignment: .top, spacing: 14) {
+            // 大きな文字では、題名の幅を残す。分類は下の文字でも分かる
+            if !typeSize.isAccessibilitySize { CategoryTile(category: article.category) }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(article.title)
+                    .font(.headline)
+                    .foregroundStyle(isRead ? Palette.note : Palette.ink)
+                Text(article.summary)
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.note)
+                    .lineLimit(2)
+                if !details.isEmpty {
+                    Text(details).font(.caption).foregroundStyle(Palette.note)
+                }
             }
-            Text(article.summary)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+    }
+
+    /// 既読は、薄い色だけでは分からないので、文字でも示す。
+    private var details: String {
+        [article.category?.rawValue, isRead ? "既読" : nil].compactMap { $0 }.joined(separator: "、")
     }
 }

@@ -28,7 +28,7 @@ private struct OSSNote: View {
             Text("実行する前に内容を確認してください")
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Palette.note)
     }
 }
 

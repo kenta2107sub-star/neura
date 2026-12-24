@@ -16,7 +16,7 @@ struct CodeBox: View {
         VStack(alignment: .leading, spacing: 4) {
             if let copyText {
                 HStack {
-                    if let language { Text(verbatim: language).font(.caption).foregroundStyle(.secondary) }
+                    if let language { Text(verbatim: language).font(.caption).foregroundStyle(Palette.note) }
                     Spacer()
                     CopyButton(text: copyText).accessibilityIdentifier(copyID)
                 }
@@ -25,12 +25,12 @@ struct CodeBox: View {
                 Text(verbatim: text)
                     .font(.system(.footnote, design: .monospaced))
                     .textSelection(.enabled)
-                    .padding(.top, copyText == nil ? 8 : 0)
-                    .padding(.bottom, 8)
+                    .padding(.top, copyText == nil ? 14 : 0)
+                    .padding(.bottom, 14)
             }
         }
-        .padding(.horizontal, 12)
-        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal, 14)
+        .background(Palette.box, in: RoundedRectangle(cornerRadius: 16))
     }
 }
 

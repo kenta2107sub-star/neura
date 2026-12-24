@@ -13,10 +13,11 @@ struct ArticleFilterBar: View {
                     FilterChip(title: filter.title, isSelected: filter == selection) { selection = filter }
                 }
             }
-            .padding(.horizontal)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
         }
         .scrollIndicators(.hidden)
-        .background(.bar)
+        .background(Palette.page)
     }
 }
 
@@ -34,19 +35,15 @@ private struct FilterChip: View {
                 Text(title).fontWeight(isSelected ? .bold : .regular)
             }
             .font(.subheadline)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(fill, in: Capsule())
+            .foregroundStyle(isSelected ? Palette.onInk : Palette.ink)
+            .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .background(isSelected ? Palette.ink : Palette.box, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityIdentifier("filter-\(title)")
-    }
-
-    private var fill: Color {
-        isSelected ? Color.accentColor.opacity(0.25) : Color(uiColor: .secondarySystemFill)
     }
 }
