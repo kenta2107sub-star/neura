@@ -4,11 +4,12 @@ import SwiftUI
 extension View {
     /// 記録を保存できなかったことを知らせる。`RootView` と、記録を変えるシートのそれぞれに付ける。
     /// 重なっているときは、一番上の画面だけが表示する。
-    func saveErrorAlert() -> some View {
+    @MainActor func saveErrorAlert() -> some View {
         modifier(SaveErrorAlert())
     }
 }
 
+@MainActor
 private struct SaveErrorAlert: ViewModifier {
     /// 表示中の画面。後から出た画面ほど後ろに並ぶ。
     @MainActor private static var visible: [UUID] = []

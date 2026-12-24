@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 用語1件の行。`appDestinations()` を付けた画面の `List` の中で使う。
+@MainActor
 struct TermRow: View {
     let term: Term
     @Environment(AppModel.self) private var model
@@ -23,6 +24,7 @@ struct TermRow: View {
 }
 
 /// 学習の状態。色を使わず、印と文字で示す。
+@MainActor
 struct TermStatusLabel: View {
     let status: TermStatus
 

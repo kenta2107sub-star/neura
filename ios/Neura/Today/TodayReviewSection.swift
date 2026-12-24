@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 今日の復習の残り。
+@MainActor
 struct TodayReviewSection: View {
     @Environment(AppModel.self) private var model
 

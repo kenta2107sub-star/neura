@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 記事をお気に入りに加える、または外すボタン。
+@MainActor
 struct FavoriteButton: View {
     let articleID: String
     @Environment(AppModel.self) private var model

@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 用語を復習に加える、または外す。
+@MainActor
 struct TermReviewSection: View {
     let termID: String
     @Environment(AppModel.self) private var model
@@ -26,6 +27,7 @@ struct TermReviewSection: View {
     }
 }
 
+@MainActor
 private struct AddToReviewButton: View {
     let termID: String
     @Environment(AppModel.self) private var model
@@ -37,6 +39,7 @@ private struct AddToReviewButton: View {
 }
 
 /// 復習の進み具合が消えるので、外す前に確かめる。
+@MainActor
 private struct RemoveFromReviewButton: View {
     let termID: String
     @Environment(AppModel.self) private var model

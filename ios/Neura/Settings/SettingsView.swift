@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 設定。学習の記録は変えない。
+@MainActor
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -23,6 +24,7 @@ struct SettingsView: View {
     }
 }
 
+@MainActor
 private struct UpdateSection: View {
     @Environment(AppModel.self) private var model
     /// 「今すぐ更新」が終わったか。
@@ -54,6 +56,7 @@ private struct UpdateSection: View {
     }
 }
 
+@MainActor
 private struct AboutSection: View {
     var body: some View {
         Section("このアプリについて") {

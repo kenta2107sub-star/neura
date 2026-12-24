@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 取得した内容がまだないときの表示。
+@MainActor
 struct NoContentView: View {
     @Environment(AppModel.self) private var model
 
@@ -25,6 +26,7 @@ struct NoContentView: View {
 }
 
 /// 内容を出しているときに、更新の失敗を知らせる。失敗していなければ何も出さない。
+@MainActor
 struct UpdateFailureNotice: View {
     @Environment(AppModel.self) private var model
 

@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 「今日」タブ。
+@MainActor
 struct TodayView: View {
     @Environment(AppModel.self) private var model
     @State private var showsSettings = false
@@ -32,6 +33,7 @@ enum TodayRoute: Hashable {
     case review
 }
 
+@MainActor
 private struct TodayList: View {
     @Environment(AppModel.self) private var model
 
@@ -52,6 +54,7 @@ private struct TodayList: View {
 }
 
 /// 「今日」の中の見出し。`Section` の `header` に使う。
+@MainActor
 struct TodayHeader: View {
     private let title: String
     private let detail: String?

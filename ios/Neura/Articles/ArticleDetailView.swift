@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 記事の画面。開くと既読になる。
+@MainActor
 struct ArticleDetailView: View {
     let article: LibraryArticle
     @Environment(AppModel.self) private var model
@@ -38,6 +39,7 @@ struct ArticleDetailView: View {
     }
 }
 
+@MainActor
 private struct ArticleHeader: View {
     let article: LibraryArticle
     @Environment(AppModel.self) private var model
@@ -65,6 +67,7 @@ private struct ArticleHeader: View {
 }
 
 /// 要約と要点。
+@MainActor
 private struct ArticleOverview: View {
     let article: Article
 
@@ -82,6 +85,7 @@ private struct ArticleOverview: View {
     }
 }
 
+@MainActor
 private struct KeyPointRow: View {
     let text: String
 
@@ -93,6 +97,7 @@ private struct KeyPointRow: View {
     }
 }
 
+@MainActor
 private struct ArticleTermList: View {
     let terms: [Term]
 
@@ -104,6 +109,7 @@ private struct ArticleTermList: View {
     }
 }
 
+@MainActor
 private struct ArticleTermRow: View {
     let term: Term
 
@@ -126,6 +132,7 @@ private struct ArticleTermRow: View {
     }
 }
 
+@MainActor
 private struct OriginalArticleButton: View {
     /// 読み込むときに、`http` か `https` であることを確かめてある。
     let url: URL

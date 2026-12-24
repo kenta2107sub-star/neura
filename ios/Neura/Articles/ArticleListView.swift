@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 「記事」タブ。
+@MainActor
 struct ArticleListView: View {
     @Environment(AppModel.self) private var model
     @State private var text = ""
@@ -35,6 +36,7 @@ struct ArticleListView: View {
 }
 
 /// 配信日ごとの一覧。
+@MainActor
 private struct ArticleResultList: View {
     let search: ArticleSearch
     @Environment(AppModel.self) private var model

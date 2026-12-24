@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 横に動かせる表。
+@MainActor
 struct TableBlock: View {
     let header: [String]
     let rows: [[String]]
@@ -27,6 +28,7 @@ struct TableBlock: View {
     }
 }
 
+@MainActor
 private struct TableRowCells: View {
     let cells: [String]
     let widths: [CGFloat]

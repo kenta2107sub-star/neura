@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 解説の出典。URL は、読み込むときに `http` か `https` であることを確かめてある。
+@MainActor
 struct TermSourceSection: View {
     let sources: [TermSource]
     let open: (URL) -> Void
@@ -20,6 +21,7 @@ struct TermSourceSection: View {
     }
 }
 
+@MainActor
 private struct TermSourceRow: View {
     let source: TermSource
     let open: (URL) -> Void
@@ -42,6 +44,7 @@ private struct TermSourceRow: View {
 }
 
 /// 記事から加えた用語の、元の記事。アプリにない記事は Web で開く。
+@MainActor
 struct TermOriginSection: View {
     let url: URL
     let open: (URL) -> Void

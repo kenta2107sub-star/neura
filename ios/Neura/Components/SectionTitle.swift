@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// 記事や用語の画面の中の見出し。
+@MainActor
 struct SectionTitle: View {
     private let text: String
 

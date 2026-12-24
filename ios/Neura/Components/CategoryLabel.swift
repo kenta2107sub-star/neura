@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 記事の分類。
+@MainActor
 struct CategoryLabel: View {
     let category: ArticleCategory
 

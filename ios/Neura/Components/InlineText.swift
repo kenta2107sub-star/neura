@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 太字、行内コード、リンクを含む、選択できる文章。ボタンの中では使わない。HTML は実行せず、文字として出す。
+@MainActor
 struct InlineText: View {
     let source: String
 

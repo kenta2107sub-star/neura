@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 「用語」タブ。
+@MainActor
 struct TermListView: View {
     @Environment(AppModel.self) private var model
     @State private var text = ""
@@ -21,6 +22,7 @@ struct TermListView: View {
 }
 
 /// 分野ごとの一覧。
+@MainActor
 private struct TermResultList: View {
     let sections: [TermSection]
     @Environment(AppModel.self) private var model

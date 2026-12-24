@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 用語の比較や方法の表。横に動かして読む。読み上げでは、1行を1つにまとめる。
+@MainActor
 struct TermTableView: View {
     let table: TermTable
     /// 半角1文字の幅。文字サイズの設定に合わせる。
@@ -28,6 +29,7 @@ struct TermTableView: View {
     }
 }
 
+@MainActor
 private struct TermTableHeader: View {
     let columns: [String]
     let widths: [CGFloat]
@@ -45,6 +47,7 @@ private struct TermTableHeader: View {
     }
 }
 
+@MainActor
 private struct TermTableRow: View {
     let cells: [String]
     let widths: [CGFloat]

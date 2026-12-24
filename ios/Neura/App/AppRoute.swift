@@ -11,7 +11,7 @@ enum AppRoute: Hashable {
 
 extension View {
     /// `NavigationLink(value: AppRoute)` の行き先。各タブの `NavigationStack` の一番上の画面に付ける。
-    func appDestinations() -> some View {
+    @MainActor func appDestinations() -> some View {
         navigationDestination(for: AppRoute.self) { route in
             switch route {
             case .article(let id): ArticleDestination(articleID: id)
@@ -21,6 +21,7 @@ extension View {
     }
 }
 
+@MainActor
 private struct ArticleDestination: View {
     let articleID: String
     @Environment(AppModel.self) private var model

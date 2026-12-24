@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 /// コピーできるコード。横に動かして読む。
+@MainActor
 struct CodeBox: View {
     /// 表示する文字。`CodeLayout` で折り返して分けたもの。
     let text: String
@@ -33,6 +34,7 @@ struct CodeBox: View {
     }
 }
 
+@MainActor
 private struct CopyButton: View {
     let text: String
     @State private var copyCount = 0

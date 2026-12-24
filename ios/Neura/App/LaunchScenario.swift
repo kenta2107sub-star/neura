@@ -28,16 +28,16 @@ enum LaunchScenario: String {
         return scenario
     }
 
-    /// 記録を `records` に、取得した内容を `directory` に置く。日付は 2026-12-23 の `daysLater` 日後。
+    /// 記録を `records`（なければメモリ）に、取得した内容を `directory` に置く。日付は 2026-12-23 の `daysLater` 日後。
     @MainActor func makeModel(
-        records: any RecordStoring = InMemoryRecordStore(), directory: URL = LaunchScenario.newDirectory(),
+        records: (any RecordStoring)? = nil, directory: URL = LaunchScenario.newDirectory(),
         daysLater: Int = 0
     ) -> AppModel {
         let store = ContentStore(directory: directory)
         // 2026-12-23 12:00 JST
         let noon = Date(timeIntervalSince1970: 1_797_994_800 + Double(daysLater) * 86_400)
         return AppModel(
-            records: records, store: store,
+            records: records ?? InMemoryRecordStore(), store: store,
             sync: ContentSync(store: store, client: FixtureClient(scenario: self), baseURL: URL(fileURLWithPath: "/")),
             deviceTimeZone: { TimeZone(identifier: "Asia/Tokyo")! }, now: { noon })
     }

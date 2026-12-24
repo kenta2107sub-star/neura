@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 記事1件の行。`appDestinations()` を付けた画面の中で使う。
+@MainActor
 struct ArticleRow: View {
     let article: LibraryArticle
     @Environment(AppModel.self) private var model
@@ -18,6 +19,7 @@ struct ArticleRow: View {
     }
 }
 
+@MainActor
 private struct ArticleSummary: View {
     let article: Article
     let isRead: Bool

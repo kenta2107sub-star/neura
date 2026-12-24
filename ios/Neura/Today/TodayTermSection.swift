@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 今日覚える用語。
+@MainActor
 struct TodayTermSection: View {
     @Environment(AppModel.self) private var model
 
@@ -25,6 +26,7 @@ struct TodayTermSection: View {
     }
 }
 
+@MainActor
 private struct TodayTermSummary: View {
     let term: Term
 
@@ -41,6 +43,7 @@ private struct TodayTermSummary: View {
     }
 }
 
+@MainActor
 private struct TodayTermButtons: View {
     @Environment(AppModel.self) private var model
 

@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// 個人の記録を開けないときの画面。
+@MainActor
 struct RecordErrorView: View {
     let error: any Error
     let retry: () -> Void

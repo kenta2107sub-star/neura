@@ -2,7 +2,7 @@ import NeuraCore
 import SwiftUI
 import UserNotifications
 
-@main
+@main @MainActor
 struct NeuraApp: App {
     @State private var launch = Launch.open()
     private let navigation: AppNavigation

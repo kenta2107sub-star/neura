@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 復習の1枚。表は用語名だけ、裏は一言の説明と表。
+@MainActor
 struct ReviewCard: View {
     let term: Term
     let isRevealed: Bool
@@ -61,6 +62,7 @@ struct ReviewCard: View {
     }
 }
 
+@MainActor
 private struct ReviewProgressText: View {
     @Environment(AppModel.self) private var model
 
@@ -74,6 +76,7 @@ private struct ReviewProgressText: View {
     }
 }
 
+@MainActor
 private struct ReviewDetail: View {
     let term: Term
 
@@ -86,6 +89,7 @@ private struct ReviewDetail: View {
 }
 
 /// 同じ大きさの3つのボタン。次に出る時期を、それぞれの下に示す。文字がとても大きいときは縦に並べる。
+@MainActor
 private struct ReviewAnswerButtons: View {
     let termID: String
     let answer: (ReviewAnswer) -> Void
@@ -106,6 +110,7 @@ private struct ReviewAnswerButtons: View {
     }
 }
 
+@MainActor
 private struct ReviewAnswerButton: View {
     let termID: String
     let choice: ReviewAnswer

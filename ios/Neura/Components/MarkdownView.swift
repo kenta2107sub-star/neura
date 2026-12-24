@@ -5,6 +5,7 @@ import SwiftUI
 ///
 /// 本文は約21万字になることがある。見えているところだけを作れるように、全体を1つの `LazyVStack` にする。
 /// そのため、この画面を別の `ScrollView` や `VStack` の中に入れない。
+@MainActor
 struct MarkdownView<Header: View, Footer: View>: View {
     private let source: String
     private let emptyMessage: String
@@ -45,6 +46,7 @@ struct MarkdownView<Header: View, Footer: View>: View {
     }
 }
 
+@MainActor
 private struct MarkdownRowView: View {
     let row: MarkdownRow
 
@@ -61,6 +63,7 @@ private struct MarkdownRowView: View {
     }
 }
 
+@MainActor
 private struct HeadingBlock: View {
     let level: Int
     let text: String
@@ -81,6 +84,7 @@ private struct HeadingBlock: View {
     }
 }
 
+@MainActor
 private struct ListBlock: View {
     let items: [MarkdownListItem]
 
@@ -91,6 +95,7 @@ private struct ListBlock: View {
     }
 }
 
+@MainActor
 private struct ListItemRow: View {
     let item: MarkdownListItem
 
@@ -106,6 +111,7 @@ private struct ListItemRow: View {
     }
 }
 
+@MainActor
 private struct QuoteBlock: View {
     let text: String
 

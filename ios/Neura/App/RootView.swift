@@ -3,6 +3,7 @@ import NeuraCore
 import SwiftUI
 
 /// 3つのタブ。表示中の日付の変化と、画面に戻ったときの更新もここで扱う。
+@MainActor
 struct RootView: View {
     @Bindable var navigation: AppNavigation
     @Environment(AppModel.self) private var model

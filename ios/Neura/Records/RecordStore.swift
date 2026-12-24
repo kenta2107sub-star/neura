@@ -97,7 +97,7 @@ final class RecordStore: RecordStoring {
     private func changeTerm(_ termID: String, _ body: (inout Records) -> Void) throws {
         try change(body) { next, context in
             let stored = next.storedTerm(termID)
-            let rows = FetchDescriptor<TermRecord>(predicate: #Predicate { $0.termID == termID })
+            let rows = FetchDescriptor<TermRecord>(predicate: #Predicate<TermRecord> { $0.termID == termID })
             if let row = try context.fetch(rows).first {
                 row.status = stored.status
                 row.stage = stored.stage
@@ -115,7 +115,7 @@ final class RecordStore: RecordStoring {
         try change(body) { next, context in
             let isRead = next.readArticles.contains(articleID)
             let isFavorite = next.favorites.contains(articleID)
-            let rows = FetchDescriptor<ArticleRecord>(predicate: #Predicate { $0.articleID == articleID })
+            let rows = FetchDescriptor<ArticleRecord>(predicate: #Predicate<ArticleRecord> { $0.articleID == articleID })
             if let row = try context.fetch(rows).first {
                 row.isRead = isRead
                 row.isFavorite = isFavorite

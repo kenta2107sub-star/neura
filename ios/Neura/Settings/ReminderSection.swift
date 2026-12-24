@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 毎日の通知のオン・オフと時刻。
+@MainActor
 struct ReminderSection: View {
     @Environment(ReminderScheduler.self) private var reminder
     @State private var isOn = false
@@ -56,6 +57,7 @@ struct ReminderSection: View {
     }
 }
 
+@MainActor
 private struct ReminderProblemRows: View {
     @Environment(ReminderScheduler.self) private var reminder
     @Environment(\.openURL) private var openURL

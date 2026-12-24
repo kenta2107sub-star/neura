@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 記事の絞り込み。横に動かして選ぶ。
+@MainActor
 struct ArticleFilterBar: View {
     @Binding var selection: ArticleFilter
 
@@ -20,6 +21,7 @@ struct ArticleFilterBar: View {
 }
 
 /// 選んだものは、色のほかに印と太字でも示す。
+@MainActor
 private struct FilterChip: View {
     let title: String
     let isSelected: Bool

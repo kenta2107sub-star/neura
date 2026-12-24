@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 今日の復習。1語ずつ出し、答えるたびに保存する。
+@MainActor
 struct ReviewSessionView: View {
     @Environment(AppModel.self) private var model
     @State private var session = ReviewSession()
@@ -24,6 +25,7 @@ struct ReviewSessionView: View {
     }
 }
 
+@MainActor
 private struct ReviewFinishedView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

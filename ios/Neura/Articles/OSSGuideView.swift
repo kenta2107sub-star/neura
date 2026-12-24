@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// OSS の使い方。README をもとにした内容。
+@MainActor
 struct OSSGuideView: View {
     let guide: OSSGuide
 
@@ -19,6 +20,7 @@ struct OSSGuideView: View {
     }
 }
 
+@MainActor
 private struct OSSNote: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -30,6 +32,7 @@ private struct OSSNote: View {
     }
 }
 
+@MainActor
 private struct OSSInstall: View {
     let commands: [String]
 
@@ -41,6 +44,7 @@ private struct OSSInstall: View {
     }
 }
 
+@MainActor
 private struct OSSExamples: View {
     let examples: [OSSExample]
 
@@ -53,6 +57,7 @@ private struct OSSExamples: View {
     }
 }
 
+@MainActor
 private struct OSSCode: View {
     let code: String
     let copyID: String
@@ -65,6 +70,7 @@ private struct OSSCode: View {
     }
 }
 
+@MainActor
 private struct OSSSubtitle: View {
     let text: String
 

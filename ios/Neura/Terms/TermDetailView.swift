@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 用語の画面。
+@MainActor
 struct TermDetailView: View {
     let termID: String
     @Environment(AppModel.self) private var model
@@ -18,6 +19,7 @@ struct TermDetailView: View {
     }
 }
 
+@MainActor
 private struct TermDetailList: View {
     let term: Term
     @Environment(AppModel.self) private var model
@@ -59,6 +61,7 @@ private struct WebPage: Identifiable {
 }
 
 /// 用語の画面の中の見出し。`Section` の `header` に使う。
+@MainActor
 struct TermSectionHeader: View {
     private let text: String
 
@@ -72,6 +75,7 @@ struct TermSectionHeader: View {
     }
 }
 
+@MainActor
 private struct TermHeader: View {
     let term: Term
     @Environment(AppModel.self) private var model
@@ -94,6 +98,7 @@ private struct TermHeader: View {
 }
 
 /// 説明、表、使われる場面。
+@MainActor
 private struct TermExplanation: View {
     let term: Term
 
@@ -116,6 +121,7 @@ private struct TermExplanation: View {
     }
 }
 
+@MainActor
 private struct TermRelatedSection: View {
     let terms: [Term]
 
@@ -126,6 +132,7 @@ private struct TermRelatedSection: View {
     }
 }
 
+@MainActor
 private struct TermArticleSection: View {
     /// 調べ終わるまで `nil`。
     let articles: [LibraryArticle]?

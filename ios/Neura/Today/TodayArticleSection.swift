@@ -2,6 +2,7 @@ import NeuraCore
 import SwiftUI
 
 /// 今日の記事。まだなければ、最新の配信を日付付きで出す。
+@MainActor
 struct TodayArticleSection: View {
     @Environment(AppModel.self) private var model
 
@@ -23,6 +24,7 @@ struct TodayArticleSection: View {
     }
 }
 
+@MainActor
 private struct NoArticlesTodayText: View {
     var body: some View {
         Text("今日の記事はまだありません").foregroundStyle(.secondary)
