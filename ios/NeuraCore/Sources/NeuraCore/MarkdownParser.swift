@@ -42,10 +42,7 @@ public enum MarkdownParser {
     private static let markLimit = 200
 
     public static func parse(_ source: String) -> [MarkdownBlock] {
-        // 本文は約21万字になることがある。記号はすべて ASCII なので、バイトのまま調べる
-        var lines = source.utf8.split(separator: 0x0A, omittingEmptySubsequences: false).map { bytes in
-            Line(bytes.last == 0x0D ? Array(bytes.dropLast()) : Array(bytes))
-        }
+        var lines = lines(of: source)
         var builder = Builder()
         var index = 0
         while index < lines.count {
@@ -135,6 +132,13 @@ public enum MarkdownParser {
         }
         builder.flush()
         return builder.blocks
+    }
+
+    static func lines(of source: String) -> [Line] {
+        // 本文は約21万字になることがある。記号はすべて ASCII なので、バイトのまま調べる
+        source.utf8.split(separator: 0x0A, omittingEmptySubsequences: false).map { bytes in
+            Line(bytes.last == 0x0D ? Array(bytes.dropLast()) : Array(bytes))
+        }
     }
 
     // MARK: - 組み立て
@@ -401,7 +405,7 @@ public enum MarkdownParser {
     }
 
     /// 行内コードを始める `` ` `` の位置から、コードの次の位置への表。同じ数の `` ` `` で閉じる。
-    private static func codeSpanEnds(in bytes: [UInt8]) -> [Int: Int] {
+    static func codeSpanEnds(in bytes: [UInt8]) -> [Int: Int] {
         var runs: [Range<Int>] = []
         var index = 0
         while index < bytes.count {
@@ -421,7 +425,9 @@ public enum MarkdownParser {
 
     // MARK: - 1行
 
-    private struct Line {
+    struct Line {
+        typealias Fence = (marker: UInt8, length: Int, indent: Int, language: String?)
+
         private let bytes: [UInt8]
         /// 行頭の空白の幅（タブは4）。
         let indent: Int
@@ -527,7 +533,7 @@ public enum MarkdownParser {
                 && (parts.count == 1 || isName(parts[1], "+#-._/"))
         }
 
-        var openingFence: (marker: UInt8, length: Int, indent: Int, language: String?)? {
+        var openingFence: Fence? {
             guard start < end, bytes[start] == UInt8(ascii: "`") || bytes[start] == UInt8(ascii: "~") else { return nil }
             let marker = bytes[start]
             let length = run(of: marker, at: start)
@@ -538,7 +544,7 @@ public enum MarkdownParser {
             return (marker, length, indent, language.isEmpty ? nil : language)
         }
 
-        func closes(_ fence: (marker: UInt8, length: Int, indent: Int, language: String?)) -> Bool {
+        func closes(_ fence: Fence) -> Bool {
             let length = run(of: fence.marker, at: start)
             return length >= fence.length && start + length == end
         }

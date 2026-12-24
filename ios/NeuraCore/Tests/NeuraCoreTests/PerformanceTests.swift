@@ -36,6 +36,25 @@ import Testing
         expectWithinLimit { _ = MarkdownParser.parse(source) }
     }
 
+    // MARK: - 章と段落
+
+    @Test func longestRealBodyIsDividedIntoRows() throws {
+        let bodies = try realDigests().flatMap(\.articles).compactMap(\.body)
+        let longest = try #require(bodies.max { $0.utf8.count < $1.utf8.count })
+        var reading = Reading(body: "")
+        expectWithinLimit { reading = Reading(body: longest) }
+        #expect(!reading.rows.isEmpty)
+    }
+
+    @Test(arguments: [
+        String(repeating: "1. a\n\n", count: 50_000), String(repeating: "（", count: 100_000),
+        String(repeating: "見出し\n\n", count: 50_000), String(repeating: "**a。`", count: 50_000),
+    ])
+    func repetitiveInputIsDividedIntoRows(source: String) {
+        expectWithinLimit { _ = Reading(body: source) }
+        expectWithinLimit { _ = SentenceSplitter.paragraphs(source) }
+    }
+
     // MARK: - 検索と照合
 
     @Test func searchingRealArticles() throws {
