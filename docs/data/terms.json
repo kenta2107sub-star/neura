@@ -1,0 +1,1062 @@
+{
+  "schema_version": 1,
+  "terms": [
+    {
+      "id": "digital-twin",
+      "name": "デジタルツイン",
+      "full_name": "Digital Twin",
+      "aliases": [],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 5,
+      "short": "現実世界から集めたデータを基にデジタルな仮想空間上で双子を構築し、様々なシミュレーションや最適化を行う技術。",
+      "detail": "デジタルツインとは、現実世界から集めたデータを基にデジタルな仮想空間上に双子（ツイン）を構築し、様々なシミュレーションを行う技術である。単なる3次元的な形状の模倣にとどまらず、対象物の挙動、機能、状態変化などを物理法則やリアルタイムデータに基づいて忠実にミラーリングすることを本質とする。製造業をはじめ、都市計画、防災、医療など幅広い分野で活用されており、生産の最適化や業務効率の向上、時間やコストの削減などのメリットが期待されている。",
+      "use_cases": [
+        "製造現場の設備レイアウト変更や工程改善の検討",
+        "都市計画における渋滞予測や災害時のシミュレーション",
+        "水力発電システムなどインフラ施設の運用最適化"
+      ],
+      "table": null,
+      "related_ids": [],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "総務省｜令和5年版 情報通信白書｜デジタルツイン",
+          "url": "https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/r05/html/nd131220.html",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "デジタルツイン - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E3%83%87%E3%82%B8%E3%82%BF%E3%83%AB%E3%83%84%E3%82%A4%E3%83%B3",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "databricks",
+      "name": "Databricks",
+      "full_name": null,
+      "aliases": [
+        "データブリックス"
+      ],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 10,
+      "short": "統合型のオープンなデータ分析・AIプラットフォーム、およびそれを開発する企業。",
+      "detail": "Databricksは、データウェアハウスとデータレイクの利点を組み合わせた「データレイクハウス」アーキテクチャを提供する統合型プラットフォームです。Apache Sparkを基盤とし、ビッグデータの処理、保存、分析だけでなく、機械学習や生成AIソリューションの開発・運用を大規模に行うことができます。クラウドストレージと連携してインフラを自動管理し、データガバナンスやセキュアなデータ共有機能なども備えています。",
+      "use_cases": [
+        "データエンジニアやデータサイエンティストが、企業内のデータを一元管理するデータレイクハウスを構築して分析基盤として利用する。",
+        "SQLやPythonなどを用いてETLパイプラインを構築し、機械学習モデルの訓練やAIアプリケーションの開発を行う。",
+        "Unity Catalogなどのガバナンス機能を使用して、クラウド上での安全なデータ共有や権限管理を行う。"
+      ],
+      "table": null,
+      "related_ids": [
+        "data-lake-vs-warehouse",
+        "etl-vs-elt"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "What is Databricks? | Databricks on AWS",
+          "url": "https://docs.databricks.com/introduction/",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Databricks - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Databricks",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "langchain",
+      "name": "LangChain",
+      "full_name": null,
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "origin": "base",
+      "order": 11,
+      "short": "大規模言語モデル（LLM）を用いたアプリケーション開発を簡素化するオープンソースのオーケストレーションフレームワーク。",
+      "detail": "LangChainは、大規模言語モデル（LLM）を活用したアプリケーション開発を行うためのオープンソースのオーケストレーションフレームワークである。PythonやJavaScriptのライブラリとして提供されており、LLMと外部データソースやソフトウェアワークフローを統合する汎用的なインターフェースとして機能する。プロンプト管理、チェーン、外部データへのアクセスや検索拡張生成（RAG）、AIエージェントの構築などを効率的に行えるモジュール式の環境を提供し、開発者が複数のモデルやツールを組み合わせて複雑な処理フローを構築しやすくする。",
+      "use_cases": [
+        "社内ドキュメントや外部データベースと連携して専門的な質問に自動で回答するチャットボットの構築",
+        "大規模な学術論文や受信メールの内容を自動的に要約するサービスの開発",
+        "AIエージェントに計算や検索などのツールを持たせ、一連のタスクを自律的に実行させるシステムの開発"
+      ],
+      "table": null,
+      "related_ids": [
+        "langgraph",
+        "mastra"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Philosophy - Docs by LangChain",
+          "url": "https://docs.langchain.com/oss/python/langchain/philosophy",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "What Is LangChain? | IBM",
+          "url": "https://www.ibm.com/think/topics/langchain",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "langgraph",
+      "name": "LangGraph",
+      "full_name": null,
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "origin": "base",
+      "order": 12,
+      "short": "LangGraphは、状態管理機能を持つ複雑なAIエージェントのワークフローを構築するためのオープンソースのフレームワークです。",
+      "detail": "LangGraphは、グラフベースのアーキテクチャを使用してAIエージェントのワークフローを構築、デプロイ、管理するためのフレームワークです。ステートフルなグラフ構造を採用しており、各ノードの計算状態を保持しながら処理を実行できます。人間参加型の処理（Human-in-the-loop）や循環グラフ、メモリ機能などをサポートしており、単一または複数のエージェントによる複雑なアプリケーションの開発に適しています。",
+      "use_cases": [
+        "メールの確認や返信ドラフトの作成といった定型業務を自動化するマルチエージェントシステムの開発",
+        "ユーザーからの最小限の入力に応じて旅行の提案や返答を行うチャットボットの構築",
+        "天気監視などのタスクを実行し、変化するトレンドに基づいた提案を行うAIアプリケーションの開発"
+      ],
+      "table": null,
+      "related_ids": [
+        "langchain"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "LangGraph overview - Docs by LangChain",
+          "url": "https://docs.langchain.com/oss/python/langgraph/overview",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "What is LangGraph? | IBM",
+          "url": "https://ibm.com/think/topics/langgraph",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "chunk",
+      "name": "チャンク",
+      "full_name": null,
+      "aliases": [
+        "チャンキング",
+        "Chunking"
+      ],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 15,
+      "short": "RAG（検索拡張生成）において、生成AIが効率よく情報を検索できるよう、文書を適切な単位や大きさに分割する処理のこと。",
+      "detail": "RAGの精度を高めるうえで重要な前処理であり、社内マニュアルや契約書などの文書を適切な大きさに分割する。文書全体をそのまま扱うのではなく、意味のまとまりごとに分割することで、検索精度や生成AIの回答品質の向上、処理効率の改善といったメリットが得られる。分割手法には、固定長チャンク、再帰的チャンク、ドキュメントベースチャンク、セマンティックチャンク、エージェンティックチャンクなど複数の種類が存在する。",
+      "use_cases": [
+        "社内マニュアルやFAQなどの文書を適切な単位に分割してRAGのデータベースに登録する場面",
+        "就業規則や経費精算に関する社内ルールを意味のまとまりごとに分割し、検索精度を高める場面"
+      ],
+      "table": null,
+      "related_ids": [
+        "chunking-methods",
+        "embedding"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Azure 上で RAG ソリューションを開発する - チャンク化のフェーズ - Azure Architecture Center",
+          "url": "https://learn.microsoft.com/ja-jp/azure/architecture/ai-ml/guide/rag/rag-chunking-phase",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "RAGのチャンク化（チャンキング）とは？種類・最適なサイズ・注意点まで徹底解説 | AI開発・コンサルティングのWEEL",
+          "url": "https://weel.co.jp/media/rag-chunks/",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "chunking-methods",
+      "name": "チャンク分けの4つの方法",
+      "full_name": null,
+      "aliases": [
+        "固定長分割",
+        "再帰的分割",
+        "セマンティックチャンキング",
+        "文書構造ベース分割"
+      ],
+      "field": "RAG・データ",
+      "kind": "methods",
+      "origin": "base",
+      "order": 18,
+      "short": "RAGや検索で文書を適切に分割する4つの方法である固定長分割、再帰的分割、セマンティックチャンキング、文書構造ベース分割。",
+      "detail": "チャンク分けの4つの方法は、RAGシステムやベクトルデータベースの構築において、大規模な文書を効率的に検索・処理可能な小さなセグメントへ分割する手法である。主な方法として、文字数やトークン数で一定に区切る固定長分割、階層的な区切り文字を利用する再帰的分割、文章の意味的な類似度やテーマの移行に基づいてグループ化するセマンティックチャンキング、および見出しやタグなどの文書構造に沿って分割する文書構造ベース分割が存在する。用途やデータ構造に応じて最適な手法を選択することが重要である。",
+      "use_cases": [
+        "社内の膨大なマニュアルやPDF文書をベクトルデータベースに登録し、RAGを活用した高精度な検索AIアシスタントを開発する場面",
+        "研究論文や特許公報などの半構造化ドキュメントを適切なサイズに分割し、要約や情報抽出の精度を向上させる場面"
+      ],
+      "table": {
+        "columns": [
+          "方法の名称",
+          "概要",
+          "特徴",
+          "主なツール・例"
+        ],
+        "rows": [
+          [
+            "固定長分割",
+            "文字数やトークン数を基準にして文書を一定の長さに分割する方法",
+            "実装が最も簡単で一般的である反面、文の途中で切れる可能性がある",
+            "LangChain CharacterTextSplitter"
+          ],
+          [
+            "再帰的分割",
+            "段落や文などの区切り文字のリストを順番に試しながら再帰的に分割する方法",
+            "指定したチャンクサイズを維持しつつ意味の分断を防ぎやすい",
+            "LangChain RecursiveCharacterTextSplitter"
+          ],
+          [
+            "セマンティックチャンキング",
+            "埋め込みモデルを利用して意味的な類似性やテーマの境界で分割する方法",
+            "トピックごとにグループ化できるが、計算コストが高くなる",
+            "カスタム実装, spaCy"
+          ],
+          [
+            "文書構造ベース分割",
+            "見出しやHTMLタグなど元の文書構造やマークアップを認識して分割する方法",
+            "論理的な構造や階層を維持したまま一貫性のあるチャンクを作成できる",
+            "MarkdownHeaderTextSplitter"
+          ]
+        ]
+      },
+      "related_ids": [
+        "chunk",
+        "embedding"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Develop a RAG Solution on Azure - Chunking Phase - Azure Architecture Center",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Chunking strategies for RAG tutorial using Granite | IBM",
+          "url": "https://www.ibm.com/think/tutorials/chunking-strategies-for-rag-with-langchain-watsonx-ai",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Chunking Strategies for LLM Applications | Pinecone",
+          "url": "https://www.pinecone.io/learn/chunking-strategies",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "ai-driven-and-spec-driven",
+      "name": "AI駆動開発と仕様駆動開発",
+      "full_name": null,
+      "aliases": [
+        "AI駆動開発",
+        "仕様駆動開発",
+        "AI-DLC",
+        "Spec-Driven Development"
+      ],
+      "field": "設計・開発手法",
+      "kind": "comparison",
+      "origin": "base",
+      "order": 19,
+      "short": "AI駆動開発と仕様駆動開発は、AIを開発プロセスの中心に据え、仕様や対話を基に効率的かつ高品質なソフトウェア開発を行う新しい手法です。",
+      "detail": "AI駆動開発（AI-DLC）は、AIを単なるアシスタントではなくチームメイトとして位置づけ、開始・構築・運用のフェーズを通じて一貫したコンテキストを維持しながら開発を行う手法です。一方、仕様駆動開発（SDD）は、開発者とコーディングエージェントの対話や仕様書を中心にして計画やタスク分解、実装を行うアプローチです。どちらの手法も、あいまいな指示に基づくコード生成の課題を解決し、仕様や意図を真実の源泉として開発のスピードと品質を高めることを目的としています。",
+      "use_cases": [
+        "開発チームがコーディングエージェントとの対話を通じて明確な仕様を策定し、そこから計画やタスク分解を行ってコードを実装する場面",
+        "プロダクトオーナーや開発者がAIと意図のすり合わせを行いながら、要件定義からデプロイメントまでの一貫した開発サイクルを回す場面"
+      ],
+      "table": {
+        "columns": [
+          "手法名",
+          "特徴",
+          "主な要素・フェーズ"
+        ],
+        "rows": [
+          [
+            "AI駆動開発（AI-DLC）",
+            "AIを開発プロセスの中心的な協力者とし、ライフサイクル全体を通じて構造的に組み込む",
+            "開始、構築、運用の3つのフェーズ"
+          ],
+          [
+            "仕様駆動開発（SDD）",
+            "仕様書を実行可能な成果物として扱い、エンジニアリングプロセスの中心に据える",
+            "Specify、Plan、Tasks、Implement、Converge"
+          ]
+        ]
+      },
+      "related_ids": [],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "AI 駆動開発ライフサイクル:ソフトウェアエンジニアリングの再構築 | Amazon Web Services",
+          "url": "https://aws.amazon.com/jp/blogs/news/ai-driven-development-life-cycle",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "「仕様駆動開発」を支援するツールキット「Spec Kit」を、GitHubがオープンソースで公開",
+          "url": "https://atmarkit.itmedia.co.jp/ait/articles/2509/09/news014.html",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "GitHub Spec Kit | Spec Kit Documentation",
+          "url": "https://github.github.com/spec-kit/index.html",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "database-types",
+      "name": "グラフDB・ベクトルDB・RDB・NoSQL",
+      "full_name": null,
+      "aliases": [
+        "グラフDB",
+        "グラフデータベース",
+        "ベクトルDB",
+        "ベクトルデータベース",
+        "RDB",
+        "リレーショナルデータベース",
+        "NoSQL"
+      ],
+      "field": "RAG・データ",
+      "kind": "comparison",
+      "origin": "base",
+      "order": 20,
+      "short": "用途やデータ構造に応じて使い分けられる主要なデータベースの種類（RDB、NoSQL、グラフDB、ベクトルDB）。",
+      "detail": "リレーショナルデータベース（RDB）はデータを表形式で管理し、SQLを用いて厳密な整合性を保ちます。NoSQLは柔軟なスキーマを持ち、スケーラビリティやパフォーマンスに優れます。グラフDBはノードとエッジで複雑な関係性を効率的に表現し、SNSや推奨エンジンに向いています。ベクトルDBはデータの意味を表す高次元ベクトルを格納し、類似性検索や生成AIのRAGなどに活用されます。システム要件に応じて適切なモデルを選択します。",
+      "use_cases": [
+        "ECサイトのトランザクション管理や商品カタログの構築において、RDBやNoSQLを適切に選定してシステムを設計する場面。",
+        "SNSの友だち関係やレコメンド機能の実装において、グラフDBを活用して高速な探索処理を行う場面。",
+        "生成AIを活用したチャットボットやセマンティック検索の構築において、ベクトルDBを用いて関連情報を効率的に検索する場面。"
+      ],
+      "table": {
+        "columns": [
+          "データベースの種類",
+          "主なデータ構造",
+          "代表的な特徴",
+          "主な用途・活用例"
+        ],
+        "rows": [
+          [
+            "RDB（リレーショナルDB）",
+            "行と列による表形式",
+            "厳格なACID特性とSQLによる高度なクエリ処理",
+            "ECサイトや銀行などのトランザクション処理"
+          ],
+          [
+            "NoSQL",
+            "キーバリュー、ドキュメントなど",
+            "柔軟なスキーマと水平方向への高い拡張性",
+            "リアルタイムデータ管理や大規模Webアプリ"
+          ],
+          [
+            "グラフDB",
+            "ノードとエッジによるネットワーク構造",
+            "複雑に結びついたデータの関係性探索に特化",
+            "SNS、不正検知、レコメンデーションエンジン"
+          ],
+          [
+            "ベクトルDB",
+            "高次元のベクトル空間",
+            "近似近傍探索による高速なセマンティック類似検索",
+            "RAG、画像検索、生成AIの外部知識ベース"
+          ]
+        ]
+      },
+      "related_ids": [
+        "knowledge-graph"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "What is a Relational Database?",
+          "url": "https://aws.amazon.com/relational-database",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "What is NoSQL?",
+          "url": "https://aws.amazon.com/nosql/",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "What Is a Graph Database?",
+          "url": "https://aws.amazon.com/nosql/graph/",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "What is a Vector Database? - Vector Databases Explained - AWS",
+          "url": "https://aws.amazon.com/what-is/vector-databases",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Vector database - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Vector_database",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "mastra",
+      "name": "Mastra",
+      "full_name": null,
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "origin": "base",
+      "order": 21,
+      "short": "TypeScriptでAIエージェントやアプリケーションを構築するためのモダンなフレームワーク。",
+      "detail": "Mastraは、TypeScriptスタックでAIエージェントやアプリケーションを構築するために設計されたフレームワークです。プロトタイプから本番環境まで対応し、モデルルーティング、自律型エージェント、グラフベースのワークフローエンジン、ヒューマン・イン・ザ・ループ、コンテキスト管理などの機能を備えています。ReactやNext.jsなどのフロントエンド・バックエンドフレームワークと統合したり、スタンドアロンサーバーとしてデプロイしたりすることが可能です。また、ビルトインの評価機能や可観測性ツールにより、信頼性の高いAI製品の開発と運用をサポートします。",
+      "use_cases": [
+        "顧客からの問い合わせやスケジュール調整、チャット対応を行うカスタマー向けAIアシスタントの開発",
+        "グラフベースのワークフローエンジンを用いた複雑な複数ステップのプロセスやタスクの自動化",
+        "TypeScriptを用いた既存のWebアプリケーションや新規プロジェクトへのAI機能の統合"
+      ],
+      "table": null,
+      "related_ids": [
+        "langchain",
+        "langgraph"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Get started with Mastra | Mastra Docs",
+          "url": "https://mastra.ai/docs/what-is-mastra",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "GitHub - mastra-ai/mastra: Mastra is the modern TypeScript framework for AI-powered applications and agents.",
+          "url": "https://github.com/mastra-ai/mastra",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "deep-learning",
+      "name": "深層学習",
+      "full_name": "Deep Learning",
+      "aliases": [
+        "ディープラーニング"
+      ],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "base",
+      "order": 24,
+      "short": "多数の層から成るニューラルネットワークなどを用いて、データから特徴量を自ら抽出して学習する機械学習の手法。",
+      "detail": "深層学習（ディープラーニング）とは、機械学習の手法の一つであり、多数の層から成る人工ニューラルネットワークなどを活用して学習を行う仕組みのことである。最大の特徴は、人間が手動であらかじめ特徴量を設定しなくても、コンピューター自身がデータからパターンやルールを発見するための特徴量を自ら抽出できる点にある。これにより、音声や画像、自然言語などの処理において従来の技術を圧倒する高い性能を示し、近年のAIブームの中心となった。一方で、判断の根拠を人間が理解しにくいというブラックボックス問題も指摘されている。",
+      "use_cases": [
+        "画像認識システムにおいて、写真に写った物体や動物を自動で識別・分類する",
+        "コールセンターや音声アシスタントの音声認識精度を向上させる",
+        "ニューラル機械翻訳を用いて、人間レベルに近い自然な翻訳処理を行う"
+      ],
+      "table": null,
+      "related_ids": [
+        "generative-ai"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "総務省｜令和元年版 情報通信白書｜AIに関する基本的な仕組み",
+          "url": "https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/r01/html/nd113210.html",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "ディープラーニング - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E3%83%87%E3%82%A3%E3%83%BC%E3%83%97%E3%83%A9%E3%83%BC%E3%83%8B%E3%83%B3%E3%82%B0",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "generative-ai",
+      "name": "生成AI",
+      "full_name": "Generative AI",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "base",
+      "order": 25,
+      "short": "テキスト、画像、音声などを自律的に生成できるAI技術の総称である。",
+      "detail": "生成AIは、文字などの入力（プロンプト）に対してテキスト、画像、音声、動画などの多様な形式のアウトプットを応答として生成する人工知能システムの一種である。ディープラーニングやトランスフォーマーモデルの開発・大規模化、基盤モデルや大規模言語モデル（LLM）の登場により飛躍的に性能が向上した。ユーザーがスキルなしに自然な言語で指示を出すだけで容易に活用できる高い汎用性を持ち、アート、執筆、ソフトウェア開発、ヘルスケア、金融など幅広い業界で応用できる可能性がある一方、著作権やハルシネーション、フェイク情報の作成などの課題も指摘されている。",
+      "use_cases": [
+        "会議の議事録の要約やテキスト生成",
+        "ソフトウェア開発におけるプログラミングコードの生成",
+        "マーケティング資料向けの画像作成"
+      ],
+      "table": null,
+      "related_ids": [],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "総務省｜令和6年版 情報通信白書｜生成AIの急速な進化と普及",
+          "url": "https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/r06/html/nd131210.html",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "生成AI - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E7%94%9F%E6%88%90AI",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "token",
+      "name": "トークン",
+      "full_name": null,
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "base",
+      "order": 27,
+      "short": "AIや大規模言語モデルにおいて、テキストや画像などのデータを分割して処理する際の最小単位。",
+      "detail": "大規模言語モデル（LLM）では、テキストはトークンと呼ばれる単位に分割されて処理されます。トークンは単語や文字、部分的な文字列などのことであり、モデルが学習や推論を行う際の基本単位となります。例えば、Geminiモデルでは1トークンは凡そ4文字に相当し、テキストだけでなく画像や音声などのマルチモーダルなデータもトークンに変換されて処理されます。また、APIの利用料金や処理の制限（レートリミット）は、この入力と出力のトークン数に基づいて計算されるのが一般的です。",
+      "use_cases": [
+        "会議の議事録をAIに入力する際、APIのトークン数とコストを事前に計算して確認する。",
+        "開発時にLLMの最大コンテキストウィンドウ（トークン制限）を超えないよう、入力プロンプトの長さを調整する。",
+        "製造現場のマニュアル文書をベクトル化してセマンティック検索を行うため、トークンに分割して処理する。"
+      ],
+      "table": null,
+      "related_ids": [
+        "context-window"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Google AI Studio",
+          "url": "https://ai.google.dev/gemini-api/docs/tokens",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Understanding tokens - .NET",
+          "url": "https://learn.microsoft.com/en-us/dotnet/ai/conceptual/understanding-tokens",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "fine-tuning",
+      "name": "ファインチューニング",
+      "full_name": "Fine-tuning",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "base",
+      "order": 29,
+      "short": "事前学習したモデルの重みやパラメータを、新しいデータで再訓練する転移学習の手法。",
+      "detail": "ファインチューニングは、機械学習の文脈において事前学習したモデルの重みを新しいデータで訓練する転移学習の一つの手法である。再学習の際にパラメータ全体を更新する方法と、一部のパラメータのみ更新する方法がある。自然言語処理の分野ではよく行われる方法であり、大規模言語モデルの場合、下流のタスクでファインチューニングを行うことで、事前学習モデルが通常達成するよりも優れた結果を得ることができる。通常は教師あり学習で行われるが、人間のフィードバックによる強化学習が使用されることもある。",
+      "use_cases": [
+        "大規模言語モデル（LLM）を特定の業界用語や業務手順に適応させ、社内向けの自動応答AIを開発する。",
+        "画像認識モデルを自社の製造ラインで撮影された不良品の画像データで再訓練し、検知精度を向上させる。"
+      ],
+      "table": null,
+      "related_ids": [],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "ファインチューニング (機械学習) - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E3%83%95%E3%82%A1%E3%82%A4%E3%83%B3%E3%83%81%E3%83%A5%E3%83%BC%E3%83%8B%E3%83%B3%E3%82%B0_(%E6%A9%9F%E6%A2%B0%E5%AD%A6%E7%BF%92)",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "embedding",
+      "name": "埋め込み",
+      "full_name": null,
+      "aliases": [
+        "エンベディング"
+      ],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 31,
+      "short": "テキストや画像などのデータを高次元の数値ベクトルに変換し、意味や関連性を表現する技術。",
+      "detail": "埋め込み（エンベディング）とは、テキストや画像などの複雑なデータを、高次元の数値ベクトルへとマッピングする表現学習の技術である。機械学習モデルにより生成され、意味的な類似性や関連性を捉えることができる。意味が近いデータほど、ベクトル空間上で互いに近い位置に配置される。これにより、自然言語処理における検索、商品の推薦、データの分類やクラスタリングなど、さまざまなAIアプリケーションで活用されている。",
+      "use_cases": [
+        "ナレッジベースやドキュメントを事前にベクトル化し、ユーザーからの自然言語による質問に対して関連する情報を検索する",
+        "顧客の行動履歴や商品の類似性に基づいて、おすすめの代替商品を提案・マッチングする",
+        "自然言語のテキストデータをクラスタリングして、マーケティングのターゲット層を正確にセグメント化する"
+      ],
+      "table": null,
+      "related_ids": [
+        "chunk"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Introduction to embeddings and vector search | BigQuery | Google Cloud Documentation",
+          "url": "https://docs.cloud.google.com/bigquery/docs/vector-search-intro",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Embedding (machine learning) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Embedding_(machine_learning)",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Concepts | Supabase Docs",
+          "url": "https://supabase.com/docs/guides/ai/concepts",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "knowledge-graph",
+      "name": "ナレッジグラフ",
+      "full_name": "Knowledge Graph",
+      "aliases": [
+        "知識グラフ"
+      ],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 35,
+      "short": "ナレッジグラフとは、情報をエンティティとその関係のネットワークとして表現するデータ構造である。",
+      "detail": "ナレッジグラフは、情報をエンティティ（実体）とその関係のネットワークとして表現するデータ構造であり、セマンティックウェブやオントロジー、リンクデータから発展した。明確に定義されたルールやオントロジーを用いて知識を整理し、検索エンジン、レコメンデーションシステム、質問応答システム、ビジネスインテリジェンス、生成AIのRAG（検索拡張生成）などの分野で、データ間の複雑なつながりや文脈を理解するために活用されている。",
+      "use_cases": [
+        "検索エンジンにおいて、ユーザーのクエリの背後にあるコンテキストや意味的な意味を理解し、より関連性の高い検索結果を提供するために使用される。",
+        "レコメンデーションシステムにおいて、映画や俳優などの異なるエンティティ間の相互接続された情報を分析し、パーソナライズされた推薦を行うために使用される。",
+        "生成AIのRAG（検索拡張生成）において、LLMが生成したグラフを統合し、検索や要約をサポートするために使用される。"
+      ],
+      "table": null,
+      "related_ids": [
+        "database-types"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Knowledge graph - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Knowledge_graph",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "ナレッジグラフとは何か？ - Zilliz学習",
+          "url": "https://zilliz.com/jp/learn/what-is-knowledge-graph",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "data-lake-vs-warehouse",
+      "name": "データレイクとデータウェアハウス",
+      "full_name": null,
+      "aliases": [
+        "データレイク",
+        "データウェアハウス",
+        "DWH",
+        "Data Lake",
+        "Data Warehouse"
+      ],
+      "field": "RAG・データ",
+      "kind": "comparison",
+      "origin": "base",
+      "order": 36,
+      "short": "データレイクは生データを保存するストレージ、データウェアハウスは構造化データを保存し分析するためのシステム。",
+      "detail": "データレイクとデータウェアハウスは、企業のデータ管理や分析に使われるクラウドストレージの仕組みです。データレイクは、構造化データや非構造化データを含むあらゆる生データをそのままの大規模で保存し、柔軟な分析や機械学習に利用します。データの構造定義は分析時に行います。一方、データウェアハウスは、事前に処理・構造化されたデータを保存する中央リポジトリであり、ビジネスインテリジェンスや高速なSQLクエリによるレポート作成に適しています。",
+      "use_cases": [
+        "ECサイトの売上データを集計し、マネージャーが特定の商品の売上レポートを作成する会議",
+        "モバイルアプリのボタンクリックなどの膨大な生データを保存し、データサイエンティストがAIモデルのトレーニングに活用する開発現場",
+        "IoTセンサーから送られてくる大量の温度データをそのまま蓄積し、後からパターンを分析するシステム構築"
+      ],
+      "table": {
+        "columns": [
+          "特徴",
+          "データレイク",
+          "データウェアハウス"
+        ],
+        "rows": [
+          [
+            "データ型",
+            "すべてのデータ（生データ、構造化、非構造化）",
+            "処理済み、構造化されたデータ"
+          ],
+          [
+            "目的",
+            "未定（探索的分析や機械学習など）",
+            "定義済み（バッチレポート、BI、可視化など）"
+          ],
+          [
+            "処理方式",
+            "Schema-on-read（利用時にスキーマを定義）",
+            "Schema-on-write（保存前にスキーマを定義）"
+          ],
+          [
+            "ユーザー",
+            "データサイエンティスト、データエンジニアなど",
+            "データアナリスト、ビジネスインテリジェンスアナリストなど"
+          ]
+        ]
+      },
+      "related_ids": [
+        "etl-vs-elt",
+        "databricks"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Data Lake vs Data Warehouse vs Data Mart - Difference Between Cloud Storage Solutions - AWS",
+          "url": "https://aws.amazon.com/compare/the-difference-between-a-data-warehouse-data-lake-and-data-mart",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Data Lake vs. Data Warehouse: Key Differences",
+          "url": "https://cloud.google.com/discover/data-lake-vs-data-warehouse",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "etl-vs-elt",
+      "name": "ETLとELT",
+      "full_name": null,
+      "aliases": [
+        "ETL",
+        "ELT"
+      ],
+      "field": "RAG・データ",
+      "kind": "comparison",
+      "origin": "base",
+      "order": 37,
+      "short": "ETLとELTはデータ統合のプロセスであり、データの抽出、変換、ロードの順序や実行場所が異なります。",
+      "detail": "ETL（Extract, Transform, Load）は、抽出したデータを外部の処理サーバーなどで事前に変換してからターゲットシステムにロードする手法であり、構造化データやレガシーシステムの統合、機密データの保護に適しています。一方、ELT（Extract, Load, Transfer）は、抽出した生データをそのままターゲットのデータウェアハウス等にロードし、システム内で後から変換を行う手法であり、クラウド環境での大規模データの処理や高速化に適しています。",
+      "use_cases": [
+        "企業のデータ分析基盤の構築において、クラウド環境で大量の生データを迅速にロードして柔軟に分析するためにELTを採用する。",
+        "金融や医療などの規制の厳しい分野において、機密データをターゲットシステムに送る前にあらかじめ秘匿化や変換を行うためにETLを採用する。"
+      ],
+      "table": {
+        "columns": [
+          "項目",
+          "ETL",
+          "ELT"
+        ],
+        "rows": [
+          [
+            "処理の順序",
+            "抽出 -> 変換 -> ロード",
+            "抽出 -> ロード -> 変換"
+          ],
+          [
+            "変換の場所",
+            "外部のステージングエリアや処理サーバー",
+            "ターゲットのデータウェアハウス等の内部"
+          ],
+          [
+            "データの種類",
+            "構造化データに向いている",
+            "構造化、半構造化、非構造化データに対応"
+          ]
+        ]
+      },
+      "related_ids": [
+        "data-lake-vs-warehouse",
+        "databricks"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "ETL vs ELT - Difference Between Data-Processing Approaches - AWS",
+          "url": "https://aws.amazon.com/compare/the-difference-between-etl-and-elt",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "ELT vs. ETL: Similarities and Differences | IBM",
+          "url": "https://ibm.com/think/topics/elt-vs-etl",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "mcp",
+      "name": "MCP",
+      "full_name": "Model Context Protocol",
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "origin": "base",
+      "order": 39,
+      "short": "AIシステムと外部データソースやツールを安全に接続するためのオープン標準プロトコル。",
+      "detail": "Model Context Protocol（MCP）は、Anthropic社によって開発および発表された、AIアシスタントやAIシステムをデータが存在するシステムに接続するためのオープン標準かつオープンソースのフレームワークである。AIモデルが情報サイロやレガシーシステムに囲まれている課題を解決し、データの統合を容易にするために設計された。開発者はMCPサーバーを介してデータやツールを公開し、AIアプリケーション（MCPクライアント）から接続することで、安全で双方向な連携を実現することができる。",
+      "use_cases": [
+        "開発の現場において、AIコーディングアシスタントにプロジェクトのコンテキストをリアルタイムで提供し、より正確なコード生成を行わせる。",
+        "製造の現場や企業において、AIチャットボットを社内の複数のデータベースやビジネスツールに接続し、データ分析を効率化する。"
+      ],
+      "table": null,
+      "related_ids": [
+        "tool-calling"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Introducing the Model Context Protocol",
+          "url": "https://www.anthropic.com/news/model-context-protocol",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Model Context Protocol - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Model_Context_Protocol",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "context-window",
+      "name": "コンテキストウィンドウ",
+      "full_name": "Context Window",
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "origin": "base",
+      "order": 41,
+      "short": "言語モデルが応答の生成時に参照できるすべてのテキストやデータであり、作業記憶として機能する。",
+      "detail": "コンテキストウィンドウとは、言語モデルが応答を生成する際に参照できるすべてのテキストを指し、モデルの作業記憶として機能するものである。トレーニングに使用された大規模なコーパスとは異なり、会話の履歴、システムプロンプト、ツール定義、画像やドキュメント、生成された応答そのものなどが含まれる。モデルに応じて最大1Mトークンなどの容量があり、トークン数が増加すると精度や再現率が低下するコンテキストロットという現象が発生することがある。",
+      "use_cases": [
+        "AIを活用したチャットボットや長期的な会話を含むエージェントワークフローの開発時における会話履歴やトークン制限の管理",
+        "APIリクエストにおいてシステムプロンプト、ツール定義、および画像やPDFなどの入力データを組み合わせる際の容量確認"
+      ],
+      "table": null,
+      "related_ids": [
+        "token"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Context windows",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/context-windows",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "tool-calling",
+      "name": "ツール呼び出し",
+      "full_name": null,
+      "aliases": [
+        "Tool Calling",
+        "Function Calling"
+      ],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "origin": "base",
+      "order": 42,
+      "short": "AIモデル（LLM）に外部の関数やAPIを呼び出させる仕組み、またはそのための構造化された応答を生成させる機能。",
+      "detail": "ツール呼び出し（別名：Tool Calling、Function Calling）は、AIモデル（LLM）の出力を制御し、より信頼性の高い構造化された応答を生成させる仕組みです。API呼び出し時にJSONスキーマなどを用いて関数やツールを定義し、ユーザーのリクエストに応じてモデルが適切なツールを選択して引数を含む構造化データを返します。モデルの種類やプラットフォームにより、クライアント側で実行するものや、サーバー側・外部インフラストラクチャ上で実行されるものが存在します。",
+      "use_cases": [
+        "AIアシスタントに外部の天気予報APIやメール送信機能を定義し、自然言語の質問から適切なAPIを実行して回答させる。",
+        "「Who are my top customers?」といった自然言語の質問を、特定の売上条件などを指定したAPI呼び出しの関数に変換して処理する。"
+      ],
+      "table": null,
+      "related_ids": [
+        "mcp"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Tool use with Claude",
+          "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Function calling on Databricks | Databricks on AWS",
+          "url": "https://docs.databricks.com/machine-learning/model-serving/function-calling",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "plc-scada-mes",
+      "name": "PLCとSCADAとMES",
+      "full_name": null,
+      "aliases": [
+        "PLC",
+        "SCADA",
+        "MES"
+      ],
+      "field": "製造・材料",
+      "kind": "comparison",
+      "origin": "base",
+      "order": 51,
+      "short": "製造現場の制御や監視、生産管理を行うPLC、SCADA、MESの比較です。",
+      "detail": "製造・材料分野における自動化階層において、PLC、SCADA、MESはそれぞれ異なる役割を担います。PLCはセンサーやアクチュエータに接続され、I/O制御や論理演算などのリアルタイム制御を行うソリッドステート制御システムです。SCADAはコンピュータやネットワーク化された通信を用い、機械やプロセスの高レベルな監視や制御を行うアーキテクチャです。MESは製造現場で原材料から完成品への変化を追跡・文書化し、生産活動を最適化するコンピュータシステムであり、ISA-95等の標準モデルではPLCやSCADAが位置する下位レベルと上位のERPの間を繋ぐレベル3に位置づけられます。",
+      "use_cases": [
+        "製造現場における生産ラインの監視と、PLCやSCADA、MESの役割分担についての会議を行うとき",
+        "プラントの遠隔監視を行うためのSCADAシステムや現場制御用のPLCの導入を提案するとき",
+        "製造実行システム（MES）を用いて原材料から完成品までの工程を追跡・文書化し、生産効率を分析するとき"
+      ],
+      "table": {
+        "columns": [
+          "用語",
+          "分類・位置づけ",
+          "主な機能",
+          "階層レベル"
+        ],
+        "rows": [
+          [
+            "PLC",
+            "ソリッドステート制御システム",
+            "I/O制御、論理、タイミング、カウントなどのリアルタイム制御",
+            "レベル0〜1"
+          ],
+          [
+            "SCADA",
+            "制御システムアーキテクチャ",
+            "機械やプロセスの高レベルな監督、監視、警報処理、データ収集",
+            "レベル2"
+          ],
+          [
+            "MES",
+            "コンピュータシステム",
+            "原材料から完成品への変革の追跡・文書化、生産管理、工程の最適化",
+            "レベル3"
+          ]
+        ]
+      },
+      "related_ids": [],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "SCADA - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/SCADA",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "Manufacturing execution system - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Manufacturing_execution_system",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "title": "programmable logic controller - Glossary | CSRC",
+          "url": "https://csrc.nist.gov/glossary/term/programmable_logic_controller",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "added_at": "2026-12-25"
+    },
+    {
+      "id": "visual-inspection",
+      "name": "外観検査",
+      "full_name": null,
+      "aliases": [
+        "目視検査"
+      ],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 52,
+      "short": "部品や製品の表面にある傷や欠陥を確認する確認作業。目視やAIなどで行われる。",
+      "detail": "外観検査とは、部品や製品の品質を維持するための確認作業であり、多くの製造現場では目視で行われています。ルーペや顕微鏡などを活用しながら、汚れや異物混入の有無、傷、欠け、変形などを細かく見分けています。チェックする段階としては、製作段階、表面処理後、製品組み立て後などに分類されます。また、検査方法の種類として、生産ラインを稼働させた状態で製品をチェックするインライン検査と、生産ラインとは別に検査工程を設けて行われるオフライン検査の2種類があります。近年では、人的ミスの防止や品質の均一化、人材不足の解消などを目的に、AIを活用した自動化も進められています。",
+      "use_cases": [
+        "製造の現場において、部品や製品の表面にある傷や欠陥をチェックする",
+        "生産ラインを稼働させた状態でリアルタイムにインライン検査を行う",
+        "生産ラインとは別に検査工程を設けてオフライン検査を実施する"
+      ],
+      "table": null,
+      "related_ids": [
+        "deep-learning"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "外観検査とは｜メリット・デメリットや業界別の活用事例を解説",
+          "url": "https://aismiley.co.jp/ai_news/what-is-visual-inspection/",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "design-of-experiments",
+      "name": "実験計画法",
+      "full_name": null,
+      "aliases": [
+        "Design of Experiments"
+      ],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 55,
+      "short": "効率よい実験方法を設計し、結果を適切に解析することを目的とする統計学の応用分野である。",
+      "detail": "実験計画法は、効率のよい実験方法を設計し、結果を適切に解析することを目的とする統計学の応用分野である。実験の目的や研究仮説に基づいて設計や実施方法を決定し、実験の精度や信頼性を向上させる。基本的な原則として、局所管理化、反復、無作為化（ランダム化）がある。また、検討対象とする要因を因子といい、各因子に設定する段階を水準という。実験結果に対する因果関係を正確に評価し、産業界や医療界など多くの分野で広く用いられている。",
+      "use_cases": [
+        "新しい製品の開発や品質管理において、効率的な実験条件を決定する",
+        "医薬品の開発や臨床試験で、実験の精度や信頼性を向上させる"
+      ],
+      "table": null,
+      "related_ids": [],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "実験計画法 - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E5%AE%9F%E9%A8%93%E8%A8%88%E7%94%BB%E6%B3%95",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "実験計画法 - Wikibooks",
+          "url": "https://ja.wikibooks.org/wiki/%E5%AE%9F%E9%A8%93%E8%A8%88%E7%94%BB%E6%B3%95",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "vla-model",
+      "name": "VLAモデル",
+      "full_name": "Vision-Language-Action",
+      "aliases": [
+        "VLA"
+      ],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "origin": "base",
+      "order": 60,
+      "short": "VLAモデルは、視覚・言語・行動を統合し、ロボットの制御やタスク実行を行うモデルです。",
+      "detail": "VLAモデル（Vision-Language-Actionモデル）は、インターネット規模のデータ等で訓練された視覚言語モデルをロボット制御に組み込むことで、汎化性能や推論能力を高めるモデルです。自然言語の応答とロボットの行動を同じ形式に落とし込むため、行動をテキストトークンとして表現し、訓練セットに組み込みます。また、視覚エンコーダーや大規模言語モデルのバックボーンを組み合わせて構成され、トークン化された出力行動を連続的な出力行動へとデコードしてロボットに直接実行させます。",
+      "use_cases": [
+        "ロボット開発の現場で、視覚情報と自然言語の指示を組み合わせてロボットの動作ポリシーを構築する。",
+        "製造や作業の現場で、複数のオブジェクトが存在する複雑なシーンにおいて言語指示に基づいたロボットアームの制御を行う。"
+      ],
+      "table": null,
+      "related_ids": [],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control",
+          "url": "https://arxiv.org/abs/2307.15818",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "OpenVLA: An Open-Source Vision-Language-Action Model",
+          "url": "https://openvla.github.io",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    }
+  ],
+  "updated_at": "2026-12-25T15:02:07Z"
+}
