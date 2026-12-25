@@ -285,7 +285,7 @@
 ```
 collect.py  → /tmp/neura_collected.json     → summarize.py
 collect.py  → /tmp/neura_collect_status.json → archive.py（docs/data/collect_status.json に書き出し）
-summarize.py → /tmp/neura_summarized.json   → notify.py + archive.py
+summarize.py → /tmp/neura_summarized.json   → notify.py + archive.py + push.py
 collect.py  → /tmp/neura_collected.json     → learn.py（記事の本文と元のタイトル）
 archive.py  → docs/data/{今日}_{HH}.json     → learn.py
 ```
@@ -1184,6 +1184,29 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 
 ---
 
+### 2-16. `scripts/push.py`（FR-13）
+
+```
+環境変数5つがそろっているか確かめる（欠けていれば正常終了）
+  → build_payload：重要度の高い順（同じなら元の順）にタイトルを並べ、4,096バイトに収める
+  → make_token：{"alg":"ES256","kid":鍵の番号} と {"iss":チームID,"iat":今} を openssl で署名する
+     openssl の署名（DER）を、r と s を32バイトずつ並べた形に直す
+  → send_once：curl の HTTP/2 で送る。失敗の種類により、5秒後と20秒後に送り直す
+```
+
+送る内容は次の形。`mutable-content` があると、アプリの拡張機能が届いた通知を書き換えられる。
+
+```json
+{"aps": {"alert": {"title": "今日の記事 4本", "body": "1. …\n2. …"}, "sound": "default", "mutable-content": 1}}
+```
+
+- ヘッダーは `apns-topic`、`apns-push-type: alert`、`apns-priority: 10`、`apns-expiration`（6時間後）、`apns-collapse-id`。送り直しても `apns-collapse-id` が同じなので、2つ並ばない
+- 鍵と本文は、自分だけが読める一時フォルダに書き、終わったら消す。宛先と署名は、`curl` の引数ではなく標準入力で渡す
+- `curl` の設定に書く値は、使える文字を正規表現で確かめる。合わなければ、値を出さずに変数の名前だけを出す
+- APNs の応答は、`reason` が英字だけのときに限りログに出す
+
+---
+
 ## 3. フロントエンド仕様（`docs/index.html`）
 
 ### 3-1. 画面・関数マップ
@@ -1819,6 +1842,17 @@ jobs:
         run: python scripts/archive.py
         # GITHUB_TOKEN はcheckout時に自動設定されるため env: 不要
 
+      - name: Notify iPhone (FR-13)
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          APNS_KEY: ${{ secrets.APNS_KEY }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_TEAM_ID: ${{ secrets.APNS_TEAM_ID }}
+          APNS_TOPIC: ${{ secrets.APNS_TOPIC }}
+          APNS_DEVICE_TOKEN: ${{ secrets.APNS_DEVICE_TOKEN }}
+        run: python scripts/push.py
+
       - name: Add learning data (terms and OSS)
         continue-on-error: true   # 失敗しても配信は成功にする
         timeout-minutes: 25
@@ -1865,6 +1899,7 @@ jobs:
 | ERR-15 | FR-10・FR-11 | `learn.py` | 用語またはOSSの処理の失敗、読めないファイル | `[WARN]` をログ出力し、できた分だけ保存する。ワークフローは成功 |
 | ERR-16 | FR-02・FR-10〜12 | 本文の作り直し・用語・OSS・補完 | Gemini APIの上限（HTTP 429） | 待たずに残りを中止する |
 | ERR-17 | FR-10・FR-12 | `build_seed_terms.py`・`backfill_bodies.py` | APIキー未設定（`check-sources` は不要）、基礎リストが不正 | `[ERROR]` をログ出力してexit(1) |
+| ERR-18 | FR-13 | `push.py` | 鍵や値の形の誤り、APNs の拒否、3回続けた送信の失敗 | `[ERROR]` をログ出力してexit(1)。理由を実行の概要に出す。ワークフローは成功 |
 
 > ERR-04〜07はすべてGitHub Actionsのログおよびワークフロー失敗通知で検知する。
 > - ERR-04・ERR-05：Pythonスクリプトのexit(1)によりワークフローが失敗状態になる。GitHub Actionsのデフォルト失敗通知（メール等）で検知する
