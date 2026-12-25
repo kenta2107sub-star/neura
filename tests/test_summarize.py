@@ -2,6 +2,8 @@
 
 from unittest.mock import patch
 
+import pytest
+
 import config_loader
 import summarize
 
@@ -295,7 +297,7 @@ def test_call_gemini_json_uses_translate_timeout():
     """
     captured = {}
 
-    def fake_call_gemini(client, prompt, types, response_schema=None, timeout=None):
+    def fake_call_gemini(client, prompt, types, response_schema=None, timeout=None, waits=None):
         captured["timeout"] = timeout
         return '[{"url": "u1"}]'
 
@@ -303,6 +305,72 @@ def test_call_gemini_json_uses_translate_timeout():
         summarize._call_gemini_json(None, "prompt", None)
 
     assert captured["timeout"] == summarize.GEMINI_TIMEOUT_TRANSLATE
+
+
+class _ApiError(Exception):
+    """google.genai の APIError と同じく、HTTP の状態を code に持つ。"""
+
+    def __init__(self, code):
+        super().__init__(f"{code} error")
+        self.code = code
+
+
+def _run_call_gemini(monkeypatch, errors, call_seconds=0, **options):
+    """errors の順に失敗してから成功する Gemini を呼ぶ。待った秒数の一覧と結果（失敗なら None）を返す。"""
+    from unittest.mock import MagicMock
+
+    clock, slept = [0.0], []
+
+    def generate_content(**kwargs):
+        clock[0] += call_seconds
+        if errors:
+            raise errors.pop(0)
+        return MagicMock(text="ok")
+
+    def sleep(seconds):
+        slept.append(seconds)
+        clock[0] += seconds
+
+    client = MagicMock()
+    client.models.generate_content.side_effect = generate_content
+    monkeypatch.setattr(summarize, "STARTED_AT", 0.0)
+    monkeypatch.setattr(summarize.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(summarize.time, "sleep", sleep)
+    try:
+        return slept, summarize._call_gemini(client, "prompt", MagicMock(), **options)
+    except SystemExit as stopped:
+        assert stopped.code == 1
+        return slept, None
+
+
+def test_call_gemini_waits_longer_each_time(monkeypatch):
+    """2026-12-24 など、混雑が約4分のやり直しでは収まらず配信が欠けた障害の再発防止。"""
+    slept, result = _run_call_gemini(monkeypatch, [_ApiError(503)] * 6)
+    assert result == "ok"
+    assert slept == [60, 120, 240, 480, 600, 600]
+
+
+def test_call_gemini_gives_up_after_the_last_wait(monkeypatch):
+    slept, result = _run_call_gemini(monkeypatch, [_ApiError(503)] * 7)
+    assert result is None
+    assert len(slept) == 6
+
+
+def test_call_gemini_never_waits_past_the_limit(monkeypatch):
+    """1回の呼び出しが長くかかっても、起動から40分を超えて待たないこと。"""
+    slept, result = _run_call_gemini(monkeypatch, [_ApiError(504)] * 7, call_seconds=120)
+    assert result is None
+    assert slept == [60, 120, 240, 480, 600]
+
+
+@pytest.mark.parametrize("code", [400, 401, 403, 404])
+def test_call_gemini_does_not_wait_for_permanent_errors(monkeypatch, code):
+    assert _run_call_gemini(monkeypatch, [_ApiError(code)]) == ([], None)
+
+
+@pytest.mark.parametrize("error", [_ApiError(408), _ApiError(429), _ApiError(500), TimeoutError()])
+def test_call_gemini_waits_for_temporary_errors(monkeypatch, error):
+    assert _run_call_gemini(monkeypatch, [error]) == ([60], "ok")
 
 
 def test_call_gemini_json_retries_on_parse_failure():
@@ -403,6 +471,41 @@ def test_main_backfills_shortfall_from_unused_articles(tmp_path, monkeypatch):
     saved = json_mod.loads(output_path.read_text(encoding="utf-8"))
     assert len(saved) == 5  # slot_max に到達
     assert {a["url"] for a in saved} <= {f"https://x.com/{i}" for i in range(7)}
+
+
+@pytest.mark.parametrize("fails_at", ["選定", "翻訳"])
+@pytest.mark.parametrize("ready", [2, 0])
+def test_main_keeps_ready_articles_when_backfill_fails(tmp_path, monkeypatch, fails_at, ready):
+    """補充の途中で Gemini が失敗しても、選出済みの記事は保存すること。1件もなければ失敗のまま終わること。"""
+    import json as json_mod
+
+    collected_path, output_path = tmp_path / "collected.json", tmp_path / "out.json"
+    collected_path.write_text(json_mod.dumps([_collected(url=f"https://x.com/{i}") for i in range(10)]), encoding="utf-8")
+    monkeypatch.setattr(summarize, "INPUT_PATH", str(collected_path))
+    monkeypatch.setattr(summarize, "OUTPUT_PATH", str(output_path))
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy")
+    _mock_google_genai(monkeypatch)
+    config = {**config_loader.DEFAULT_CONFIG, "notify_schedules": [
+        {"hour": 0, "enabled": True, "max_articles": 5,
+         "genres": {"ニュース": True, "研究": True, "活用事例": True, "ツール": True}}]}
+    articles = [{"url": f"https://x.com/{i}", "title_ja": "題名", "summary_ja": "要約", "key_points": [],
+                 "translation_ja": "本文", "category": "ニュース", "importance": 3} for i in range(ready)]
+    stage1 = [json_mod.dumps(["https://x.com/0", "https://x.com/1"])]
+    stage1.append(SystemExit(1) if fails_at == "選定" else json_mod.dumps(["https://x.com/5"]))
+
+    with patch("summarize.load_config", return_value=config), \
+         patch("summarize._call_gemini", side_effect=stage1) as select, \
+         patch("summarize._call_gemini_json", side_effect=[articles, SystemExit(1)]) as translate:
+        if ready:
+            summarize.main()
+            assert len(json_mod.loads(output_path.read_text(encoding="utf-8"))) == ready
+        else:
+            with pytest.raises(SystemExit):
+                summarize.main()
+            assert not output_path.exists()
+    # 補充だけは、早くあきらめる
+    last = select if fails_at == "選定" else translate
+    assert last.call_args.kwargs["waits"] == summarize.BACKFILL_RETRY_WAITS
 
 
 def test_main_skips_backfill_when_no_articles_remain(tmp_path, monkeypatch):
