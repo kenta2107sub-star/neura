@@ -81,8 +81,8 @@
       "order": 6,
       "related_ids": ["slam", "physical-ai", "vla-model"],
       "source_urls": [
-        "https://docs.ros.org/en/jazzy/About-ROS.html",
-        "https://ros.org/blog/ecosystem"
+        "https://ja.wikipedia.org/wiki/Robot_Operating_System",
+        "https://en.wikipedia.org/wiki/Robot_Operating_System"
       ]
     },
     {
@@ -224,9 +224,8 @@
       "order": 16,
       "related_ids": ["open-ai-model", "llm", "generative-ai"],
       "source_urls": [
-        "https://en.wikipedia.org/wiki/Open-source_artificial_intelligence",
-        "https://en.wikipedia.org/wiki/Open_weights",
-        "https://www.ibm.com/think/topics/open-source-ai"
+        "https://www.techtarget.com/ai/feature/Attributes-of-open-vs-closed-AI-explained",
+        "https://hellofuture.orange.com/en/a-typology-of-artificial-intelligence-models"
       ]
     },
     {
@@ -657,8 +656,8 @@
       "order": 46,
       "related_ids": ["requirements-definition", "system-architecture-design"],
       "source_urls": [
-        "https://www.issoh.co.jp/column/details/13134/",
-        "https://imitsu.jp/matome/web-system/5006451369418285",
+        "https://it-trend.jp/development_tools/article/32-0052",
+        "https://crexgroup.com/ja/development/?p=8520",
         "https://crexgroup.com/ja/development/project/what-is-basic-design/"
       ]
     },
