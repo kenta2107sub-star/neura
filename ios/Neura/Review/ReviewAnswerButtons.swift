@@ -34,7 +34,7 @@ private struct ReviewAnswerButton: View {
         let interval = model.nextIntervalText(after: choice, for: termID) ?? ""
         Button { action() } label: {
             VStack(spacing: 2) {
-                Image(systemName: choice.symbol).font(.body.bold())
+                choice.symbol.font(.body.bold())
                 Text(choice.title).bold()
                 Text(interval).font(.caption)
             }
@@ -54,11 +54,12 @@ private struct ReviewAnswerButton: View {
 }
 
 private extension ReviewAnswer {
-    var symbol: String {
+    /// `≈` は SF Symbols にないので、文字で出す。
+    var symbol: Text {
         switch self {
-        case .forgot: "arrow.counterclockwise"
-        case .unsure: "questionmark"
-        case .remembered: "checkmark"
+        case .forgot: Text(Image(systemName: "arrow.counterclockwise"))
+        case .unsure: Text(verbatim: "≈")
+        case .remembered: Text(Image(systemName: "checkmark"))
         }
     }
 

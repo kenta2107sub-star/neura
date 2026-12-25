@@ -24,7 +24,7 @@ final class ScreensUITests: XCTestCase {
     @MainActor
     func testScreensInDarkMode() {
         XCUIDevice.shared.appearance = .dark
-        captureAll(style: "ダーク")
+        captureAll(style: "ダーク", isDark: true)
     }
 
     @MainActor
@@ -49,8 +49,9 @@ final class ScreensUITests: XCTestCase {
     // MARK: - 画面ごとの操作
 
     @MainActor
-    private func captureAll(style: String, textSize: String? = nil) {
+    private func captureAll(style: String, textSize: String? = nil, isDark: Bool = false) {
         var app = XCUIApplication.launch(scene: "standard", textSize: textSize)
+        if isDark { waitForDarkScreen(in: app) }
         captureToday(in: app, style: style)
         captureSettings(in: app, style: style)
         captureArticles(in: app, style: style)
@@ -58,6 +59,13 @@ final class ScreensUITests: XCTestCase {
 
         app = XCUIApplication.launch(scene: "review", textSize: textSize)
         captureReview(in: app, style: style)
+    }
+
+    /// 切り替えが効かないと、ライトの画像のまま成功してしまうので、画面の色で確かめる。
+    @MainActor
+    private func waitForDarkScreen(in app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["覚える"].waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(app.waitUntil { app.isScreenDark }, "画面がダークにならない")
     }
 
     @MainActor

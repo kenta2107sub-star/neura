@@ -6,6 +6,7 @@ import SwiftUI
 struct ArticleDetailView: View {
     let article: LibraryArticle
     @Environment(AppModel.self) private var model
+    @Environment(ScreenPath.self) private var screens
     /// 区切り終わるまで `nil`。
     @State private var reading: Reading?
     /// `reading` の元の本文。
@@ -17,7 +18,6 @@ struct ArticleDetailView: View {
     @State private var peekedTerm: Term?
     /// 用語のシートを閉じた後に開く解説。
     @State private var nextTermID: String?
-    @State private var openedTermID: String?
 
     private struct Content: Equatable {
         let body: String?
@@ -46,7 +46,6 @@ struct ArticleDetailView: View {
                 peekedTerm = nil
             }
         }
-        .navigationDestination(item: $openedTermID) { TermDetailView(termID: $0).contentTint() }
         .onAppear { model.markRead(article.id) }
         .task(id: Content(body: article.article.body, version: model.contentVersion)) { await prepare() }
     }
@@ -62,8 +61,9 @@ struct ArticleDetailView: View {
 
     /// シートが閉じ終わる前に進むと、画面が開かないことがある。
     private func openNextTerm() {
-        openedTermID = nextTermID
+        guard let termID = nextTermID else { return }
         nextTermID = nil
+        screens.open(.term(termID))
     }
 
     /// 本文が長いと時間がかかるので、画面の処理と分ける。

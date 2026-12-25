@@ -5,10 +5,11 @@ import SwiftUI
 @MainActor
 struct TermListView: View {
     @Environment(AppModel.self) private var model
+    @State private var screens = ScreenPath()
     @State private var text = ""
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $screens.path) {
             // 用語は数百件なので、画面の処理の中で探す
             TermResultGrid(sections: model.glossary.sections(matching: text), isSearching: !text.isEmpty)
                 .contentTint()
@@ -21,6 +22,7 @@ struct TermListView: View {
         }
         // 用語の画面の分野の色の上では、戻るボタンの青い文字が読みにくい
         .tint(Palette.ink)
+        .environment(screens)
     }
 }
 

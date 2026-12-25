@@ -5,12 +5,13 @@ import SwiftUI
 @MainActor
 struct ArticleListView: View {
     @Environment(AppModel.self) private var model
+    @State private var screens = ScreenPath()
     @State private var text = ""
     @State private var filter = ArticleFilter.all
     @State private var search = ArticleSearch()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $screens.path) {
             ArticleResultList(search: search)
                 .contentTint()
                 .refreshable { await model.refresh(force: true) }
@@ -28,6 +29,7 @@ struct ArticleListView: View {
         }
         // 用語の画面の分野の色の上では、戻るボタンの青い文字が読みにくい
         .tint(Palette.ink)
+        .environment(screens)
     }
 
     private var query: ArticleQuery {
@@ -43,25 +45,25 @@ private struct ArticleResultList: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        List {
-            if !model.library.articles.isEmpty { UpdateFailureNotice() }
-            ForEach(search.sections ?? []) { section in
-                Section {
-                    ForEach(section.articles) { article in
-                        ArticleRow(article: article)
-                            .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 12))
+        // `List` では、リンクの行に消せない矢印が付く
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                if !model.library.articles.isEmpty {
+                    UpdateFailureNotice().padding(EdgeInsets(top: 12, leading: 20, bottom: 0, trailing: 20))
+                }
+                ForEach(search.sections ?? []) { section in
+                    Section {
+                        ForEach(section.articles) { article in
+                            DividedRow { ArticleRow(article: article).padding(.vertical, 4) }
+                                .padding(.horizontal, 20)
+                        }
+                    } header: {
+                        ArticleDayHeader(day: section.day.displayText(today: model.todayJST))
                     }
-                    .listRowBackground(Palette.page)
-                } header: {
-                    Text(section.day.displayText(today: model.todayJST))
-                        .font(.headline)
-                        .foregroundStyle(Palette.ink)
-                        .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 8, trailing: 20))
                 }
             }
+            .padding(.bottom, 24)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
         .background(Palette.page)
         .scrollDismissesKeyboard(.immediately)
         .overlay { message }
@@ -73,5 +75,21 @@ private struct ArticleResultList: View {
         } else if search.foundNothing(contentVersion: model.contentVersion) {
             ContentUnavailableView("見つかりませんでした", systemImage: "magnifyingglass")
         }
+    }
+}
+
+/// 配信日。動かしている間は上に残るので、下の行が透けないように地を付ける。
+@MainActor
+private struct ArticleDayHeader: View {
+    let day: String
+
+    var body: some View {
+        Text(day)
+            .font(.headline)
+            .foregroundStyle(Palette.ink)
+            .accessibilityAddTraits(.isHeader)
+            .padding(EdgeInsets(top: 16, leading: 20, bottom: 10, trailing: 20))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.page)
     }
 }

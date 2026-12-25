@@ -49,6 +49,20 @@ extension XCUIApplication {
             withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
+    /// 「今日」の背景が暗いか。背景だけが出る、画面の左端の1点で調べる。
+    @MainActor
+    var isScreenDark: Bool {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage,
+              let point = image.cropping(to: CGRect(x: 2, y: image.height / 3, width: 1, height: 1))
+        else { return false }
+        var rgba = [UInt8](repeating: 255, count: 4)
+        let context = CGContext(
+            data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.draw(point, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return rgba[0..<3].reduce(0) { $0 + Int($1) } < 300
+    }
+
     @MainActor
     func wait(seconds: TimeInterval) {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))

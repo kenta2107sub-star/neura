@@ -16,9 +16,9 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $navigation.tab) {
-            TodayView().tabItem { Label("今日", systemImage: "sun.max") }.tag(AppTab.today)
-            ArticleListView().tabItem { Label("記事", systemImage: "newspaper") }.tag(AppTab.articles)
-            TermListView().tabItem { Label("用語", systemImage: "character.book.closed") }.tag(AppTab.terms)
+            TodayView().tabItem { TabLabel(title: "今日", symbol: "sun.max") }.tag(AppTab.today)
+            ArticleListView().tabItem { TabLabel(title: "記事", symbol: "newspaper") }.tag(AppTab.articles)
+            TermListView().tabItem { TabLabel(title: "用語", symbol: "book.closed") }.tag(AppTab.terms)
         }
         .task { await reminder.check() }
         .task {
@@ -38,5 +38,16 @@ struct RootView: View {
     private func update() {
         model.dayChanged()
         Task { await model.refresh(force: false) }
+    }
+}
+
+@MainActor
+private struct TabLabel: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        // タブの中の記号は自動で塗りつぶしになるので、線だけの形に戻す
+        Label(title, systemImage: symbol).environment(\.symbolVariants, .none)
     }
 }
