@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import trafilatura
 
-from collect import ARTICLE_MAX_BYTES, fetch_public_bytes
+from collect import ARTICLE_MAX_BYTES, fetch_public_bytes, run_extractor
 from gemini_client import CallBudget, GeminiError, generate_json, strip_material_end
 from report_format import log_line
 from schemas import Term
@@ -109,9 +109,9 @@ async def fetch_source(session, url: str, max_chars: int = 20000) -> SourceText 
             raise ValueError("PDF には対応していない")
         if _looks_like_html(data):
             text = await asyncio.to_thread(
-                trafilatura.extract, data, include_comments=False, include_tables=True,
+                run_extractor, trafilatura.extract, data, include_comments=False, include_tables=True,
             )
-            metadata = await asyncio.to_thread(trafilatura.extract_metadata, data)
+            metadata = await asyncio.to_thread(run_extractor, trafilatura.extract_metadata, data)
             title = metadata.title if metadata else None
         else:
             text = data.decode("utf-8-sig")  # テキストや Markdown はそのまま使う
