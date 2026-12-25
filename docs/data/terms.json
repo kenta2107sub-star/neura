@@ -393,6 +393,7 @@
       },
       "related_ids": [
         "knowledge-graph",
+        "vector-search",
         "graph-rag"
       ],
       "source_article_url": null,
@@ -623,6 +624,7 @@
       ],
       "table": null,
       "related_ids": [
+        "vector-search",
         "rag",
         "chunk"
       ],
@@ -968,7 +970,8 @@
         ]
       },
       "related_ids": [
-        "smart-factory"
+        "smart-factory",
+        "predictive-maintenance"
       ],
       "source_article_url": null,
       "sources": [
@@ -1010,6 +1013,7 @@
       ],
       "table": null,
       "related_ids": [
+        "edge-ai",
         "smart-factory",
         "deep-learning"
       ],
@@ -1302,6 +1306,7 @@
       "table": null,
       "related_ids": [
         "chunk",
+        "vector-search",
         "graph-rag",
         "llm"
       ],
@@ -1378,6 +1383,7 @@
       "related_ids": [
         "vla-model",
         "sim2real",
+        "edge-ai",
         "digital-twin"
       ],
       "source_article_url": null,
@@ -1631,6 +1637,7 @@
       ],
       "table": null,
       "related_ids": [
+        "vector-search",
         "reranking",
         "rag"
       ],
@@ -1671,6 +1678,7 @@
       "table": null,
       "related_ids": [
         "hybrid-search",
+        "vector-search",
         "rag"
       ],
       "source_article_url": null,
@@ -2070,7 +2078,8 @@
       "table": null,
       "related_ids": [
         "plc-scada-mes",
-        "digital-twin"
+        "digital-twin",
+        "predictive-maintenance"
       ],
       "source_article_url": null,
       "sources": [
@@ -2262,7 +2271,160 @@
         }
       ],
       "added_at": "2026-12-26"
+    },
+    {
+      "id": "anomaly-sign-detection",
+      "name": "予兆検知",
+      "full_name": null,
+      "aliases": [
+        "故障予兆検知"
+      ],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 9,
+      "short": "機械の状態を監視し、故障の予兆を早期に発見して予測保全につなげる手法です。",
+      "detail": "予兆検知は、機械の振動や温度などのパラメータを監視し、重大な故障につながる有意な変化を特定するプロセスである。予知保全の主要な構成要素であり、寿命を縮めるような状態が重大な故障に発展する前に対処することを可能にする。これにより、保守の計画化や二次的な損害の防止、ダウンタイムの回避が行われる。代表的な技法には振動解析、潤滑油分析、アコースティック・エミッション、赤外線サーモグラフィなどがあり、回転機器や補助システムなどの産業・輸送分野で広く適用されている。",
+      "use_cases": [
+        "製造現場において、回転機器の振動データを収集・分析し、部品の摩耗や不具合を事前に検知して計画的なメンテナンスを実施する。",
+        "プラントの保守管理において、温度や圧力などのパラメータを監視し、設備が故障する前にオーバーホールの最適な時期を判断する。"
+      ],
+      "table": null,
+      "related_ids": [
+        "predictive-maintenance",
+        "visual-inspection",
+        "edge-ai"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Condition monitoring - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Condition_monitoring",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "edge-ai",
+      "name": "エッジAI",
+      "full_name": "Edge AI",
+      "aliases": [],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "origin": "base",
+      "order": 14,
+      "short": "エッジデバイス上でAIの推論処理を実行する技術。データのローカル処理により応答性の向上やプライバシー保護を実現する。",
+      "detail": "エッジAIとは、エッジデバイス上で動作する人工知能のことを指す。データをクラウドに送信せずにデバイス内で処理するため、プライバシーが保護され、限られたリソースで効率的かつ高速に動作する特徴がある。AIの工程には学習と推論があり、エッジAIは主に推論を担当し、学習はクラウドAIで行うことが多い。クラウドAIと比較した際の優位性として、通信コストの削減、即時性の向上、プライバシー保護の3点が挙げられる。一方で、デバイスのハードウェア性能による物理的な制約があり、大規模な演算処理には不向きという側面も持つ。",
+      "use_cases": [
+        "製造業の現場において、センサーやカメラを用いて異常検知や機械の故障予測を行う",
+        "医療現場において、医療機器上でAIによる画像解析を行い、迅速な診断支援に活用する",
+        "交通分野において、自動運転車がエッジ側でリアルタイムに周囲の状況を判断し運転制御を行う"
+      ],
+      "table": null,
+      "related_ids": [
+        "physical-ai",
+        "anomaly-sign-detection",
+        "visual-inspection"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "エッジAI（Edge AI）とは？",
+          "url": "https://atmarkit.itmedia.co.jp/ait/articles/2410/17/news021.html",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "いまさら聞けないエッジAIとクラウドAIの違い “現場処理回帰”の必然性とは",
+          "url": "https://monoist.itmedia.co.jp/mn/articles/2602/02/news032.html",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "vector-search",
+      "name": "ベクトル検索",
+      "full_name": null,
+      "aliases": [
+        "Vector Search"
+      ],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 32,
+      "short": "機械学習を活用してデータやクエリを数値表現に変換し、意味や文脈の類似性に基づいて関連データを検索する技術です。",
+      "detail": "ベクトル検索は、テキストや画像などの非構造化データを機械学習により数値（ベクトル埋め込み）に変換し、多次元空間におけるベクトル間の距離や類似度を測定することで、意味や意図に基づいた検索を行う技術です。従来のキーワード一致型検索とは異なり、語句が完全に一致しなくても概念や意図が似ている関連データを効率的に見つけ出すことができます。また、RAG（検索拡張生成）のデータ取得レイヤーとしても広く利用されており、検索精度の向上やAIエージェントの強化に欠かせない機能となっています。",
+      "use_cases": [
+        "電子商取引サイトなどで、顧客の自然言語による商品説明や要望から、キーワードが一致しなくても意図に合う商品を提案する",
+        "企業のヘルプセンターやQAシステムにおいて、ユーザーの質問文の意味を捉えて最適なサポート記事やマニュアルを検索する",
+        "RAG（検索拡張生成）の仕組みを構築し、社内文書から関連する情報を正確に取得して大規模言語モデル（LLM）の回答を裏付ける"
+      ],
+      "table": null,
+      "related_ids": [
+        "embedding",
+        "hybrid-search",
+        "database-types"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "What Is vector search? How it works and use cases",
+          "url": "https://www.elastic.co/jp/what-is/vector-search",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "MongoDB ベクトル検索 の概要 - MongoDB ベクトル検索 - MongoDB Docs",
+          "url": "https://www.mongodb.com/ja-jp/docs/vector-search/",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "predictive-maintenance",
+      "name": "予知保全",
+      "full_name": null,
+      "aliases": [
+        "Predictive Maintenance",
+        "予知保守"
+      ],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 53,
+      "short": "稼働中の機器の状態を監視し、故障の兆候を予測して最適なタイミングで保守を行う手法。",
+      "detail": "予知保全とは、稼働中の機器や資産の状態データを収集・監視し、故障が発生する時期を予測して必要なメンテナンスを計画・実施する手法である。一定の期間や稼働時間に基づいて定期的に部品を交換する従来の時間ベースの保守（TBM）とは異なり、IoTセンサーやAI、機械学習アルゴリズムを活用して実際の状態や異常の兆候を検知する状態基準保全（CBM）を基本とする。主な目的は、予期せぬ機器の停止や突発的な故障を防ぎ、計画的な修繕を行うことで、稼働率の向上やメンテナンスコストの削減、資産寿命の延伸を実現することである。製造業をはじめ、エネルギー、交通、ビル管理など幅広い分野で導入が進められている。",
+      "use_cases": [
+        "製造の現場において、IoTセンサーや振動解析を用いて生産設備の異常を早期に検知し、突発的なライン停止を防ぐ。",
+        "開発の現場において、機械学習モデルを活用して機器の運用データから将来の状態変化や故障の兆候を予測するアルゴリズムを構築する。",
+        "提案の場面において、顧客企業の設備管理に対して予知保全ソリューションを導入し、定期保守から状態に応じたメンテナンスへの移行によるコスト削減効果を説明する。"
+      ],
+      "table": null,
+      "related_ids": [
+        "anomaly-sign-detection",
+        "smart-factory"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "What is Predictive Maintenance? | IBM",
+          "url": "https://www.ibm.com/think/topics/predictive-maintenance",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Schneider Electricのデジタルサービス | Schneider Electric 日本",
+          "url": "https://www.se.com/jp/ja/work/campaign/local/article/predictive-maintenance/",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Predictive maintenance - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Predictive_maintenance",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
     }
   ],
-  "updated_at": "2026-12-25T15:39:43Z"
+  "updated_at": "2026-12-25T15:44:08Z"
 }
