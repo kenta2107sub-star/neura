@@ -511,6 +511,8 @@ async def main():
 ```python
 # fetch_public_bytesでHTTP/HTTPS・公開IP・接続先固定・最大3回のリダイレクト・2 MiB上限を検証してHTML文字列を取得
 # trafilatura.extract(html, include_comments=False, include_tables=False) → 本文テキスト
+#   取得は最大5件を同時に行うが、取り出しは run_extractor（鍵付き）で1件ずつ動かす。
+#   lxml を複数のスレッドで同時に動かすと、メモリを壊してプロセスごと異常終了することがあるため（2026-12-25に再現）
 # 失敗（None返却・例外）: return None
 # 成功: return body_text[:5000]  # 最大5000文字
 ```

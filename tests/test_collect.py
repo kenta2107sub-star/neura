@@ -1,6 +1,7 @@
 """FR-01：collect の純粋関数（フィルタ・ランキング）の単体テスト。"""
 
 import asyncio
+import time
 
 import pytest
 
@@ -291,3 +292,27 @@ def test_fetch_public_bytes_sends_no_headers_by_default():
     _fetch_with_headers(session)
 
     assert session.calls[0][1] is None
+
+
+def test_bodies_are_extracted_one_at_a_time(monkeypatch):
+    """lxml を複数のスレッドで同時に動かすと、プロセスごと異常終了することがある。"""
+    running, overlaps = [], []
+
+    def fake_extract(html, **options):
+        running.append(html)
+        overlaps.append(len(running))
+        time.sleep(0.01)
+        running.pop()
+        return html.decode()
+
+    async def fake_fetch(session, url, **options):
+        return url.encode()
+
+    monkeypatch.setattr(collect.trafilatura, "extract", fake_extract)
+    monkeypatch.setattr(collect, "fetch_public_bytes", fake_fetch)
+
+    async def fetch_all():
+        return await asyncio.gather(*[collect.fetch_body_text(None, f"記事{i}") for i in range(5)])
+
+    assert asyncio.run(fetch_all()) == [f"記事{i}" for i in range(5)]
+    assert overlaps == [1] * 5
