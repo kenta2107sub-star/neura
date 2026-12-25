@@ -26,7 +26,7 @@ Phase 8以降：iOSアプリと学習データの追加（Neura側はローカ�
 2. 通知のアプリ側（**完了**。2026-12-25 に Apple へ登録し、iPhone に 1.0 (3) を入れた）：設定の変更、宛先のコピー、用語を加える拡張機能（`ios/NeuraNotification/`）。iPhone 用のビルド（署名なし）、単体テスト37件、画面のテスト12件（設定・起動・今日・ライトの撮影）が成功した。iPhone でオンにすると宛先を取得できた
    - 未確認：通知の受信、アプリと拡張機能の間の用語の受け渡し（どちらも3の後に確かめる）、NeuraCore に加えたテスト（GitHub Actions で確かめる）
    - 共有の保存場所（App Group）は、`xcodebuild -allowProvisioningUpdates` では割り当てられなかった。開発者サイトで登録し、アプリと拡張機能の両方に割り当てた
-3. 通知の Neura 側（**2026-12-25 に `main` へ反映した。Secrets の登録と、毎日の配信での確認が残っている**）：`scripts/push.py` を `daily.yml` の保存の直後に加えた（FR-13、`5382073`）。Python 716件、Node.js 13件のテストに成功。使い捨ての鍵で Apple のサーバーへ送り、想定どおり `403 InvalidProviderToken` が返った
+3. 通知の Neura 側（**2026-12-25 に `main` へ反映し、Secrets 5つも登録した。毎日の配信での確認が残っている**）：`scripts/push.py` を `daily.yml` の保存の直後に加えた（FR-13、`5382073`）。Python 716件、Node.js 13件のテストに成功。使い捨ての鍵で Apple のサーバーへ送り、想定どおり `403 InvalidProviderToken` が返った
    - 2026-12-25 に Neura 専用の開発用の鍵を作り、Mac から `push.py` で1通送って iPhone に届いた
    - 通知だけを `codex/iphone-push` に取り出し、[neura#8](https://github.com/kenta2107sub-star/neura/pull/8) で反映した（`6822786`）。学習データ（FR-10〜12）は反映していない。`main` の手順書では5章、学習データの枝では6章にある
    - 未確認：GitHub Actions での動作、通知を押したときに「今日」が開くこと。今日の用語が見出しに入るかは、`terms.json` を公開した後に確かめる
