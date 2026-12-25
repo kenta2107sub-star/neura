@@ -13,6 +13,7 @@ import json
 import re
 import socket
 import sys
+import threading
 from datetime import datetime, timezone
 from urllib.parse import urljoin, urlsplit
 
@@ -34,6 +35,8 @@ FEED_MAX_BYTES = 1 * 1024 * 1024
 ARTICLE_MAX_BYTES = 2 * 1024 * 1024
 BODY_FETCH_CONCURRENCY = 5
 MAX_REDIRECTS = 3
+# trafilatura が使う lxml は、複数のスレッドで同時に動かすとメモリを壊し、プロセスごと異常終了することがある
+_EXTRACT_LOCK = threading.Lock()
 
 
 class UnsafeUrlError(ValueError):
@@ -336,6 +339,12 @@ async def fetch_hatena(session: aiohttp.ClientSession, url: str) -> list[Collect
         return []
 
 
+def run_extractor(extractor, data: bytes, **options):
+    """trafilatura の関数を1つずつ動かす。別のスレッドから呼ぶときは、必ずこれを通す。"""
+    with _EXTRACT_LOCK:
+        return extractor(data, **options)
+
+
 async def fetch_body_text(session: aiohttp.ClientSession, url: str) -> str | None:
     """公開URLから本文を上限付きで取得し、trafilaturaで抽出する。"""
     try:
@@ -343,6 +352,7 @@ async def fetch_body_text(session: aiohttp.ClientSession, url: str) -> str | Non
             session, url, allowed_schemes=("http", "https"), max_bytes=ARTICLE_MAX_BYTES,
         )
         body = await asyncio.to_thread(
+            run_extractor,
             trafilatura.extract,
             html,
             include_comments=False,
