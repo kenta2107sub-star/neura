@@ -1112,7 +1112,7 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 - `fetch_source`：`fetch_public_bytes`（http/https、2 MiBまで）で取得する。HTMLは `trafilatura` で本文を取り出し、テキストはそのまま使う。PDFと、本文が300字未満のページは使わない。20,000字まで
 - `build_term` に渡す手がかり：記事の用語は、記事のタイトルと要約を `<資料>` に入れて（出典ではないと明記して）渡す。基礎リストの項目は、分野と名前を手がかりにする
 - 意味の判定（`source_meanings`）：Geminiに、すべての出典について `same_meaning`（この意味の用語を扱っているか）を返させる。`true` の出典だけを引用に使える。`false` と、判定のない出典からの引用は違反とする。一度 `false` とされた出典は、作り直しで `true` になっても使わない。残りの出典では足りない場合は、作り直さずに不合格とする
-- `build_term`：`https` でない出典と同じ内容の出典を除き、足りなければGeminiを呼ばない。Geminiには `short`・`detail`・`use_cases`・`table`・`evidence`（対象、出典番号、引用）・`source_meanings` を返させ、ほかの項目は基礎リストと取得結果から決める。違反があれば内容を添えて1回だけ作り直す。`sources` には、引用した出典だけを入れる
+- `build_term`：`https` でない出典と同じ内容の出典を除き、足りなければGeminiを呼ばない。Geminiには `short`・`detail`・`use_cases`・`table`・`evidence`（対象、出典番号、引用）・`source_meanings` を返させ、ほかの項目は基礎リストと取得結果から決める。引用の対象は、検査で認めるもの（`short`・`detail`・`table:0`〜`table:9`）だけを `enum` で選ばせる。違反があれば内容を添えて1回だけ作り直す。`detail` の字数が範囲の外なら、今の字数も伝える。`sources` には、引用した出典だけを入れる
 - `verify_evidence`：`short`・`detail`・表の各行に引用があること、引用が10字以上で指定の出典の本文に含まれること（NFKC後、空白を除いて比較）、比較と方法の一覧は2件以上の異なる出典から引用していることを確かめる。記事の用語は、記事の本文が出典にあれば（URLが `source_article_url` と同じ）、そこからの引用を必須にする。なければ、同じ意味と判定されたページだけでよい
 
 この検査は引用が出典にあることを確かめるだけで（同じ意味かどうかはGeminiの判定による）、解説の意味の正しさ、引用が説明を裏づけていること、出典の信頼性は保証しない。引用は `terms.json` に保存せず、実行の報告に載せる。`use_cases` は検査しない。
