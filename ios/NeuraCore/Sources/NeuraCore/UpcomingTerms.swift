@@ -7,6 +7,8 @@ public struct UpcomingTerms: Codable, Sendable, Equatable {
         public let day: DayKey
         /// 出す用語がなければ `nil`。
         public let name: String?
+        /// 用語の一言の説明。前の版のアプリが書いたファイルにはない。
+        public let short: String?
     }
 
     /// 日付の順。
@@ -15,25 +17,39 @@ public struct UpcomingTerms: Codable, Sendable, Equatable {
     /// 今日の用語と、それに答えてあれば、明日の用語。
     /// 答えていない用語は日付が変わっても続けて出るので、アプリを開かない日も合う。
     public init(pick: DailyPick?, terms: [Term], status: [String: TermStatus]) {
-        func name(_ pick: DailyPick?) -> String? {
-            pick.flatMap { pick in terms.first { $0.id == pick.termID }?.name }
+        func entry(on day: DayKey, _ pick: DailyPick?) -> Entry {
+            let term = pick.flatMap { pick in terms.first { $0.id == pick.termID } }
+            return Entry(day: day, name: term?.name, short: term?.short)
         }
         guard let pick else {
             entries = []
             return
         }
-        var entries = [Entry(day: pick.day, name: name(pick))]
+        var entries = [entry(on: pick.day, pick)]
         if pick.isResolved {
             let tomorrow = pick.day.adding(days: 1)
             let next = TermPicker.pick(today: tomorrow, terms: terms, status: status, previous: pick)
-            entries.append(Entry(day: tomorrow, name: name(next)))
+            entries.append(entry(on: tomorrow, next))
         }
         self.entries = entries
     }
 
     /// `day` に出す用語の名前。
     public func name(on day: DayKey) -> String? {
-        entries.last { $0.day <= day }?.name
+        entry(on: day)?.name
+    }
+
+    /// 届いた通知の文に、`day` の用語と一言の説明を加えたもの。用語がなければ `nil`。
+    /// 記事の見出しは本文に移し、用語との間を1行空ける。
+    public func notice(addingTo title: String, body: String, on day: DayKey) -> (title: String, body: String)? {
+        guard let entry = entry(on: day), let name = entry.name else { return nil }
+        let short = entry.short?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let articles = [title, body].filter { !$0.isEmpty }.joined(separator: "\n")
+        return ("📖 今日の用語：\(name)", [short, articles].filter { !$0.isEmpty }.joined(separator: "\n\n"))
+    }
+
+    private func entry(on day: DayKey) -> Entry? {
+        entries.last { $0.day <= day }
     }
 
     // MARK: - 保存

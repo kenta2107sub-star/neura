@@ -29,7 +29,13 @@ Phase 8以降：iOSアプリと学習データの追加（Neura側はローカ�
 3. 通知の Neura 側（**2026-12-25 に `main` へ反映し、Secrets 5つも登録した。毎日の配信での確認が残っている**）：`scripts/push.py` を `daily.yml` の保存の直後に加えた（FR-13、`5382073`）。Python 716件、Node.js 13件のテストに成功。使い捨ての鍵で Apple のサーバーへ送り、想定どおり `403 InvalidProviderToken` が返った
    - 2026-12-25 に Neura 専用の開発用の鍵を作り、Mac から `push.py` で1通送って iPhone に届いた
    - 通知だけを `codex/iphone-push` に取り出し、[neura#8](https://github.com/kenta2107sub-star/neura/pull/8) で反映した（`6822786`）。学習データ（FR-10〜12）は反映していない。`main` の手順書では5章、学習データの枝では6章にある
-   - 未確認：GitHub Actions での動作、通知を押したときに「今日」が開くこと。今日の用語が見出しに入るかは、`terms.json` を公開した後に確かめる
+   - 2026-12-25 の19時の配信で、GitHub Actions からの通知が iPhone に届いた。Gemini は5回続けて失敗し、6回目で成功した（やり直しの延長が効いた）
+   - 未確認：通知を押したときに「今日」が開くこと。今日の用語が通知に入るかは、`terms.json` を公開した後に確かめる
+4. 通知の文を読みやすくする（**コードは完了。`main` と iPhone には未反映**）：ユーザーが選んだ形は、見出し「📖 今日の用語：RAG」、一言の説明、空行、「今日の記事 5本」、「分野の絵文字＋短い見出し」
+   - 送る側：短い見出し `headline_ja` を要約と同じ呼び出しで作る。[neura#10](https://github.com/kenta2107sub-star/neura/pull/10)（`4fcc13e`、枝 `codex/notice-text`）。学習データの枝とこの枝にも、neura#9 と一緒に取り込んだ（`656d2d8`）。Python 735件、Node.js 13件のテストに成功
+   - アプリ側：用語の説明を拡張機能に渡し、文を組み立てる（`UpcomingTerms.notice`）。型の検査（シミュレーター用・iPhone 用）と、Mac での文の組み立ての実行に成功。**シミュレーターの単体テスト（`TermNoticeTests`）は未実行**
+   - 未確認：実際の Gemini が15字の指示を守るか、閉じた通知に何行見えるか
+   - `ios-build.sh` は、外部の部品がない Neura では `Package.resolved` の検査で止まる。空のファイルを置いても通らない
 
 2026-12-25：Mac の Xcode 15.2 で、アプリを初めてビルドした（エラーなし。コードの警告は `PillButtonStyle.swift` の1件）。シミュレーター（iPhone 15 Plus、iOS 17.2）で単体テスト34件が成功。画面のテスト38件は、下の1件を除いて成功した（撮影の4件は12月24日に実行し、画面の進め方を直した後は動かしていない）。ライトとダークの8画面ずつを見本と比べ、違い5点を直した。NeuraCore のテストは、この Mac では動かないので実行していない。
 
@@ -210,7 +216,7 @@ iOSアプリ・学習データ（上から順）
 5. 基礎リスト60項目を `build` で作り、ユーザーが確認してから `main` に反映する。最初の反映の後に作り直す場合は、毎日の処理と `terms.json` が競合することがある。次の19時の実行より前にマージするか、両方の用語と新しいほうの `updated_at` を残す
 6. 配信が欠ける日の原因は、Gemini の混雑（503・504）だった（2026-12-25 に調査。直近60回のうち失敗は16回で、すべて平日。ログを読んだのは4回分）。やり直しを約4分から最長40分に延ばし、[neura#9](https://github.com/kenta2107sub-star/neura/pull/9) で `main` に反映した（`d0fea5a`）。残り：
    - 混雑した日に配信できたかを、実行のログで確かめる
-   - **この変更は `codex/neura-learning-data` と `codex/neura-ios-core` にまだ取り込んでいない。** `scripts/summarize.py` と設計書2件で食い違うので、学習データを反映する前に取り込む（両方の変更を残し、ログは `log_line(e)` を使う）
+   - この変更は `codex/neura-learning-data` と `codex/neura-ios-core` に取り込んだ（2026-12-25）
    - 失敗した日のやり直しは「Run workflow」を使う
 7. 新しい記事の画面を iPhone に上書きし、引き継ぎの文書の「実機で確かめること」を行う（`codex/neura-ios-core`。証明書と識別名の登録の前に承認を得る）
 8. アプリの動作確認後、WebサイトとDiscordを止める（`neura_ios_design.md` 7-11）
