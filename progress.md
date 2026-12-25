@@ -208,7 +208,10 @@ iOSアプリ・学習データ（上から順）
 3. 「Neura Backfill Bodies」を dry run で実行し、数件の結果を確認してから書き込む（対象36件）。**本文が空になった原因は未解明のまま**で、dry runの結果の件数（`filled` / `fetch_failed` / `model_returned_null` など）が切り分けの手がかりになる。`filled` が多ければ、まとめて処理するStage 2の応答側、`fetch_failed` が多ければ取得側、`model_returned_null` が多ければ1件ずつでもモデルが空を返すことを疑う。件数を記録してから書き込む
 4. 「Neura Terms Seed」を `check-sources` で実行する（出典URL 137件はまだ一度も取得していない）
 5. 基礎リスト60項目を `build` で作り、ユーザーが確認してから `main` に反映する。最初の反映の後に作り直す場合は、毎日の処理と `terms.json` が競合することがある。次の19時の実行より前にマージするか、両方の用語と新しいほうの `updated_at` を残す
-6. 配信が欠ける日の原因を、Actionsの実行記録とcron-job.orgの履歴で調べる（178日のうち36日。未調査）。「Re-run jobs」で古いコミットからやり直し、push で競合した実行がないかも見る。失敗した日のやり直しは「Run workflow」を使う
+6. 配信が欠ける日の原因は、Gemini の混雑（503・504）だった（2026-12-25 に調査。直近60回のうち失敗は16回で、すべて平日。ログを読んだのは4回分）。やり直しを約4分から最長40分に延ばし、[neura#9](https://github.com/kenta2107sub-star/neura/pull/9) で `main` に反映した（`d0fea5a`）。残り：
+   - 混雑した日に配信できたかを、実行のログで確かめる
+   - **この変更は `codex/neura-learning-data` と `codex/neura-ios-core` にまだ取り込んでいない。** `scripts/summarize.py` と設計書2件で食い違うので、学習データを反映する前に取り込む（両方の変更を残し、ログは `log_line(e)` を使う）
+   - 失敗した日のやり直しは「Run workflow」を使う
 7. 新しい記事の画面を iPhone に上書きし、引き継ぎの文書の「実機で確かめること」を行う（`codex/neura-ios-core`。証明書と識別名の登録の前に承認を得る）
 8. アプリの動作確認後、WebサイトとDiscordを止める（`neura_ios_design.md` 7-11）
 
