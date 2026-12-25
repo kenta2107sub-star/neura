@@ -12,7 +12,7 @@
 
 ## サービス概要
 
-設定した時刻（JST・1日最大3回）にAIニュース・活用事例を自動収集・要約し、Discordへ通知するとともに、GitHub Pages上のWebサイトにアーカイブとして蓄積・閲覧できるシステム。月額費用ゼロで運用する。
+設定した時刻（JST・1日最大3回）にAIニュース・活用事例を自動収集・要約し、Discordへ通知するとともに、GitHub Pages上のWebサイトにアーカイブとして蓄積・閲覧できるシステム。月額費用ゼロで運用する。2026-12-25から、iPhone への通知（FR-13）を加える。
 
 ---
 
@@ -660,6 +660,30 @@ Discordチャンネルに以下が投稿される：
 
 ---
 
+### FR-13：iPhone への通知
+
+#### 概要（1行）
+配信した記事のタイトルを、Apple の通知サーバー（APNs）経由で iOS アプリに知らせる。
+
+#### 入力
+- `/tmp/neura_summarized.json`
+- 環境変数 `APNS_KEY`・`APNS_KEY_ID`・`APNS_TEAM_ID`・`APNS_TOPIC`・`APNS_DEVICE_TOKEN`
+
+#### 処理フロー
+1. `archive.py` の直後に `push.py` を動かす。Pages のデプロイの監視は待たない
+2. 環境変数が1つでも空なら、`[INFO]` をログ出力して正常終了する（送らない）
+3. 見出しを「今日の記事 4本」、本文を重要度の高い順の番号付きタイトルにする。4,096バイトを超える分は、後ろのタイトルから省く
+4. 開発用のサーバー（`api.sandbox.push.apple.com`）へ送る。6時間届かなければ Apple 側で破棄される
+5. 接続の失敗と HTTP 429・500・503 のときだけ、合計3回まで送る
+6. 送れなければ `[ERROR]` をログ出力して exit(1)。ワークフローは成功のまま続ける。理由を実行の概要に出し、宛先が無効（`BadDeviceToken`・`Unregistered`）なら登録し直す方法を加える
+
+番号の FR-10〜FR-12 は、準備中の別の機能に割り当てているため飛ばす。受け取る iOS アプリは作成中で、別のブランチにある。
+
+#### 依存関係
+- このFRが依存するFR：FR-02・FR-04
+
+---
+
 ## 非機能要件
 
 ### NF-01：処理時間
@@ -675,6 +699,7 @@ Discordチャンネルに以下が投稿される：
 - 環境変数として管理する情報（GitHub Actionsのシークレット）：
   - `GEMINI_API_KEY`（Gemini Flash API認証）→ architecture.mdの環境変数セクションに転記
   - `DISCORD_WEBHOOK_URL`（Discord Webhook URL）→ architecture.mdの環境変数セクションに転記
+  - `APNS_KEY`・`APNS_KEY_ID`・`APNS_TEAM_ID`・`APNS_TOPIC`・`APNS_DEVICE_TOKEN`（iPhone への通知。任意）→ 値はログ・実行の概要・コマンドの引数に出さない。鍵は Neura だけに使える開発用のものにする
   - `GITHUB_TOKEN`（GitHub Actions自動提供、明示的な設定不要）
 - ソースコードにAPIキー・Webhook URLをハードコードしない
 - `translation_ja` は限定Markdownだけをレンダリングし、入力中のHTMLは必ずエスケープして文字列表示する
@@ -702,10 +727,11 @@ Discordチャンネルに以下が投稿される：
   | Gemini API失敗 | NF-01のリトライ仕様に従って再試行。全リトライ失敗時のみ `[ERROR]` をログ出力してexit(1)。GitHub Actionsのワークフロー失敗通知で検知する |
   | Discord Webhook失敗 | `[ERROR]` をログ出力してexit(1)。後続のarchive.pyは `continue-on-error: true` により実行される |
   | Gitコミット失敗 | `[ERROR]` をログ出力してexit(1) |
+  | iPhone への通知の失敗（FR-13） | `[ERROR]` をログ出力し、理由を実行の概要に出す。`continue-on-error: true` によりワークフローは成功のまま続く |
   | リマインド送信失敗（FR-08） | `[ERROR]` をログ出力してexit(1)。daily.ymlとは独立したワークフローのため他処理に影響しない |
   | 週次ダイジェスト送信失敗（FR-09） | `[ERROR]` をログ出力してexit(1)。daily.ymlとは独立したワークフローのため他処理に影響しない |
 
-- リトライ：Gemini API呼び出し（NF-01参照）のみリトライあり。それ以外の全エラーはリトライなし（次回の定時実行で再試行されるため）
+- リトライ：Gemini API呼び出し（NF-01参照）と、iPhone への通知の一時的な失敗（合計3回まで。FR-13）だけ。それ以外の全エラーはリトライなし（次回の定時実行で再試行されるため）
 - ログ出力：GitHub Actions のステップログに以下を記録する
   - `[INFO]` 各ステップの開始・完了・件数
   - `[WARN]` ソースのスキップ

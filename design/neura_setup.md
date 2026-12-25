@@ -135,6 +135,8 @@
 | `GEMINI_API_KEY` | 手順1で取得したGemini APIキー |
 | `DISCORD_WEBHOOK_URL` | 手順2で取得したDiscord Webhook URL |
 
+iPhone への通知を使うときは、`APNS_` で始まる5つも登録する（5章）。
+
 ### 3-5. GitHub PAT の発行（設定画面用 / FR-06）
 
 設定画面（SCR-04）から収集設定（ジャンル・ソース・キーワード・Geminiプロンプト）を編集・保存するために、GitHub Personal Access Token（PAT）を発行する。**Secretsには登録せず、設定画面で入力してブラウザの localStorage に保存する。**
@@ -210,3 +212,50 @@ ls docs/data/
 | 10 | FR-05（正常系） | SCR-01の日付カードをクリックする | 日次詳細画面（SCR-02）に切り替わり、その日の記事一覧がカード形式で表示される |
 | 11 | FR-05（異常系） | URLパラメータに存在しない日付（例：`?date=2000-01-01`）を指定してアクセスする | 「指定した日付のデータが見つかりません。」と表示される |
 | 12 | GitHub Actions | GitHubリポジトリ → Actions → 「Neura Daily Digest」→「Run workflow」で手動実行する | 全ステップがグリーンになり、Discordに通知が届き、`docs/data/` に新しいJSONファイルがコミットされる |
+
+---
+
+## 5. iPhone への通知の設定（FR-13、任意）
+
+5つの Secrets がそろうと、次の配信から通知を送る。1つでも欠けていれば送らず、ほかの処理には影響しない。
+
+### 5-1. 通知用の鍵を作る
+
+Apple Developer Program のチームで、Account Holder か Admin の権限が必要。
+
+1. [Keys の追加画面](https://developer.apple.com/account/resources/authkeys/add)を開く
+2. Key Name に `Neura` と入れ、**Apple Push Notifications service (APNs)** にチェックを入れて **Configure** を押す
+3. 環境（Environment）は **Sandbox**、種類（Key Restriction）は **Topic Specific** を選び、アプリの識別名だけを加える
+4. **Save** → **Continue** → **Register** を押し、**Download** で `.p8` ファイルを保存する。画面の Key ID を控える
+
+> ⚠️ `.p8` ファイルは秘密の値。リポジトリに置かず、チャットやメールに貼らない。Download は1回しかできない前提で、安全な場所に保管する。漏れたときは、同じ画面で鍵を無効（Revoke）にして作り直す。
+
+### 5-2. iPhone の宛先を取得する
+
+アプリの設定で「記事が届いたら通知」をオンにし、「宛先をコピー」を押す。コピーした値は10分で消える。
+
+### 5-3. Secrets に登録する
+
+3-4 と同じ画面で、次の5つを登録する。
+
+| Name | Secret |
+|---|---|
+| `APNS_KEY` | `.p8` ファイルの中身。`-----BEGIN PRIVATE KEY-----` と `-----END PRIVATE KEY-----` の行も含める |
+| `APNS_KEY_ID` | 鍵の Key ID（10文字） |
+| `APNS_TEAM_ID` | Apple Developer のチームID（10文字） |
+| `APNS_TOPIC` | アプリの識別名 |
+| `APNS_DEVICE_TOKEN` | 5-2 でコピーした宛先 |
+
+### 5-4. 届かないとき
+
+「Neura Daily Digest」の実行の概要（Summary）と、「Notify iPhone」のログを見る。
+
+| 表示 | 対応 |
+|---|---|
+| `設定がないため送らない` | 表示された名前の Secrets を登録する |
+| `BadDeviceToken`・`Unregistered` | 5-2 で宛先をコピーし直し、`APNS_DEVICE_TOKEN` を更新する |
+| `InvalidProviderToken` | `APNS_KEY`・`APNS_KEY_ID`・`APNS_TEAM_ID` の組み合わせを確かめる |
+| `TopicDisallowed`・`DeviceTokenNotForTopic` | `APNS_TOPIC` と、鍵に加えた識別名を確かめる |
+| 送ったと出るのに届かない | iPhone の設定で Neura の通知が許可されているか、集中モードでないかを確かめる |
+
+アプリは Mac から直接入れたものなので、開発用のサーバーを使う。TestFlight や App Store で配る場合は、本番用のサーバーと鍵に変える必要がある。

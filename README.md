@@ -34,6 +34,7 @@ Neura は GitHub Actions を起点に、Hacker News・Reddit・各種 RSS フィ
 - **AIニュース収集**：Hacker News / Reddit / TechCrunch AI / MIT Technology Review AI / VentureBeat AI / Zenn / Qiita / ITmedia AI+ / はてなブックマーク（10 ソース）から AI 関連記事を並列取得。設定したRSSはHTTPSかつ公開IPアドレスへの接続だけを受け付けます
 - **日本語要約・分類**：Gemini Flash API（`gemini-2.5-flash`）で日本語タイトル・要約・伝えたいこと（key_points）・全文翻訳・カテゴリ（ニュース / 研究 / 活用事例 / ツール）・重要度を自動生成。AIの返したURLは収集済み記事と照合してから公開します
 - **Discord 通知**：1 日最大 3 回、定刻に Webhook でダイジェストを配信。カテゴリバッジ・重要度・key_points 付きで、記事タイトルにメンション表記が含まれていても意図しないメンション通知は発生しません（6,000 字を超える場合は重要度の低い記事から自動調整）
+- **iPhone への通知**：記事の保存後に、タイトルの一覧を iOS アプリへプッシュ通知で送ります。`APNS_` で始まる5つの Secrets を登録したときだけ動きます。受け取るアプリは作成中です。GitHub Actions では未検証です（2026-12-25 時点）
 - **既読管理**：ブラウザの `localStorage` に既読状態を記録し、読んだ記事をアーカイブサイト上で視覚的に区別
 - **未読リマインド**：前日の配信を見ていない場合、翌朝 9 時に Discord へリマインドを送信
 - **週次ダイジェスト**：毎週土曜 12 時に、直近 7 日分の件数サマリー・カテゴリ内訳・注目記事トップ 5 を配信
@@ -52,6 +53,7 @@ Neura は GitHub Actions を起点に、Hacker News・Reddit・各種 RSS フィ
 | 本文抽出 | trafilatura 1.12.2 |
 | AI 要約 | Gemini Flash API（`gemini-2.5-flash`、無料枠 1500 req/日） |
 | Discord 通知 | requests 2.33.0 |
+| iPhone への通知 | APNs（`openssl` で署名し、`curl` の HTTP/2 で送信） |
 | スケジューラ | GitHub Actions（`workflow_dispatch`）+ cron-job.org（無料の外部 cron。GitHub Actions の `schedule` は数時間遅延するため正確な時刻起動に使用） |
 | フロントエンド | バニラ HTML/CSS/JS（1 ファイル完結） |
 | ホスティング | GitHub Pages（`docs/` フォルダを配信） |
@@ -189,6 +191,7 @@ neura/
 │   ├── summarize.py           # Gemini Flash API による要約・分類（2段階呼び出し）
 │   ├── notify.py              # Discord Webhook 通知
 │   ├── archive.py             # JSON 保存・git コミット
+│   ├── push.py                # iPhone への通知
 │   ├── remind.py              # 未読リマインド送信
 │   └── weekly_digest.py       # 週次ダイジェスト送信
 ├── tests/                     # Python pytest テストと Node.js 回帰テスト
@@ -210,6 +213,7 @@ neura/
 |---|---|---|---|
 | `GEMINI_API_KEY` | ✅ | Gemini Flash API 認証キー | [Google AI Studio](https://aistudio.google.com) |
 | `DISCORD_WEBHOOK_URL` | ✅ | Discord チャンネルの Webhook URL | Discord チャンネル設定 → 連携サービス |
+| `APNS_KEY`・`APNS_KEY_ID`・`APNS_TEAM_ID`・`APNS_TOPIC`・`APNS_DEVICE_TOKEN` | — | iPhone への通知に使う。1つでも欠けていれば送らない | [`design/neura_setup.md`](design/neura_setup.md) 5章 |
 | `GITHUB_TOKEN` | — | GitHub Actions が自動提供（定義不要） | — |
 
 > `.env.example` にテンプレートがあります。PAT（設定画面用）・cron-job.org API キーは `.env` には記載せず、設定画面から入力して localStorage に保存します。
