@@ -1,95 +1,139 @@
 import NeuraCore
 import SwiftUI
 
-/// 「記事」タブ。
+/// 「記事」タブだけから開く画面。
+enum ArticlesRoute: Hashable {
+    case search
+}
+
+/// 「記事」タブ。日ごとに、表紙の1本とほかの記事を並べる。
 @MainActor
 struct ArticleListView: View {
     @Environment(AppModel.self) private var model
     @State private var screens = ScreenPath()
-    @State private var text = ""
-    @State private var filter = ArticleFilter.all
-    @State private var search = ArticleSearch()
 
     var body: some View {
         NavigationStack(path: $screens.path) {
-            ArticleResultList(search: search)
-                .contentTint()
+            IssueList()
                 .refreshable { await model.refresh(force: true) }
+                .contentTint()
+                // 開いた先の画面の、戻るボタンの名前になる
                 .navigationTitle("記事")
-                .searchable(
-                    text: $text, placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "タイトルや本文を検索")
-                .safeAreaInset(edge: .top, spacing: 0) { ArticleFilterBar(selection: $filter) }
-                // 条件が変わると、前の検索は取り消される
-                .task(id: query) {
-                    guard !model.library.articles.isEmpty else { return }
-                    await search.run(query, in: model.library)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    // 上には日付を出すので、題名は見せない
+                    ToolbarItem(placement: .principal) {
+                        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink(value: ArticlesRoute.search) {
+                            Label("記事を検索", systemImage: "magnifyingglass").fontWeight(.semibold)
+                        }
+                        .tint(.white)
+                        .accessibilityIdentifier("article-search")
+                    }
                 }
+                .articleNight()
                 .appDestinations()
+                .navigationDestination(for: ArticlesRoute.self) { route in
+                    switch route {
+                    case .search: ArticleSearchView()
+                    }
+                }
         }
-        // 用語の画面の分野の色の上では、戻るボタンの青い文字が読みにくい
-        .tint(Palette.ink)
+        .tint(screens.backTint)
         .environment(screens)
-    }
-
-    private var query: ArticleQuery {
-        ArticleQuery(
-            text: text, filter: filter, favorites: model.favorites, contentVersion: model.contentVersion)
     }
 }
 
-/// 配信日ごとの一覧。
 @MainActor
-private struct ArticleResultList: View {
-    let search: ArticleSearch
+private struct IssueList: View {
     @Environment(AppModel.self) private var model
+    /// 上のバーの後ろに、下の記事が入り始めたか。
+    @State private var isScrolled = false
+
+    private static let space = "issues"
 
     var body: some View {
-        // `List` では、リンクの行に消せない矢印が付く
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-                if !model.library.articles.isEmpty {
-                    UpdateFailureNotice().padding(EdgeInsets(top: 12, leading: 20, bottom: 0, trailing: 20))
-                }
-                ForEach(search.sections ?? []) { section in
-                    Section {
-                        ForEach(section.articles) { article in
-                            DividedRow { ArticleRow(article: article).padding(.vertical, 4) }
-                                .padding(.horizontal, 20)
+        GeometryReader { geometry in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(model.library.issues) { issue in
+                        if issue.id == model.library.issues.first?.id {
+                            LatestIssueView(issue: issue, topInset: geometry.safeAreaInsets.top)
+                        } else {
+                            PastIssueView(issue: issue)
                         }
-                    } header: {
-                        ArticleDayHeader(day: section.day.displayText(today: model.todayJST))
+                    }
+                }
+                .padding(.bottom, 28)
+                .background {
+                    GeometryReader { content in
+                        let top = content.frame(in: .named(Self.space)).minY
+                        Color.clear.onChange(of: top < -24, initial: true) { _, scrolled in isScrolled = scrolled }
                     }
                 }
             }
-            .padding(.bottom, 24)
-        }
-        .background(Palette.page)
-        .scrollDismissesKeyboard(.immediately)
-        .overlay { message }
-    }
-
-    @ViewBuilder private var message: some View {
-        if model.library.articles.isEmpty {
-            NoContentView()
-        } else if search.foundNothing(contentVersion: model.contentVersion) {
-            ContentUnavailableView("見つかりませんでした", systemImage: "magnifyingglass")
+            .coordinateSpace(.named(Self.space))
+            // 一番上では、表紙の側で暗くする。ここで暗くすると、日付も沈む
+            .topShade(isShown: isScrolled)
+            .overlay { if model.library.articles.isEmpty { NoContentView() } }
         }
     }
 }
 
-/// 配信日。動かしている間は上に残るので、下の行が透けないように地を付ける。
+/// 最新の日。表紙を、上のバーの後ろまで広げる。
 @MainActor
-private struct ArticleDayHeader: View {
-    let day: String
+private struct LatestIssueView: View {
+    let issue: ArticleIssue
+    let topInset: CGFloat
 
     var body: some View {
-        Text(day)
-            .font(.headline)
-            .foregroundStyle(Palette.ink)
-            .accessibilityAddTraits(.isHeader)
-            .padding(EdgeInsets(top: 16, leading: 20, bottom: 10, trailing: 20))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.page)
+        VStack(alignment: .leading, spacing: 0) {
+            CoverStory(article: issue.cover, style: .latest(topInset: topInset))
+                .overlay(alignment: .topLeading) {
+                    // 上のバーのボタンと同じ高さに置く
+                    IssueHeader(issue: issue).padding(.leading, 20).padding(.trailing, 70).offset(y: -40)
+                }
+            UpdateFailureNotice().padding(EdgeInsets(top: 12, leading: 20, bottom: 4, trailing: 20))
+            OtherStories(articles: issue.others).padding(.top, 14)
+        }
+    }
+}
+
+@MainActor
+private struct PastIssueView: View {
+    let issue: ArticleIssue
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            IssueHeader(issue: issue).padding(.horizontal, 20)
+            CoverStory(article: issue.cover, style: .past).padding(.horizontal, 20)
+            OtherStories(articles: issue.others)
+        }
+        .padding(.top, 36)
+    }
+}
+
+/// 「12月23日 水曜の4本」。
+@MainActor
+private struct IssueHeader: View {
+    let issue: ArticleIssue
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(issue.day.dateText(today: model.todayJST)).font(.title2.weight(.heavy))
+            Text(issue.countText).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
+            // 引き下げたときの印は、絵に隠れて見えない
+            if model.isUpdating, issue.id == model.library.issues.first?.id {
+                ProgressView().controlSize(.small).tint(.white)
+            }
+        }
+        .foregroundStyle(.white)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }

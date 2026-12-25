@@ -90,9 +90,15 @@ final class ScreensUITests: XCTestCase {
         let row = app.buttons["article-https://example.com/articles/rag-manual-search"]
         XCTAssertTrue(row.waitForExistence(timeout: uiTimeout))
         capture("記事の一覧", style: style, in: app)
+        app.buttons["article-search"].tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(row.waitForExistence(timeout: uiTimeout))
+        capture("記事の検索", style: style, in: app)
+        app.goBack()
         XCTAssertTrue(app.reveal(row))
         row.tap()
         XCTAssertTrue(app.staticTexts["article-title"].waitForExistence(timeout: uiTimeout))
+        capture("記事の始まり", style: style, in: app)
         let progress = app.descendants(matching: .any)["reading-progress"].firstMatch
         for _ in 0..<30 where !progress.exists { app.drag(from: 0.7, to: 0.35) }
         XCTAssertTrue(progress.exists)

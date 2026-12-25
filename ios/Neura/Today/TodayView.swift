@@ -27,8 +27,7 @@ struct TodayView: View {
                     }
                 }
         }
-        // 分野の色の上では、戻るボタンと設定の青い文字が読みにくい
-        .tint(Palette.ink)
+        .tint(screens.backTint)
         .environment(screens)
         .sheet(isPresented: $showsSettings) { SettingsView() }
     }

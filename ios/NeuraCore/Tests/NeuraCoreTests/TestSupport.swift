@@ -27,11 +27,12 @@ func realDigests() throws -> [Digest] {
 
 func makeArticle(
     _ url: String = "https://example.com/a", title: String = "題", summary: String = "要約",
-    keyPoints: [String] = [], body: String? = nil, category: ArticleCategory? = nil, oss: Bool = false
+    keyPoints: [String] = [], body: String? = nil, category: ArticleCategory? = nil, oss: Bool = false,
+    importance: Int = 3
 ) throws -> Article {
     var object: [String: Any] = [
         "url": url, "title_ja": title, "summary_ja": summary, "key_points": keyPoints,
-        "importance": 3, "source": "test",
+        "importance": importance, "source": "test",
     ]
     object["translation_ja"] = body
     object["category"] = category?.rawValue

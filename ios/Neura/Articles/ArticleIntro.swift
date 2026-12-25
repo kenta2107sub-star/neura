@@ -5,89 +5,98 @@ import SwiftUI
 @MainActor
 struct ArticleIntro: View {
     let article: LibraryArticle
+    /// 絵を上のバーの後ろまで広げる高さ。
+    let topInset: CGFloat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ArticleHeader(article: article)
-            VStack(alignment: .leading, spacing: 20) {
-                if !article.article.keyPoints.isEmpty { ArticleKeyPoints(points: article.article.keyPoints) }
+            ArticleHeader(article: article, topInset: topInset)
+            VStack(alignment: .leading, spacing: 24) {
+                if !article.article.keyPoints.isEmpty { ArticleKeyPoints(article: article.article) }
                 ArticleSummaryText(summary: article.article.summary)
                 if let guide = article.article.oss { OSSGuideView(guide: guide) }
             }
-            .padding(EdgeInsets(top: 16, leading: 20, bottom: 12, trailing: 20))
+            .padding(EdgeInsets(top: 4, leading: 20, bottom: 12, trailing: 20))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// 題名など。ナビゲーションバーから続く紺の地に置く。
+/// 絵と題名。題名はここだけに出し、上のバーには出さない。
 @MainActor
 private struct ArticleHeader: View {
     let article: LibraryArticle
+    let topInset: CGFloat
     @Environment(AppModel.self) private var model
-    @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 26
+    @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 28
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 12) {
             // 大きな文字で横に並ばないときは、縦に並べる
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    category
-                    Spacer(minLength: 0)
-                    importance
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    category
-                    importance
-                }
+                HStack(spacing: 10) { details }
+                VStack(alignment: .leading, spacing: 8) { details }
             }
-            .font(.subheadline.weight(.semibold))
             Text(article.article.title)
-                .font(.system(size: titleSize, weight: .bold))
-                .lineSpacing(4)
-                .padding(.top, 12)
-                .padding(.bottom, 8)
+                .font(.system(size: titleSize, weight: .heavy))
+                .lineSpacing(5)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("article-title")
-            Text("\(article.article.source)、\(article.deliveredOn.displayText(today: model.todayJST))")
-                .font(.footnote)
-                .foregroundStyle(Color.white.opacity(0.85))
         }
         .foregroundStyle(.white)
         .textSelection(.enabled)
-        .padding(EdgeInsets(top: 4, leading: 20, bottom: 24, trailing: 20))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // 引き下げたときに見える場所まで塗る
-        .background { Palette.navy.padding(.top, -1000) }
+        .padding(20)
+        .frame(maxWidth: .infinity, minHeight: 250, alignment: .bottomLeading)
+        .background {
+            CoverArt(article: article.article, focus: UnitPoint(x: 0.6, y: 0.4))
+                .bottomShade()
+                .padding(.top, -topInset)
+        }
     }
 
-    @ViewBuilder private var category: some View {
-        if let category = article.article.category { CategoryLabel(category: category) }
-    }
-
-    private var importance: some View {
-        Text("重要度 \(article.article.importance)/5")
+    @ViewBuilder private var details: some View {
+        CategoryChip(category: article.article.category)
+        Text("\(article.article.source)、\(article.deliveredOn.displayText(today: model.todayJST))")
+            .font(.footnote)
+            .foregroundStyle(.white.opacity(0.85))
     }
 }
 
+/// 要点。数値がある要点は、数値を大きく出し、その下に要点の文をそのまま置く。
 @MainActor
 private struct ArticleKeyPoints: View {
-    let points: [String]
+    let article: Article
+    @ScaledMetric(relativeTo: .largeTitle) private var figureSize: CGFloat = 70
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("要点")
-            ForEach(points.indices, id: \.self) { index in
+        let figure = article.keyFigure
+        VStack(alignment: .leading, spacing: 15) {
+            if let figure {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(figure.number)
+                        .font(.system(size: figureSize, weight: .black))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.4)
+                        .foregroundStyle(CategoryTone(article.category).color)
+                        // 同じ数値を、下の文で読み上げる
+                        .accessibilityHidden(true)
+                    Text(article.keyPoints[figure.index])
+                        .font(.body.weight(.semibold))
+                        .lineSpacing(5)
+                        .textSelection(.enabled)
+                }
+            }
+            ForEach(article.keyPoints.indices.filter { $0 != figure?.index }, id: \.self) { index in
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(Color("AccentColor"))
+                        .font(.subheadline.weight(.heavy))
+                        .foregroundStyle(.tint)
                         .accessibilityHidden(true)
-                    Text(points[index]).lineSpacing(5).textSelection(.enabled)
+                    Text(article.keyPoints[index]).font(.body.weight(.medium)).lineSpacing(5).textSelection(.enabled)
                 }
-                .font(.body.weight(.semibold))
-                .readingBox()
             }
         }
+        .foregroundStyle(Palette.ink)
     }
 }
 

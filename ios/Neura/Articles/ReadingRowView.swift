@@ -63,9 +63,9 @@ private struct ChapterBand: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .padding(.horizontal, 4)
-                .foregroundStyle(.white)
+                .foregroundStyle(.black)
                 .frame(width: size, height: size)
-                .background(Palette.navy, in: Circle())
+                .background(.tint, in: Circle())
             Text(InlineText.attributed(title))
                 .font(.title3.bold())
                 .lineSpacing(4)
@@ -129,7 +129,7 @@ private struct ListItemRow: View {
             if let number = item.number {
                 Text(verbatim: "\(number).").bold().monospacedDigit()
             } else if showsBullet {
-                Text(verbatim: "•").bold().foregroundStyle(Color("AccentColor")).accessibilityHidden(true)
+                Text(verbatim: "•").bold().foregroundStyle(.tint).accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 4) {
                 if let title = item.title { InlineText(source: title, marks: titleMarks).font(.body.bold()) }

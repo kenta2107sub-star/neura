@@ -62,8 +62,8 @@ enum Palette {
     static let onInk = Color(light: 0xFFFFFF, dark: 0x0C1020)
     /// 補足の文字。
     static let note = Color(light: 0x5A6172, dark: 0xAEB6CA)
-    /// 記事の色。上の文字は白。
-    static let navy = Color(light: 0x1B2F66, dark: 0x23396F)
+    /// 記事の一覧と記事の画面の地。ライトでも変えない。
+    static let night = Color(rgb: 0x07090F)
     static let separator = Color(light: 0x0C1020, dark: 0xFFFFFF, lightOpacity: 0.18, darkOpacity: 0.2)
     /// 「覚えた」の地。上の文字は白。
     static let remembered = Color(rgb: 0x007E31)

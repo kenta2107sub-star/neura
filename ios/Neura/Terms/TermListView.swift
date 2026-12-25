@@ -20,8 +20,7 @@ struct TermListView: View {
                     prompt: "名前や説明を検索")
                 .appDestinations()
         }
-        // 用語の画面の分野の色の上では、戻るボタンの青い文字が読みにくい
-        .tint(Palette.ink)
+        .tint(screens.backTint)
         .environment(screens)
     }
 }

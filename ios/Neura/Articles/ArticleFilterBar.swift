@@ -17,7 +17,7 @@ struct ArticleFilterBar: View {
             .padding(.bottom, 8)
         }
         .scrollIndicators(.hidden)
-        .background(Palette.page)
+        .background(Palette.night)
     }
 }
 

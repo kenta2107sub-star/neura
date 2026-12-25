@@ -41,9 +41,17 @@ public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConve
 
     /// `12月23日(水)`。`today` と違う年は `2025年12月23日(火)`。端末の言語や暦の設定で変わらない。
     public func displayText(today: DayKey) -> String {
-        let weekday = Self.calendar(.gmt).component(.weekday, from: date)
-        let text = "\(month)月\(day)日(\(["日", "月", "火", "水", "木", "金", "土"][weekday - 1]))"
-        return year == today.year ? text : "\(year)年\(text)"
+        "\(dateText(today: today))(\(weekdayText))"
+    }
+
+    /// 曜日のない日付。今年でなければ、年を付ける。
+    public func dateText(today: DayKey) -> String {
+        year == today.year ? "\(month)月\(day)日" : "\(year)年\(month)月\(day)日"
+    }
+
+    /// 「水」のような1文字。
+    public var weekdayText: String {
+        ["日", "月", "火", "水", "木", "金", "土"][Self.calendar(.gmt).component(.weekday, from: date) - 1]
     }
 
     public var description: String {

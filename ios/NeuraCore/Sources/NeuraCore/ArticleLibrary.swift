@@ -34,6 +34,8 @@ public enum ArticleFilter: Sendable, Hashable {
 public struct ArticleLibrary: Sendable {
     /// 配信が新しい順。1回の配信の中は、ファイルの順。
     public let articles: [LibraryArticle]
+    /// 日ごとの記事。新しい順。
+    public let issues: [ArticleIssue]
     /// `articles` と同じ順。
     let texts: [SearchText]
 
@@ -49,6 +51,9 @@ public struct ArticleLibrary: Sendable {
         }
         self.articles = articles
         texts = articles.map { SearchText($0.article) }
+        issues = Dictionary(grouping: articles, by: \.deliveredOn)
+            .sorted { $0.key > $1.key }
+            .compactMap { ArticleIssue(day: $0.key, articles: $0.value) }
     }
 
     public func article(id: String) -> LibraryArticle? {

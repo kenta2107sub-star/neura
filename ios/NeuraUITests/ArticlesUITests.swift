@@ -12,7 +12,7 @@ final class ArticlesUITests: XCTestCase {
 
     @MainActor
     func testFilterSearchAndFavorite() {
-        let app = openArticles()
+        let app = openSearch()
         app.chip("活用事例").tap()
         XCTAssertTrue(app.waitUntilGone(app.buttons[paper]))
         XCTAssertTrue(app.buttons[ragArticle].exists)
@@ -28,12 +28,18 @@ final class ArticlesUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["見つかりませんでした"].waitForExistence(timeout: uiTimeout))
 
         app.chip("活用事例").tap()
+        XCTAssertTrue(app.buttons[ragArticle].waitForExistence(timeout: uiTimeout))
+        app.buttons[ragArticle].tap()
+        // お気に入りは、記事の画面で付ける
         let favorite = app.buttons["favorite-https://example.com/articles/rag-manual-search"]
         XCTAssertTrue(favorite.waitForExistence(timeout: uiTimeout))
         favorite.tap()
+        XCTAssertTrue(app.waitUntil { favorite.label == "お気に入りから外す" })
+        app.goBack()
+        XCTAssertTrue(app.chip("お気に入り").waitForExistence(timeout: uiTimeout))
         app.chip("お気に入り").tap()
         XCTAssertTrue(app.buttons[ragArticle].waitForExistence(timeout: uiTimeout))
-        XCTAssertEqual(favorite.label, "お気に入りから外す")
+        XCTAssertTrue(app.buttons[ragArticle].label.contains("お気に入り"))
     }
 
     @MainActor
@@ -51,7 +57,7 @@ final class ArticlesUITests: XCTestCase {
     @MainActor
     func testArticleWithoutBodyShowsMessageAndLink() {
         let app = openArticles()
-        app.buttons[paper].tap()
+        app.revealInRow(app.buttons[paper], from: app.buttons[ossArticle]).tap()
         XCTAssertTrue(app.staticTexts["article-title"].waitForExistence(timeout: uiTimeout))
         XCTAssertTrue(app.reveal(app.staticTexts["この記事には本文がありません"]))
         XCTAssertTrue(app.reveal(app.buttons["open-original"]))
@@ -60,6 +66,7 @@ final class ArticlesUITests: XCTestCase {
     @MainActor
     func testOssGuideShowsUnknownLicenseAndCopies() {
         let app = openArticles()
+        XCTAssertTrue(app.reveal(app.buttons[ossArticle]))
         app.buttons[ossArticle].tap()
         XCTAssertTrue(app.staticTexts["article-title"].waitForExistence(timeout: uiTimeout))
         let copy = app.buttons["copy-install-0"]
@@ -104,7 +111,7 @@ final class ArticlesUITests: XCTestCase {
 
     @MainActor
     func testEmptySearchShowsMessage() {
-        let app = openArticles()
+        let app = openSearch()
         app.search("zzzz")
         XCTAssertTrue(app.staticTexts["見つかりませんでした"].waitForExistence(timeout: uiTimeout))
     }
@@ -124,6 +131,15 @@ final class ArticlesUITests: XCTestCase {
         XCTAssertTrue(app.buttons[ragArticle].waitForExistence(timeout: uiTimeout))
         return app
     }
+
+    @MainActor
+    private func openSearch() -> XCUIApplication {
+        let app = openArticles()
+        app.buttons["article-search"].tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(app.buttons[ragArticle].waitForExistence(timeout: uiTimeout))
+        return app
+    }
 }
 
 @MainActor
@@ -136,6 +152,17 @@ private extension XCUIApplication {
             if chip.frame.midX > frame.midX { middle.swipeLeft() } else { middle.swipeRight() }
         }
         return chip
+    }
+
+    /// 横に並ぶ記事を、画面に入るまで動かす。`start` は、最初から見えている記事。
+    func revealInRow(_ element: XCUIElement, from start: XCUIElement) -> XCUIElement {
+        XCTAssertTrue(reveal(start))
+        for _ in 0..<3 where element.exists && !showsWhole(element) {
+            let y = start.frame.minY + 40
+            let from = coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.width * 0.8, dy: y))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: -frame.width * 0.5, dy: 0)))
+        }
+        return element
     }
 
     /// 横の全体が画面に入っているか。画面の外の部品に `isHittable` を使うと、Xcode 15.2 ではテストが失敗する。

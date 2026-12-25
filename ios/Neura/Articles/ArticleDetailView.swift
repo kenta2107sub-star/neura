@@ -25,20 +25,26 @@ struct ArticleDetailView: View {
     }
 
     var body: some View {
-        ReadingView(reading: reading, marks: marks) {
-            ArticleIntro(article: article)
-        } footer: {
-            ArticleFooter(terms: terms, url: article.article.url)
+        GeometryReader { geometry in
+            ReadingView(reading: reading, marks: marks) {
+                ArticleIntro(article: article, topInset: geometry.safeAreaInsets.top)
+            } footer: {
+                ArticleFooter(terms: terms, url: article.article.url)
+            }
         }
+        .tint(CategoryTone(article.article.category).color)
         .environment(\.openURL, OpenURLAction { open($0) })
+        // 次に開いた画面の、戻るボタンの名前になる
         .navigationTitle(article.article.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // 題名は絵の下に出すので、上のバーでは見せない
+            ToolbarItem(placement: .principal) {
+                Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+            }
             ToolbarItem(placement: .topBarTrailing) { FavoriteButton(articleID: article.id).tint(.white) }
         }
-        .toolbarBackground(Palette.navy, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
+        .articleNight()
         .whiteBackButton()
         .sheet(item: $peekedTerm, onDismiss: { openNextTerm() }) { term in
             TermPeekSheet(term: term) {

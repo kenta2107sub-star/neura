@@ -66,7 +66,8 @@ struct ReadingProgressBar: View {
                 ProgressLine(progress: isFinished ? 1 : reading.rows[row].progress).frame(height: 4)
             }
             .frame(height: Self.height)
-            .background(Palette.card)
+            // 上のバーの後ろまで塗り、動かした本文が透けないようにする
+            .background { Palette.card.ignoresSafeArea(edges: .top) }
             // 高さが決まっているので、ナビゲーションバーの題名と同じように、文字の大きさに上限を付ける
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .accessibilityElement(children: .ignore)
@@ -85,7 +86,7 @@ private struct ProgressLine: View {
             .fill(Palette.box)
             .overlay {
                 Rectangle()
-                    .fill(Color("AccentColor"))
+                    .fill(.tint)
                     .scaleEffect(x: progress, y: 1, anchor: .leading)
             }
     }

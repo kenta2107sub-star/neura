@@ -49,11 +49,11 @@ struct ReadingView<Intro: View, Footer: View>: View {
             }
         }
         .coordinateSpace(.named(ReadingPosition.space))
+        .topShade()
         // 余白を取らずに重ねる。出し入れしても、本文の位置が動かない
         .overlay(alignment: .top) {
             if let reading { ReadingProgressBar(reading: reading, position: position) }
         }
-        .background(Palette.page)
     }
 }
 
