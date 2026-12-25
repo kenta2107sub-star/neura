@@ -22,7 +22,6 @@ HOST = "https://api.sandbox.push.apple.com"
 SETTINGS = ("APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "APNS_TOPIC", "APNS_DEVICE_TOKEN")
 PAYLOAD_LIMIT = 4096
 EXPIRES_AFTER = 6 * 60 * 60
-HEADLINE_MAX = 20
 # notify.py と同じ絵文字
 CATEGORY_EMOJI = {"ニュース": "🗞️", "研究": "🔬", "活用事例": "💡", "ツール": "🛠️"}
 RETRY_WAITS = (5, 20)
@@ -40,11 +39,9 @@ def load_json(path: str):
 
 
 def _line(article: dict) -> str:
-    """分野の絵文字と見出し。見出しがないか、1行に収まらない長さなら、記事のタイトルを使う。"""
-    headline = " ".join(str(article.get("headline_ja") or "").split())
-    if not headline or len(headline) > HEADLINE_MAX:
-        headline = " ".join(article["title_ja"].split())
-    return f"{CATEGORY_EMOJI.get(article.get('category', ''), '📄')} {headline}"
+    """分野の絵文字と見出し。1行に収まりやすいように、短い見出しと記事のタイトルの短いほうを使う。"""
+    texts = [" ".join(str(article.get(name) or "").split()) for name in ("headline_ja", "title_ja")]
+    return f"{CATEGORY_EMOJI.get(article.get('category', ''), '📄')} {min(filter(None, texts), key=len, default='')}"
 
 
 def build_payload(articles: list[dict]) -> bytes:

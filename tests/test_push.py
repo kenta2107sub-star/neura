@@ -76,16 +76,16 @@ def _der_number(raw):
 
 def test_headlines_are_ordered_by_importance():
     articles = [{"title_ja": "低い", "importance": 2, "category": "ニュース"},
-                {"title_ja": "長い題名", "headline_ja": "高い\n記事", "importance": 5, "category": "研究"},
+                {"title_ja": "見出しより長い題名", "headline_ja": "高い\n記事", "importance": 5, "category": "研究"},
                 {"title_ja": "同じ低さ", "importance": 2, "category": "活用事例"},
                 {"title_ja": "最後", "importance": 1, "category": "ツール"}]
     assert _alert(articles) == {"title": "今日の記事 4本", "body": "🔬 高い 記事\n🗞️ 低い\n💡 同じ低さ\n🛠️ 最後"}
 
 
 @pytest.mark.parametrize("headline, shown", [
-    ("あ" * 20, "あ" * 20), ("あ" * 21, "記事の題名"), (" \n", "記事の題名"), (None, "記事の題名"),
+    ("見出し", "見出し"), ("題名より長い見出し", "記事の題名"), (" \n", "記事の題名"), (None, "記事の題名"),
 ])
-def test_title_is_used_when_the_headline_does_not_fit(headline, shown):
+def test_shorter_of_headline_and_title_is_shown(headline, shown):
     assert _alert([{"title_ja": "記事の題名", "headline_ja": headline}])["body"] == f"📄 {shown}"
 
 

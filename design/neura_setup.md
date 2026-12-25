@@ -38,6 +38,7 @@
 | C-3 | リポジトリの Settings → Actions → General → Workflow permissions を「Read and write permissions」に設定済み（git pushのため） | [ ] |
 | C-4 | `GEMINI_API_KEY` をGitHub Actionsシークレットに登録済み | [ ] |
 | C-5 | `DISCORD_WEBHOOK_URL` をGitHub Actionsシークレットに登録済み | [ ] |
+| C-6 | リポジトリが公開である（iOSアプリは認証なしで `docs/data/` を読む） | [ ] |
 
 > ⚠️ **C-3の「Read and write permissions」が未設定だと、`archive.py` のgit pushが権限エラーで失敗し、アーカイブサイトが更新されない。**
 
@@ -72,8 +73,10 @@
 > ⚠️ APIキーはページを閉じると再表示できない場合がある。必ずコピー直後に安全な場所に保存すること。
 
 **無料枠の確認：**
-- 無料枠：`gemini-1.5-flash` は1500リクエスト/日・100万トークン/日まで無料
-- Neuraは1日1リクエストのみなので無料枠を大幅に下回る
+- [Google AI Studio](https://aistudio.google.com) で、`gemini-3.5-flash-lite` の自分の上限を確認する
+- 2026-12-23にユーザーが確認した値は、1日500回（RPD）。毎分の上限とリセットの時刻は未確認
+- 毎日の呼び出しは通常4〜9回。内訳と最大値は `neura_business.md` 4章を参照
+- 有料枠には切り替えない
 
 ---
 
@@ -105,7 +108,7 @@
 
 1. [GitHub](https://github.com/new) で新規リポジトリを作成する
    - Repository name：`neura`
-   - Visibility：`Private`（個人利用のため）
+   - Visibility：`Public`（iOSアプリが認証なしで `docs/data/` を読み、無料のGitHub Pagesも公開リポジトリが前提。秘密情報はコミットしない）
    - 「Add a README file」にチェックを入れる
 2. **「Create repository」** をクリックする
 
@@ -135,7 +138,9 @@
 | `GEMINI_API_KEY` | 手順1で取得したGemini APIキー |
 | `DISCORD_WEBHOOK_URL` | 手順2で取得したDiscord Webhook URL |
 
-iPhone への通知を使うときは、`APNS_` で始まる5つも登録する（5章）。
+iPhone への通知を使うときは、`APNS_` で始まる5つも登録する（6章）。
+
+`GITHUB_TOKEN` は自動提供されるため登録しない。git push のほか、`learn.py` がREADMEとライセンスを読むときに使う。
 
 ### 3-5. GitHub PAT の発行（設定画面用 / FR-06）
 
@@ -212,14 +217,69 @@ ls docs/data/
 | 10 | FR-05（正常系） | SCR-01の日付カードをクリックする | 日次詳細画面（SCR-02）に切り替わり、その日の記事一覧がカード形式で表示される |
 | 11 | FR-05（異常系） | URLパラメータに存在しない日付（例：`?date=2000-01-01`）を指定してアクセスする | 「指定した日付のデータが見つかりません。」と表示される |
 | 12 | GitHub Actions | GitHubリポジトリ → Actions → 「Neura Daily Digest」→「Run workflow」で手動実行する | 全ステップがグリーンになり、Discordに通知が届き、`docs/data/` に新しいJSONファイルがコミットされる |
+| 13 | FR-10・FR-11 | 手順12の実行ログの「Add learning data」を見る（`continue-on-error` のため、緑でも中の `[WARN]` を確認する） | `[INFO]  learn: 用語 …` と `[INFO]  learn: OSS …件` が出る。`docs/data/terms.json` が `main` に入るまでは、用語は `waiting_for_seed` が正しい。実行の概要に、候補・引用・OSSの結果が出る。追加があれば `chore: add learning data …` のコミットがある |
+| 14 | FR-12 | 「Neura Backfill Bodies」を `dry_run` 有効で実行する | 書き込まれず、実行の概要に記事ごとの結果の表が出る |
+| 15 | FR-10 | 「Neura Terms Seed」を `check-sources` で実行する | 実行の概要とartifactに、出典ごとのok/failedと字数が出る |
+| 16 | FR-10 | 「Neura Terms Seed」を `build` で実行する | `codex/terms-seed-<番号>` ブランチに `docs/data/terms.json` が push される |
 
 ---
 
-## 5. iPhone への通知の設定（FR-13、任意）
+## 5. 学習データの準備（手動ワークフロー）
+
+この章の手順は、2026-12-23時点でGitHub Actions上でも実際のGeminiでも実行していない。「Run workflow」は、ワークフローのファイルが `main` に入ってから表示される。毎日19時の配信とは時間を離して実行する。
+
+### 5-0. `main` に反映する前の確認（確認用ブランチで1回）
+
+PRを作る前に、確認専用のブランチ（`codex/model-check`）で配信処理を1回動かす。作業ブランチ（`codex/neura-learning-data`）には影響しない。
+
+> この実行は、Discordに1回投稿し、Geminiの無料枠を使い、確認用ブランチにコミット（`chore: add daily digest …`、追加があれば `chore: add learning data …`）を加える。確認が終わったらブランチごと消す。
+
+1. 確認用ブランチをGitHubに作る
+
+```bash
+git push origin codex/neura-learning-data:refs/heads/codex/model-check
+```
+
+2. GitHubリポジトリ → Actions → 「Neura Daily Digest」→「Run workflow」で、**Use workflow from** に `codex/model-check` を選んで実行する
+3. 確認用ブランチに加わった `docs/data/{日付}_{HH}.json` で、新しいモデルの要約（`summary_ja`）と本文（`translation_ja`）を数件読む。Discordの投稿でも要約を確認できる
+4. 実行の概要（Summary）で、用語とOSSの結果、`Add learning data` のログで `[WARN]` を確認する。用語は `terms.json` がまだないため `waiting_for_seed` になる（正常）。用語の解説は、5-2の報告と、反映後の最初の配信で確認する
+5. 最後の「Retry Pages deployment」は、確認用ブランチではPagesが動かないため、約3分待って警告を出して終わる（正常）
+6. 確認が終わったら、確認用ブランチを消す
+
+```bash
+git push origin --delete codex/model-check
+```
+
+### 5-1. 過去の本文の補完
+
+1. 「Neura Backfill Bodies」を `limit`（例：3）、`dry_run` 有効で実行し、結果の表を確認する。dry runでもGeminiを呼ぶ
+2. 数件の結果に問題がなければ、`limit` を増やし（対象は2026-12-23時点で36件）、`dry_run` を外して実行する
+3. `codex/backfill-<番号>` ブランチの差分が `translation_ja` だけであることを確認してから `main` に反映する。dry runで作った文章と、書き込み時の文章は同じではない
+
+### 5-2. 基礎リスト60項目
+
+1. 「Neura Terms Seed」を `mode=check-sources` で実行する。`failed` や字数の少ない出典は `config/terms_seed.json` で差し替える
+2. `mode=build` で実行する。`limit` の既定は10件。続きは、`ref` に前回の `codex/terms-seed-<番号>` を指定して実行する（そのブランチの基礎リストとコードが使われる）
+3. 不合格の項目は出典を差し替え、`ids` に項目の `id` を指定して作り直す
+4. 60項目の解説、出典、実行の報告の引用を確認してから `main` に反映する
+
+> 確認中に毎日の処理が `main` の `terms.json` に記事の用語を加えると、ブランチの `terms.json` と競合する。反映するときは、次の19時の実行より前にマージする。競合した場合は、両方の用語を残し、`updated_at` は新しいほうを使う。最初の反映の後に、基礎リストを作り直す場合も同じ。
+
+> 結果が `id_clash` の項目は、記事由来の用語が同じ `id` を使っている。基礎リスト側の `id` を変えて作り直す（公開済みの用語の `id` は変えない）。
+
+### 5-3. 配信に失敗した日のやり直し
+
+「Neura Daily Digest」→「Run workflow」で新しく実行する。失敗した実行の「Re-run jobs」は使わない。元の実行と同じ古いコミットを取り出すため、その後に `main` が進んでいると push で競合する。
+
+配信がない日の原因を調べるときは、Actionsの実行記録に「Re-run jobs」（試行回数が2以上）と push の失敗の組み合わせがないかも確認する。
+
+---
+
+## 6. iPhone への通知の設定（FR-13、任意）
 
 5つの Secrets がそろうと、次の配信から通知を送る。1つでも欠けていれば送らず、ほかの処理には影響しない。
 
-### 5-1. 通知用の鍵を作る
+### 6-1. 通知用の鍵を作る
 
 Apple Developer Program のチームで、Account Holder か Admin の権限が必要。
 
@@ -230,11 +290,11 @@ Apple Developer Program のチームで、Account Holder か Admin の権限が�
 
 > ⚠️ `.p8` ファイルは秘密の値。リポジトリに置かず、チャットやメールに貼らない。Download は1回しかできない前提で、安全な場所に保管する。漏れたときは、同じ画面で鍵を無効（Revoke）にして作り直す。
 
-### 5-2. iPhone の宛先を取得する
+### 6-2. iPhone の宛先を取得する
 
 アプリの設定で「記事が届いたら通知」をオンにし、「宛先をコピー」を押す。コピーした値は10分で消える。
 
-### 5-3. Secrets に登録する
+### 6-3. Secrets に登録する
 
 3-4 と同じ画面で、次の5つを登録する。
 
@@ -243,17 +303,17 @@ Apple Developer Program のチームで、Account Holder か Admin の権限が�
 | `APNS_KEY` | `.p8` ファイルの中身。`-----BEGIN PRIVATE KEY-----` と `-----END PRIVATE KEY-----` の行も含める |
 | `APNS_KEY_ID` | 鍵の Key ID（10文字） |
 | `APNS_TEAM_ID` | Apple Developer のチームID（10文字） |
-| `APNS_TOPIC` | アプリの識別名 |
-| `APNS_DEVICE_TOKEN` | 5-2 でコピーした宛先 |
+| `APNS_TOPIC` | アプリの識別名（`ios/Config/Local.xcconfig` の `NEURA_ID`） |
+| `APNS_DEVICE_TOKEN` | 6-2 でコピーした宛先 |
 
-### 5-4. 届かないとき
+### 6-4. 届かないとき
 
 「Neura Daily Digest」の実行の概要（Summary）と、「Notify iPhone」のログを見る。
 
 | 表示 | 対応 |
 |---|---|
 | `設定がないため送らない` | 表示された名前の Secrets を登録する |
-| `BadDeviceToken`・`Unregistered` | 5-2 で宛先をコピーし直し、`APNS_DEVICE_TOKEN` を更新する |
+| `BadDeviceToken`・`Unregistered` | 6-2 で宛先をコピーし直し、`APNS_DEVICE_TOKEN` を更新する |
 | `InvalidProviderToken` | `APNS_KEY`・`APNS_KEY_ID`・`APNS_TEAM_ID` の組み合わせを確かめる |
 | `TopicDisallowed`・`DeviceTokenNotForTopic` | `APNS_TOPIC` と、鍵に加えた識別名を確かめる |
 | 送ったと出るのに届かない | iPhone の設定で Neura の通知が許可されているか、集中モードでないかを確かめる |

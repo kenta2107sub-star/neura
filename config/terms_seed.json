@@ -1,0 +1,867 @@
+{
+  "terms": [
+    {
+      "id": "system-architecture-design",
+      "name": "方式設計",
+      "full_name": null,
+      "aliases": ["システム方式設計"],
+      "field": "設計・開発手法",
+      "kind": "term",
+      "order": 1,
+      "related_ids": ["requirements-definition", "basic-and-detailed-design", "non-functional-requirements"],
+      "source_urls": [
+        "https://e-words.jp/w/%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0%E6%96%B9%E5%BC%8F%E8%A8%AD%E8%A8%88.html",
+        "https://imitsu.jp/matome/web-system/system-design"
+      ]
+    },
+    {
+      "id": "informatics",
+      "name": "インフォマティクス",
+      "full_name": null,
+      "aliases": [],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 2,
+      "related_ids": ["materials-informatics", "process-informatics"],
+      "source_urls": [
+        "https://ja.wikipedia.org/wiki/%E3%82%A4%E3%83%B3%E3%83%95%E3%82%A9%E3%83%9E%E3%83%86%E3%82%A3%E3%82%AF%E3%82%B9",
+        "https://ja.wikipedia.org/wiki/%E6%83%85%E5%A0%B1%E5%AD%A6",
+        "https://en.wikipedia.org/wiki/Informatics"
+      ]
+    },
+    {
+      "id": "materials-informatics",
+      "name": "マテリアルズインフォマティクス",
+      "full_name": "Materials Informatics",
+      "aliases": [],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 3,
+      "related_ids": ["informatics", "process-informatics", "bayesian-optimization", "surrogate-model"],
+      "source_urls": [
+        "https://ja.wikipedia.org/wiki/%E3%83%9E%E3%83%86%E3%83%AA%E3%82%A2%E3%83%AB%E3%82%BA%E3%83%BB%E3%82%A4%E3%83%B3%E3%83%95%E3%82%A9%E3%83%9E%E3%83%86%E3%82%A3%E3%82%AF%E3%82%B9",
+        "https://en.wikipedia.org/wiki/Materials_informatics"
+      ]
+    },
+    {
+      "id": "process-informatics",
+      "name": "プロセスインフォマティクス",
+      "full_name": "Process Informatics",
+      "aliases": [],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 4,
+      "related_ids": ["materials-informatics", "design-of-experiments", "bayesian-optimization"],
+      "source_urls": [
+        "https://www.jst.go.jp/crds/column/choryu/071.html",
+        "https://monoist.itmedia.co.jp/mn/articles/2106/30/news081.html"
+      ]
+    },
+    {
+      "id": "digital-twin",
+      "name": "デジタルツイン",
+      "full_name": "Digital Twin",
+      "aliases": [],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 5,
+      "related_ids": ["smart-factory", "sim2real", "physical-ai"],
+      "source_urls": [
+        "https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/r05/html/nd131220.html",
+        "https://ja.wikipedia.org/wiki/%E3%83%87%E3%82%B8%E3%82%BF%E3%83%AB%E3%83%84%E3%82%A4%E3%83%B3"
+      ]
+    },
+    {
+      "id": "ros",
+      "name": "ROS",
+      "full_name": "Robot Operating System",
+      "aliases": ["ROS 2"],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "order": 6,
+      "related_ids": ["slam", "physical-ai", "vla-model"],
+      "source_urls": [
+        "https://docs.ros.org/en/jazzy/About-ROS.html",
+        "https://ros.org/blog/ecosystem"
+      ]
+    },
+    {
+      "id": "rag",
+      "name": "RAG",
+      "full_name": "Retrieval-Augmented Generation",
+      "aliases": ["検索拡張生成"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "order": 7,
+      "related_ids": ["chunk", "vector-search", "graph-rag", "llm"],
+      "source_urls": [
+        "https://arxiv.org/abs/2005.11401",
+        "https://ja.wikipedia.org/wiki/%E6%A4%9C%E7%B4%A2%E6%8B%A1%E5%BC%B5%E7%94%9F%E6%88%90",
+        "https://www.ibm.com/think/topics/retrieval-augmented-generation"
+      ]
+    },
+    {
+      "id": "graph-rag",
+      "name": "グラフRAG",
+      "full_name": null,
+      "aliases": ["GraphRAG"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "order": 8,
+      "related_ids": ["rag", "knowledge-graph", "database-types"],
+      "source_urls": [
+        "https://arxiv.org/abs/2404.16130v2",
+        "https://microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github"
+      ]
+    },
+    {
+      "id": "anomaly-sign-detection",
+      "name": "予兆検知",
+      "full_name": null,
+      "aliases": ["故障予兆検知"],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 9,
+      "related_ids": ["predictive-maintenance", "visual-inspection", "edge-ai"],
+      "source_urls": [
+        "https://jpn.nec.com/solution/dotdata/tips/failure-prediction/index.html",
+        "https://en.wikipedia.org/wiki/Condition_monitoring"
+      ]
+    },
+    {
+      "id": "databricks",
+      "name": "Databricks",
+      "full_name": null,
+      "aliases": ["データブリックス"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "order": 10,
+      "related_ids": ["data-lake-vs-warehouse", "etl-vs-elt", "mlops"],
+      "source_urls": [
+        "https://docs.databricks.com/introduction/",
+        "https://en.wikipedia.org/wiki/Databricks"
+      ]
+    },
+    {
+      "id": "langchain",
+      "name": "LangChain",
+      "full_name": null,
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "order": 11,
+      "related_ids": ["langgraph", "ai-agent", "mastra"],
+      "source_urls": [
+        "https://docs.langchain.com/oss/python/langchain/philosophy",
+        "https://www.ibm.com/think/topics/langchain"
+      ]
+    },
+    {
+      "id": "langgraph",
+      "name": "LangGraph",
+      "full_name": null,
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "order": 12,
+      "related_ids": ["langchain", "ai-agent", "multi-agent"],
+      "source_urls": [
+        "https://docs.langchain.com/oss/python/langgraph/overview",
+        "https://ibm.com/think/topics/langgraph"
+      ]
+    },
+    {
+      "id": "physical-ai",
+      "name": "フィジカルAI",
+      "full_name": "Physical AI",
+      "aliases": [],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "order": 13,
+      "related_ids": ["vla-model", "sim2real", "edge-ai", "digital-twin"],
+      "source_urls": [
+        "https://www.nvidia.com/en-us/glossary/physical-ai/",
+        "https://atmarkit.itmedia.co.jp/ait/articles/2508/06/news014.html",
+        "https://www.ibm.com/jp-ja/think/topics/physical-ai"
+      ]
+    },
+    {
+      "id": "edge-ai",
+      "name": "エッジAI",
+      "full_name": "Edge AI",
+      "aliases": [],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "order": 14,
+      "related_ids": ["physical-ai", "anomaly-sign-detection", "visual-inspection"],
+      "source_urls": [
+        "https://blogs.nvidia.com/blog/what-is-edge-ai/",
+        "https://atmarkit.itmedia.co.jp/ait/articles/2410/17/news021.html",
+        "https://monoist.itmedia.co.jp/mn/articles/2602/02/news032.html"
+      ]
+    },
+    {
+      "id": "chunk",
+      "name": "チャンク",
+      "full_name": null,
+      "aliases": ["チャンキング", "Chunking"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "order": 15,
+      "related_ids": ["chunking-methods", "rag", "embedding"],
+      "source_urls": [
+        "https://learn.microsoft.com/ja-jp/azure/architecture/ai-ml/guide/rag/rag-chunking-phase",
+        "https://weel.co.jp/media/rag-chunks/"
+      ]
+    },
+    {
+      "id": "closed-ai-model",
+      "name": "クローズドAIモデル",
+      "full_name": null,
+      "aliases": ["クローズドモデル", "プロプライエタリモデル"],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 16,
+      "related_ids": ["open-ai-model", "llm", "generative-ai"],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Open-source_artificial_intelligence",
+        "https://en.wikipedia.org/wiki/Open_weights",
+        "https://www.ibm.com/think/topics/open-source-ai"
+      ]
+    },
+    {
+      "id": "open-ai-model",
+      "name": "オープンAIモデル",
+      "full_name": null,
+      "aliases": ["オープンモデル", "オープンウェイトモデル"],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 17,
+      "related_ids": ["closed-ai-model", "llm", "fine-tuning"],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Open_weights",
+        "https://en.wikipedia.org/wiki/Open-source_artificial_intelligence",
+        "https://www.ibm.com/think/topics/open-source-ai"
+      ]
+    },
+    {
+      "id": "chunking-methods",
+      "name": "チャンク分けの4つの方法",
+      "full_name": null,
+      "aliases": ["固定長分割", "再帰的分割", "セマンティックチャンキング", "文書構造ベース分割"],
+      "field": "RAG・データ",
+      "kind": "methods",
+      "order": 18,
+      "related_ids": ["chunk", "rag", "embedding"],
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase",
+        "https://www.ibm.com/think/tutorials/chunking-strategies-for-rag-with-langchain-watsonx-ai",
+        "https://www.pinecone.io/learn/chunking-strategies"
+      ]
+    },
+    {
+      "id": "ai-driven-and-spec-driven",
+      "name": "AI駆動開発と仕様駆動開発",
+      "full_name": null,
+      "aliases": ["AI駆動開発", "仕様駆動開発", "AI-DLC", "Spec-Driven Development"],
+      "field": "設計・開発手法",
+      "kind": "comparison",
+      "order": 19,
+      "related_ids": ["prompt-engineering", "ai-agent", "requirements-definition"],
+      "source_urls": [
+        "https://aws.amazon.com/jp/blogs/news/ai-driven-development-life-cycle",
+        "https://atmarkit.itmedia.co.jp/ait/articles/2509/09/news014.html",
+        "https://github.github.com/spec-kit/index.html"
+      ]
+    },
+    {
+      "id": "database-types",
+      "name": "グラフDB・ベクトルDB・RDB・NoSQL",
+      "full_name": null,
+      "aliases": ["グラフDB", "グラフデータベース", "ベクトルDB", "ベクトルデータベース", "RDB", "リレーショナルデータベース", "NoSQL"],
+      "field": "RAG・データ",
+      "kind": "comparison",
+      "order": 20,
+      "related_ids": ["knowledge-graph", "vector-search", "graph-rag"],
+      "source_urls": [
+        "https://aws.amazon.com/relational-database",
+        "https://aws.amazon.com/nosql/",
+        "https://aws.amazon.com/nosql/graph/",
+        "https://aws.amazon.com/what-is/vector-databases",
+        "https://en.wikipedia.org/wiki/Vector_database"
+      ]
+    },
+    {
+      "id": "mastra",
+      "name": "Mastra",
+      "full_name": null,
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "order": 21,
+      "related_ids": ["langchain", "langgraph", "ai-agent"],
+      "source_urls": [
+        "https://mastra.ai/docs/what-is-mastra",
+        "https://github.com/mastra-ai/mastra"
+      ]
+    },
+    {
+      "id": "natural-language",
+      "name": "自然言語",
+      "full_name": null,
+      "aliases": ["Natural Language"],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 22,
+      "related_ids": ["llm", "generative-ai", "token"],
+      "source_urls": [
+        "https://ja.wikipedia.org/wiki/%E8%87%AA%E7%84%B6%E8%A8%80%E8%AA%9E",
+        "https://en.wikipedia.org/wiki/Natural_language"
+      ]
+    },
+    {
+      "id": "machine-learning",
+      "name": "機械学習",
+      "full_name": "Machine Learning",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 23,
+      "related_ids": ["deep-learning", "reinforcement-learning", "generative-ai"],
+      "source_urls": [
+        "https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/r01/html/nd113210.html",
+        "https://ja.wikipedia.org/wiki/%E6%A9%9F%E6%A2%B0%E5%AD%A6%E7%BF%92"
+      ]
+    },
+    {
+      "id": "deep-learning",
+      "name": "深層学習",
+      "full_name": "Deep Learning",
+      "aliases": ["ディープラーニング"],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 24,
+      "related_ids": ["machine-learning", "llm", "generative-ai"],
+      "source_urls": [
+        "https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/r01/html/nd113210.html",
+        "https://ja.wikipedia.org/wiki/%E3%83%87%E3%82%A3%E3%83%BC%E3%83%97%E3%83%A9%E3%83%BC%E3%83%8B%E3%83%B3%E3%82%B0"
+      ]
+    },
+    {
+      "id": "generative-ai",
+      "name": "生成AI",
+      "full_name": "Generative AI",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 25,
+      "related_ids": ["llm", "hallucination", "multimodal-ai"],
+      "source_urls": [
+        "https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/r06/html/nd131210.html",
+        "https://ja.wikipedia.org/wiki/%E7%94%9F%E6%88%90AI"
+      ]
+    },
+    {
+      "id": "llm",
+      "name": "LLM",
+      "full_name": "Large Language Model",
+      "aliases": ["大規模言語モデル"],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 26,
+      "related_ids": ["token", "hallucination", "fine-tuning", "rag"],
+      "source_urls": [
+        "https://www.nri.com/jp/knowledge/glossary/llm.html",
+        "https://global.fujitsu/ja-jp/library/llm"
+      ]
+    },
+    {
+      "id": "token",
+      "name": "トークン",
+      "full_name": null,
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 27,
+      "related_ids": ["llm", "context-window"],
+      "source_urls": [
+        "https://ai.google.dev/gemini-api/docs/tokens",
+        "https://learn.microsoft.com/en-us/dotnet/ai/conceptual/understanding-tokens"
+      ]
+    },
+    {
+      "id": "hallucination",
+      "name": "ハルシネーション",
+      "full_name": "Hallucination",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 28,
+      "related_ids": ["llm", "rag", "guardrails"],
+      "source_urls": [
+        "https://www.nri.com/jp/knowledge/glossary/lst/ha/hallucination",
+        "https://atmarkit.itmedia.co.jp/ait/articles/2303/30/news027.html",
+        "https://ja.wikipedia.org/wiki/%E3%83%8F%E3%83%AB%E3%82%B7%E3%83%8D%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3_(%E4%BA%BA%E5%B7%A5%E7%9F%A5%E8%83%BD)"
+      ]
+    },
+    {
+      "id": "fine-tuning",
+      "name": "ファインチューニング",
+      "full_name": "Fine-tuning",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 29,
+      "related_ids": ["llm", "machine-learning", "open-ai-model"],
+      "source_urls": [
+        "https://ja.wikipedia.org/wiki/%E3%83%95%E3%82%A1%E3%82%A4%E3%83%B3%E3%83%81%E3%83%A5%E3%83%BC%E3%83%8B%E3%83%B3%E3%82%B0_(%E6%A9%9F%E6%A2%B0%E5%AD%A6%E7%BF%92)",
+        "https://en.wikipedia.org/wiki/Fine-tuning_(deep_learning)"
+      ]
+    },
+    {
+      "id": "multimodal-ai",
+      "name": "マルチモーダルAI",
+      "full_name": "Multimodal AI",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "order": 30,
+      "related_ids": ["generative-ai", "llm", "vla-model"],
+      "source_urls": [
+        "https://atmarkit.itmedia.co.jp/ait/articles/2207/04/news016.html",
+        "https://www.softbank.jp/biz/content/ai-glossary/multimodal-ai/",
+        "https://en.wikipedia.org/wiki/Multimodal_machine_learning"
+      ]
+    },
+    {
+      "id": "embedding",
+      "name": "埋め込み",
+      "full_name": null,
+      "aliases": ["エンベディング"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "order": 31,
+      "related_ids": ["vector-search", "rag", "chunk"],
+      "source_urls": [
+        "https://docs.cloud.google.com/bigquery/docs/vector-search-intro",
+        "https://en.wikipedia.org/wiki/Embedding_(machine_learning)",
+        "https://supabase.com/docs/guides/ai/concepts"
+      ]
+    },
+    {
+      "id": "vector-search",
+      "name": "ベクトル検索",
+      "full_name": null,
+      "aliases": ["Vector Search"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "order": 32,
+      "related_ids": ["embedding", "hybrid-search", "database-types"],
+      "source_urls": [
+        "https://www.elastic.co/jp/what-is/vector-search",
+        "https://www.mongodb.com/ja-jp/docs/vector-search/"
+      ]
+    },
+    {
+      "id": "hybrid-search",
+      "name": "ハイブリッド検索",
+      "full_name": null,
+      "aliases": ["Hybrid Search"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "order": 33,
+      "related_ids": ["vector-search", "reranking", "rag"],
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview",
+        "https://docs.cloud.google.com/bigquery/docs/vector-search-intro"
+      ]
+    },
+    {
+      "id": "reranking",
+      "name": "リランキング",
+      "full_name": null,
+      "aliases": ["Reranking", "リランク", "再ランキング"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "order": 34,
+      "related_ids": ["hybrid-search", "vector-search", "rag"],
+      "source_urls": [
+        "https://docs.cohere.com/v2/docs/rerank-overview",
+        "https://learn.microsoft.com/azure/search/semantic-ranking"
+      ]
+    },
+    {
+      "id": "knowledge-graph",
+      "name": "ナレッジグラフ",
+      "full_name": "Knowledge Graph",
+      "aliases": ["知識グラフ"],
+      "field": "RAG・データ",
+      "kind": "term",
+      "order": 35,
+      "related_ids": ["graph-rag", "database-types"],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Knowledge_graph",
+        "https://zilliz.com/jp/learn/what-is-knowledge-graph"
+      ]
+    },
+    {
+      "id": "data-lake-vs-warehouse",
+      "name": "データレイクとデータウェアハウス",
+      "full_name": null,
+      "aliases": ["データレイク", "データウェアハウス", "DWH", "Data Lake", "Data Warehouse"],
+      "field": "RAG・データ",
+      "kind": "comparison",
+      "order": 36,
+      "related_ids": ["etl-vs-elt", "databricks"],
+      "source_urls": [
+        "https://aws.amazon.com/compare/the-difference-between-a-data-warehouse-data-lake-and-data-mart",
+        "https://cloud.google.com/discover/data-lake-vs-data-warehouse"
+      ]
+    },
+    {
+      "id": "etl-vs-elt",
+      "name": "ETLとELT",
+      "full_name": null,
+      "aliases": ["ETL", "ELT"],
+      "field": "RAG・データ",
+      "kind": "comparison",
+      "order": 37,
+      "related_ids": ["data-lake-vs-warehouse", "databricks"],
+      "source_urls": [
+        "https://aws.amazon.com/compare/the-difference-between-etl-and-elt",
+        "https://ibm.com/think/topics/elt-vs-etl"
+      ]
+    },
+    {
+      "id": "ai-agent",
+      "name": "AIエージェント",
+      "full_name": "AI Agent",
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "order": 38,
+      "related_ids": ["tool-calling", "mcp", "multi-agent", "llm"],
+      "source_urls": [
+        "https://www.anthropic.com/research/building-effective-agents",
+        "https://claude.com/ja/resources/guides/building-effective-ai-agents"
+      ]
+    },
+    {
+      "id": "mcp",
+      "name": "MCP",
+      "full_name": "Model Context Protocol",
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "order": 39,
+      "related_ids": ["tool-calling", "ai-agent"],
+      "source_urls": [
+        "https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro",
+        "https://www.anthropic.com/news/model-context-protocol",
+        "https://en.wikipedia.org/wiki/Model_Context_Protocol"
+      ]
+    },
+    {
+      "id": "prompt-engineering",
+      "name": "プロンプトエンジニアリング",
+      "full_name": "Prompt Engineering",
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "order": 40,
+      "related_ids": ["llm", "context-window"],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Prompt_engineering",
+        "https://www.ibm.com/think/prompt-engineering"
+      ]
+    },
+    {
+      "id": "context-window",
+      "name": "コンテキストウィンドウ",
+      "full_name": "Context Window",
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "order": 41,
+      "related_ids": ["token", "llm", "prompt-engineering"],
+      "source_urls": [
+        "https://platform.claude.com/docs/en/build-with-claude/context-windows",
+        "https://ai.google.dev/gemini-api/docs/tokens"
+      ]
+    },
+    {
+      "id": "tool-calling",
+      "name": "ツール呼び出し",
+      "full_name": null,
+      "aliases": ["Tool Calling", "Function Calling"],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "order": 42,
+      "related_ids": ["ai-agent", "mcp"],
+      "source_urls": [
+        "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+        "https://docs.databricks.com/machine-learning/model-serving/function-calling"
+      ]
+    },
+    {
+      "id": "multi-agent",
+      "name": "マルチエージェント",
+      "full_name": null,
+      "aliases": ["マルチエージェントシステム"],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "order": 43,
+      "related_ids": ["ai-agent", "langgraph"],
+      "source_urls": [
+        "https://ja.wikipedia.org/wiki/%E3%83%9E%E3%83%AB%E3%83%81%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0",
+        "https://en.wikipedia.org/wiki/Multi-agent_system",
+        "https://www.softbank.jp/business/content/blog/202611/what-is-multi-agent"
+      ]
+    },
+    {
+      "id": "guardrails",
+      "name": "ガードレール",
+      "full_name": null,
+      "aliases": ["AIガードレール"],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "order": 44,
+      "related_ids": ["hallucination", "ai-agent", "llm"],
+      "source_urls": [
+        "https://www.ibm.com/think/topics/ai-guardrails",
+        "https://mckinsey.com/featured-insights/mckinsey-explainers/what-are-ai-guardrails"
+      ]
+    },
+    {
+      "id": "requirements-definition",
+      "name": "要件定義",
+      "full_name": null,
+      "aliases": [],
+      "field": "設計・開発手法",
+      "kind": "term",
+      "order": 45,
+      "related_ids": ["non-functional-requirements", "basic-and-detailed-design", "system-architecture-design"],
+      "source_urls": [
+        "https://ja.wikipedia.org/wiki/%E8%A6%81%E4%BB%B6",
+        "https://ja.wikipedia.org/wiki/%E8%A6%81%E6%B1%82%E5%88%86%E6%9E%90",
+        "https://www.ipa.go.jp/archive/digital/iot-en-ci/jyouryuu/youkenteigi20190912.html"
+      ]
+    },
+    {
+      "id": "basic-and-detailed-design",
+      "name": "基本設計と詳細設計",
+      "full_name": null,
+      "aliases": ["基本設計", "詳細設計", "外部設計", "内部設計"],
+      "field": "設計・開発手法",
+      "kind": "comparison",
+      "order": 46,
+      "related_ids": ["requirements-definition", "system-architecture-design"],
+      "source_urls": [
+        "https://www.issoh.co.jp/column/details/13134/",
+        "https://imitsu.jp/matome/web-system/5006451369418285",
+        "https://crexgroup.com/ja/development/project/what-is-basic-design/"
+      ]
+    },
+    {
+      "id": "poc",
+      "name": "PoC",
+      "full_name": "Proof of Concept",
+      "aliases": ["概念実証"],
+      "field": "設計・開発手法",
+      "kind": "term",
+      "order": 47,
+      "related_ids": ["requirements-definition", "mlops"],
+      "source_urls": [
+        "https://www.nri.com/jp/knowledge/glossary/poc.html",
+        "https://atmarkit.itmedia.co.jp/ait/articles/1906/20/news018.html"
+      ]
+    },
+    {
+      "id": "non-functional-requirements",
+      "name": "非機能要件",
+      "full_name": null,
+      "aliases": ["非機能要求"],
+      "field": "設計・開発手法",
+      "kind": "term",
+      "order": 48,
+      "related_ids": ["requirements-definition", "system-architecture-design"],
+      "source_urls": [
+        "https://ja.wikipedia.org/wiki/%E9%9D%9E%E6%A9%9F%E8%83%BD%E8%A6%81%E4%BB%B6",
+        "https://www.ipa.go.jp/archive/digital/iot-en-ci/jyouryuu/hikinou/"
+      ]
+    },
+    {
+      "id": "mlops",
+      "name": "MLOps",
+      "full_name": null,
+      "aliases": [],
+      "field": "設計・開発手法",
+      "kind": "term",
+      "order": 49,
+      "related_ids": ["machine-learning", "databricks", "poc"],
+      "source_urls": [
+        "https://cloud.google.com/discover/what-is-mlops?hl=ja",
+        "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning?hl=ja"
+      ]
+    },
+    {
+      "id": "smart-factory",
+      "name": "スマートファクトリー",
+      "full_name": "Smart Factory",
+      "aliases": ["スマート工場"],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 50,
+      "related_ids": ["plc-scada-mes", "digital-twin", "predictive-maintenance"],
+      "source_urls": [
+        "https://ja.wikipedia.org/wiki/%E3%82%B9%E3%83%9E%E3%83%BC%E3%83%88%E3%83%95%E3%82%A1%E3%82%AF%E3%83%88%E3%83%AA%E3%83%BC",
+        "https://www.mitsubishielectric.co.jp/medigital/column/it-words/smart-fuctory/"
+      ]
+    },
+    {
+      "id": "plc-scada-mes",
+      "name": "PLCとSCADAとMES",
+      "full_name": null,
+      "aliases": ["PLC", "SCADA", "MES"],
+      "field": "製造・材料",
+      "kind": "comparison",
+      "order": 51,
+      "related_ids": ["smart-factory", "predictive-maintenance"],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/SCADA",
+        "https://en.wikipedia.org/wiki/Manufacturing_execution_system",
+        "https://csrc.nist.gov/glossary/term/programmable_logic_controller",
+        "https://www.issoh.co.jp/tech/details/16159/"
+      ]
+    },
+    {
+      "id": "visual-inspection",
+      "name": "外観検査",
+      "full_name": null,
+      "aliases": ["目視検査"],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 52,
+      "related_ids": ["edge-ai", "smart-factory", "deep-learning"],
+      "source_urls": [
+        "https://aismiley.co.jp/ai_news/what-is-visual-inspection/",
+        "https://ja.wikipedia.org/wiki/%E8%87%AA%E5%8B%95%E5%85%89%E5%AD%A6%E6%A4%9C%E6%9F%BB",
+        "https://www.issoh.co.jp/column/details/16007/"
+      ]
+    },
+    {
+      "id": "predictive-maintenance",
+      "name": "予知保全",
+      "full_name": null,
+      "aliases": ["Predictive Maintenance", "予知保守"],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 53,
+      "related_ids": ["anomaly-sign-detection", "smart-factory"],
+      "source_urls": [
+        "https://www.ibm.com/think/topics/predictive-maintenance",
+        "https://www.se.com/jp/ja/work/campaign/local/article/predictive-maintenance/",
+        "https://en.wikipedia.org/wiki/Predictive_maintenance"
+      ]
+    },
+    {
+      "id": "bayesian-optimization",
+      "name": "ベイズ最適化",
+      "full_name": null,
+      "aliases": ["Bayesian Optimization"],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 54,
+      "related_ids": ["surrogate-model", "design-of-experiments", "materials-informatics"],
+      "source_urls": [
+        "https://arxiv.org/abs/1807.02811v1",
+        "https://en.wikipedia.org/wiki/Bayesian_optimization"
+      ]
+    },
+    {
+      "id": "design-of-experiments",
+      "name": "実験計画法",
+      "full_name": null,
+      "aliases": ["Design of Experiments"],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 55,
+      "related_ids": ["bayesian-optimization", "process-informatics"],
+      "source_urls": [
+        "https://ja.wikipedia.org/wiki/%E5%AE%9F%E9%A8%93%E8%A8%88%E7%94%BB%E6%B3%95",
+        "https://itl.nist.gov/div898/handbook/pri/pri.htm",
+        "https://ja.wikibooks.org/wiki/%E5%AE%9F%E9%A8%93%E8%A8%88%E7%94%BB%E6%B3%95"
+      ]
+    },
+    {
+      "id": "surrogate-model",
+      "name": "サロゲートモデル",
+      "full_name": null,
+      "aliases": ["Surrogate Model", "代理モデル"],
+      "field": "製造・材料",
+      "kind": "term",
+      "order": 56,
+      "related_ids": ["bayesian-optimization", "digital-twin", "materials-informatics"],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Surrogate_model",
+        "https://global.fujitsu/ja-jp/technology/key-technologies/news/ta-surrogate-model-20260119"
+      ]
+    },
+    {
+      "id": "slam",
+      "name": "SLAM",
+      "full_name": "Simultaneous Localization and Mapping",
+      "aliases": [],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "order": 57,
+      "related_ids": ["ros", "physical-ai"],
+      "source_urls": [
+        "https://www.mathworks.com/discovery/slam.html",
+        "https://en.wikipedia.org/wiki/Simultaneous_localization_and_mapping"
+      ]
+    },
+    {
+      "id": "reinforcement-learning",
+      "name": "強化学習",
+      "full_name": "Reinforcement Learning",
+      "aliases": [],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "order": 58,
+      "related_ids": ["machine-learning", "sim2real", "vla-model"],
+      "source_urls": [
+        "https://ja.wikipedia.org/wiki/%E5%BC%B7%E5%8C%96%E5%AD%A6%E7%BF%92",
+        "https://spinningup.openai.com/en/latest/spinningup/rl_intro.html"
+      ]
+    },
+    {
+      "id": "sim2real",
+      "name": "Sim2Real",
+      "full_name": "Simulation to Reality",
+      "aliases": ["Sim-to-Real"],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "order": 59,
+      "related_ids": ["reinforcement-learning", "digital-twin", "physical-ai"],
+      "source_urls": [
+        "https://docs.nvidia.com/learning/physical-ai/getting-started-with-isaac-lab/latest/robot-learning-fundamentals/08-simulation-to-reality.html",
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9038844/"
+      ]
+    },
+    {
+      "id": "vla-model",
+      "name": "VLAモデル",
+      "full_name": "Vision-Language-Action",
+      "aliases": ["VLA"],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "order": 60,
+      "related_ids": ["physical-ai", "multimodal-ai", "sim2real"],
+      "source_urls": [
+        "https://arxiv.org/abs/2307.15818",
+        "https://openvla.github.io"
+      ]
+    }
+  ]
+}

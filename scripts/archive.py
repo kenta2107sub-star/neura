@@ -6,6 +6,7 @@ git commit & push を行う。
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import shutil
@@ -20,7 +21,7 @@ INPUT_PATH = "/tmp/neura_summarized.json"
 STATUS_SRC_PATH = "/tmp/neura_collect_status.json"
 DATA_DIR = "docs/data"
 INDEX_PATH = os.path.join(DATA_DIR, "index.json")
-MAX_INDEX_DATES = 100
+DIGEST_PATTERN = "[0-9][0-9][0-9][0-9]-*.json"
 
 
 def load_json(path: str):
@@ -29,9 +30,16 @@ def load_json(path: str):
 
 
 def save_json(path: str, data) -> None:
+    """同じフォルダの一時ファイルに書いてから置き換える（途中で失敗しても元のファイルは残る）。"""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    tmp_path = f"{path}.tmp"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_path, path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
 
 
 def build_index_meta(today: str, time_str: str, file_key: str, articles: list[Article]) -> dict:
@@ -49,20 +57,33 @@ def build_index_meta(today: str, time_str: str, file_key: str, articles: list[Ar
     }
 
 
-def update_index(index: dict, meta: dict) -> dict:
-    """index に meta を追加する。同一 (date, time) は除去して先頭に追加し、最大100件に切り詰める。"""
-    key = (meta["date"], meta.get("time", ""))
-    digests = [d for d in index.get("digests", []) if (d.get("date"), d.get("time", "")) != key]
-    digests.insert(0, meta)
-    return {"digests": digests[:MAX_INDEX_DATES]}
+def rebuild_index(data_dir: str) -> dict:
+    """data_dir の全日次JSONから index を作り直す（日付・時刻の降順）。読めないファイルは飛ばす。"""
+    digests = []
+    for path in glob.glob(os.path.join(data_dir, DIGEST_PATTERN)):
+        file_key = os.path.splitext(os.path.basename(path))[0]
+        try:
+            daily = load_json(path)
+            date, time_str = daily["date"], daily.get("time", "")
+            if not isinstance(date, str) or not isinstance(time_str, str):
+                raise TypeError("date / time が文字列ではありません")
+            articles = daily["articles"]
+            if not isinstance(articles, list):
+                raise TypeError("articles が配列ではありません")
+            digests.append(build_index_meta(date, time_str, file_key, articles))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            print(f"[WARN]  archive: {path} を読み込めないため index から除外 ({e!r})")
+    digests.sort(key=lambda d: (d["date"], d["time"]), reverse=True)
+    return {"digests": digests}
 
 
-def run_git_commands(today: str) -> None:
+def commit_and_push(message: str, paths: list[str]) -> None:
+    """paths を github-actions[bot] としてコミットし push する。失敗時は sys.exit(1)。"""
     commit_commands = [
         ["git", "config", "user.email", "github-actions[bot]@users.noreply.github.com"],
         ["git", "config", "user.name", "github-actions[bot]"],
-        ["git", "add", "docs/data/"],
-        ["git", "commit", "-m", f"chore: add daily digest {today}"],
+        ["git", "add", *paths],
+        ["git", "commit", "-m", message],
     ]
     for cmd in commit_commands:
         result = subprocess.run(cmd, capture_output=True, text=True)
@@ -89,6 +110,10 @@ def run_git_commands(today: str) -> None:
             sys.exit(1)
 
 
+def run_git_commands(today: str) -> None:
+    commit_and_push(f"chore: add daily digest {today}", ["docs/data/"])
+
+
 def main() -> None:
     articles: list[Article] = load_json(INPUT_PATH)
     now_jst = datetime.now(tz=timezone.utc) + timedelta(hours=9)
@@ -110,10 +135,8 @@ def main() -> None:
     save_json(daily_path, daily_data)
     print(f"[INFO]  archive: {daily_path} 生成")
 
-    # 2. index.json を更新（件数・カテゴリ内訳を集計して追記。同一(date,time)は上書き、最大100件）
-    meta = build_index_meta(today, time_str, file_key, articles)
-    index = load_json(INDEX_PATH) if os.path.exists(INDEX_PATH) else {"digests": []}
-    index = update_index(index, meta)
+    # 2. index.json を全日次JSONから作り直す（件数の上限なし）
+    index = rebuild_index(DATA_DIR)
     save_json(INDEX_PATH, index)
     print(f"[INFO]  archive: index.json 更新（{len(index['digests'])}件）")
 

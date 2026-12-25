@@ -14,6 +14,7 @@ import re
 import socket
 import sys
 import threading
+import unicodedata
 from datetime import datetime, timezone
 from urllib.parse import urljoin, urlsplit
 
@@ -24,6 +25,7 @@ import trafilatura
 from yarl import URL  # aiohttp の必須依存。aiohttp が接続先の解析に使うパーサと同じものを使う
 
 from config_loader import load_config
+from report_format import log_line
 from schemas import CollectedArticle, Keywords, Source
 
 OUTPUT_PATH = "/tmp/neura_collected.json"
@@ -120,12 +122,12 @@ def _is_public_ip(address: str) -> bool:
 
 
 def is_allowed_article_url(raw_url: str) -> bool:
-    """記事として保持できるHTTP(S) URLかを、DNS解決前の境界で判定する。"""
+    """記事として保持できるHTTP(S) URLかを、DNS解決前の境界で判定する。空白や制御文字を含むURLは認めない。"""
     try:
         validate_public_url(raw_url, ("http", "https"))
     except UnsafeUrlError:
         return False
-    return True
+    return not any(c.isspace() or unicodedata.category(c) == "Cc" for c in raw_url)
 
 
 class PublicInternetResolver(AbstractResolver):
@@ -179,18 +181,27 @@ async def fetch_public_bytes(
     *,
     allowed_schemes: tuple[str, ...],
     max_bytes: int,
+    headers: dict[str, str] | None = None,
 ) -> bytes:
-    """公開IPに固定した接続で、上限付きレスポンスを取得する。"""
+    """公開IPに固定した接続で、上限付きレスポンスを取得する。
+
+    headers は raw_url と同じホストにだけ送る。別のホスト（スキームやポートの違いも含む）
+    へ転送された時点で外し、戻されても付け直さない。
+    """
     current_url = validate_public_url(raw_url, allowed_schemes)
     for redirect_count in range(MAX_REDIRECTS + 1):
-        async with session.get(current_url, timeout=HTTP_TIMEOUT, allow_redirects=False) as response:
+        extra = {"headers": headers} if headers else {}
+        async with session.get(current_url, timeout=HTTP_TIMEOUT, allow_redirects=False, **extra) as response:
             if 300 <= response.status < 400 and response.headers.get("Location"):
                 if redirect_count == MAX_REDIRECTS:
                     raise UnsafeUrlError("too many redirects")
-                current_url = validate_public_url(
+                next_url = validate_public_url(
                     urljoin(current_url, response.headers["Location"]),
                     allowed_schemes,
                 )
+                if URL(next_url).origin() != URL(current_url).origin():
+                    headers = None
+                current_url = next_url
                 continue
             response.raise_for_status()
             return await read_limited(response, max_bytes)
@@ -258,7 +269,7 @@ async def fetch_hackernews(session: aiohttp.ClientSession, url: str) -> list[Col
         print(f"[WARN]  collect: {name} timeout（スキップ）")
         return []
     except Exception as e:
-        print(f"[WARN]  collect: {name} 取得失敗 {e}（スキップ）")
+        print(f"[WARN]  collect: {name} 取得失敗 {log_line(e)}（スキップ）")
         return []
 
 
@@ -293,7 +304,7 @@ async def fetch_rss(session: aiohttp.ClientSession, url: str, source: str) -> li
         print(f"[WARN]  collect: {source}({url}) timeout（スキップ）")
         return []
     except Exception as e:
-        print(f"[WARN]  collect: {source}({url}) 取得失敗 {e}（スキップ）")
+        print(f"[WARN]  collect: {source}({url}) 取得失敗 {log_line(e)}（スキップ）")
         return []
 
 
@@ -335,7 +346,7 @@ async def fetch_hatena(session: aiohttp.ClientSession, url: str) -> list[Collect
         print(f"[WARN]  collect: {name} timeout（スキップ）")
         return []
     except Exception as e:
-        print(f"[WARN]  collect: {name} 取得失敗 {e}（スキップ）")
+        print(f"[WARN]  collect: {name} 取得失敗 {log_line(e)}（スキップ）")
         return []
 
 
