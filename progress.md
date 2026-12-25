@@ -31,8 +31,8 @@ Phase 8以降：iOSアプリと学習データの追加（Neura側はローカ�
    - 通知だけを `codex/iphone-push` に取り出し、[neura#8](https://github.com/kenta2107sub-star/neura/pull/8) で反映した（`6822786`）。学習データ（FR-10〜12）は反映していない。`main` の手順書では5章、学習データの枝では6章にある
    - 2026-12-25 の19時の配信で、GitHub Actions からの通知が iPhone に届いた。Gemini は5回続けて失敗し、6回目で成功した（やり直しの延長が効いた）
    - 未確認：通知を押したときに「今日」が開くこと。今日の用語が通知に入るかは、`terms.json` を公開した後に確かめる
-4. 通知の文を読みやすくする（**コードは完了。`main` と iPhone には未反映**）：ユーザーが選んだ形は、見出し「📖 今日の用語：RAG」、一言の説明、空行、「今日の記事 5本」、「分野の絵文字＋短い見出し」
-   - 送る側：短い見出し `headline_ja` を要約と同じ呼び出しで作る。[neura#10](https://github.com/kenta2107sub-star/neura/pull/10)（`4fcc13e`、枝 `codex/notice-text`）。学習データの枝とこの枝にも、neura#9 と一緒に取り込んだ（`656d2d8`）。Python 735件、Node.js 13件のテストに成功
+4. 通知の文を読みやすくする（**送る側は 2026-12-25 に `main` へ反映した。アプリ側は iPhone に未反映**）：ユーザーが選んだ形は、見出し「📖 今日の用語：RAG」、一言の説明、空行、「今日の記事 5本」、「分野の絵文字＋短い見出し」
+   - 送る側：短い見出し `headline_ja` を要約と同じ呼び出しで作る。[neura#10](https://github.com/kenta2107sub-star/neura/pull/10)（`4fcc13e`、枝 `codex/notice-text`）で反映した（`99e771b`）。2026-12-26 の19時の配信から変わる。学習データの枝とこの枝にも、neura#9 と一緒に取り込んだ（`656d2d8`）。Python 735件、Node.js 13件のテストに成功
    - アプリ側：用語の説明を拡張機能に渡し、文を組み立てる（`UpcomingTerms.notice`）。型の検査（シミュレーター用・iPhone 用）と、Mac での文の組み立ての実行に成功。**シミュレーターの単体テスト（`TermNoticeTests`）は未実行**
    - 未確認：実際の Gemini が15字の指示を守るか、閉じた通知に何行見えるか
    - `ios-build.sh` は、外部の部品がない Neura では `Package.resolved` の検査で止まる。空のファイルを置いても通らない
