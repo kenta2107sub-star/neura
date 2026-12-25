@@ -362,7 +362,7 @@ def test_daily_workflow_order():
     steps = _steps()
     names = [s.split("\n", 1)[0] for s in steps]
     i = names.index("Add learning data (terms and OSS)")
-    assert names[i - 1] == "Archive to GitHub Pages (FR-04)"
+    assert names[i - 2:i] == ["Archive to GitHub Pages (FR-04)", "Notify iPhone (FR-13)"]
     assert names[i + 1] == "Retry Pages deployment if it fails"
     step = steps[i]
     assert "run: python scripts/learn.py\n" in step

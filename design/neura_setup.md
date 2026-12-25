@@ -138,6 +138,8 @@
 | `GEMINI_API_KEY` | 手順1で取得したGemini APIキー |
 | `DISCORD_WEBHOOK_URL` | 手順2で取得したDiscord Webhook URL |
 
+iPhone への通知を使うときは、`APNS_` で始まる5つも登録する（6章）。
+
 `GITHUB_TOKEN` は自動提供されるため登録しない。git push のほか、`learn.py` がREADMEとライセンスを読むときに使う。
 
 ### 3-5. GitHub PAT の発行（設定画面用 / FR-06）
@@ -270,3 +272,50 @@ git push origin --delete codex/model-check
 「Neura Daily Digest」→「Run workflow」で新しく実行する。失敗した実行の「Re-run jobs」は使わない。元の実行と同じ古いコミットを取り出すため、その後に `main` が進んでいると push で競合する。
 
 配信がない日の原因を調べるときは、Actionsの実行記録に「Re-run jobs」（試行回数が2以上）と push の失敗の組み合わせがないかも確認する。
+
+---
+
+## 6. iPhone への通知の設定（FR-13、任意）
+
+5つの Secrets がそろうと、次の配信から通知を送る。1つでも欠けていれば送らず、ほかの処理には影響しない。
+
+### 6-1. 通知用の鍵を作る
+
+Apple Developer Program のチームで、Account Holder か Admin の権限が必要。
+
+1. [Keys の追加画面](https://developer.apple.com/account/resources/authkeys/add)を開く
+2. Key Name に `Neura` と入れ、**Apple Push Notifications service (APNs)** にチェックを入れて **Configure** を押す
+3. 環境（Environment）は **Sandbox**、種類（Key Restriction）は **Topic Specific** を選び、アプリの識別名だけを加える
+4. **Save** → **Continue** → **Register** を押し、**Download** で `.p8` ファイルを保存する。画面の Key ID を控える
+
+> ⚠️ `.p8` ファイルは秘密の値。リポジトリに置かず、チャットやメールに貼らない。Download は1回しかできない前提で、安全な場所に保管する。漏れたときは、同じ画面で鍵を無効（Revoke）にして作り直す。
+
+### 6-2. iPhone の宛先を取得する
+
+アプリの設定で「記事が届いたら通知」をオンにし、「宛先をコピー」を押す。コピーした値は10分で消える。
+
+### 6-3. Secrets に登録する
+
+3-4 と同じ画面で、次の5つを登録する。
+
+| Name | Secret |
+|---|---|
+| `APNS_KEY` | `.p8` ファイルの中身。`-----BEGIN PRIVATE KEY-----` と `-----END PRIVATE KEY-----` の行も含める |
+| `APNS_KEY_ID` | 鍵の Key ID（10文字） |
+| `APNS_TEAM_ID` | Apple Developer のチームID（10文字） |
+| `APNS_TOPIC` | アプリの識別名（`ios/Config/Local.xcconfig` の `NEURA_ID`） |
+| `APNS_DEVICE_TOKEN` | 6-2 でコピーした宛先 |
+
+### 6-4. 届かないとき
+
+「Neura Daily Digest」の実行の概要（Summary）と、「Notify iPhone」のログを見る。
+
+| 表示 | 対応 |
+|---|---|
+| `設定がないため送らない` | 表示された名前の Secrets を登録する |
+| `BadDeviceToken`・`Unregistered` | 6-2 で宛先をコピーし直し、`APNS_DEVICE_TOKEN` を更新する |
+| `InvalidProviderToken` | `APNS_KEY`・`APNS_KEY_ID`・`APNS_TEAM_ID` の組み合わせを確かめる |
+| `TopicDisallowed`・`DeviceTokenNotForTopic` | `APNS_TOPIC` と、鍵に加えた識別名を確かめる |
+| 送ったと出るのに届かない | iPhone の設定で Neura の通知が許可されているか、集中モードでないかを確かめる |
+
+アプリは Mac から直接入れたものなので、開発用のサーバーを使う。TestFlight や App Store で配る場合は、本番用のサーバーと鍵に変える必要がある。

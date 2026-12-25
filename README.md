@@ -28,7 +28,7 @@ Neura は GitHub Actions を起点に、Hacker News・Reddit・各種 RSS フィ
 
 記事の保存後には、学習データ（当日の記事から選んだ用語1つと、OSS を扱う記事の使い方）を追加します。これらは iOS アプリで読むためのもので、Web サイトと Discord には出しません。アプリの仕様は [`design/neura_ios_design.md`](design/neura_ios_design.md) にあります。iOS アプリは作成中です。
 
-> 学習データの追加と手動ワークフローは、テスト（外部 API は模擬）だけで確認しています。GitHub Actions、実際の Gemini、実際の GitHub API の README 応答では未検証です（2026-12-23 時点）。
+> 学習データの追加と手動ワークフローは、テスト（外部 API は模擬）だけで確認しています。GitHub Actions、実際の Gemini、実際の GitHub API の README 応答では未検証です（2026-12-23 時点）。iPhone への通知も、GitHub Actions では未検証です（2026-12-25 時点）。
 
 ブラウザ上の設定画面（GitHub Contents API 連携）から収集ソース・キーワード・実行スケジュール（最大 3 スロット）をいつでも変更できます。
 
@@ -43,6 +43,7 @@ Neura は GitHub Actions を起点に、Hacker News・Reddit・各種 RSS フィ
 - **用語データ**：出典を取得し、その本文にある文を引用できた解説だけを `docs/data/terms.json` に保存します。同じ名前の別のもの（例：言語モデルの Mamba とヘビのマンバ）を扱う出典は使わず、保存するのは引用した出典だけです。基礎リスト60項目は手動で作ります。`terms.json` ができた後は、当日の記事からも1日1語まで追加します
 - **OSS の使い方**：記事の URL が GitHub のリポジトリを指すか、「ツール」「活用事例」の記事がリポジトリにリンクしていて名前がタイトルに含まれる場合に、README とライセンスから使い方を作ります。README は GitHub が描画した HTML で取得し、導入コマンドとコードは、1つのコードブロック（`<pre>`）の連続する行全体か、1つのインラインコード（`<code>`）全体と一致するものだけを残します。想定外のタグを含むコードは使いません
 - **Discord 通知**：1 日最大 3 回、定刻に Webhook でダイジェストを配信。カテゴリバッジ・重要度・key_points 付きで、記事タイトルにメンション表記が含まれていても意図しないメンション通知は発生しません（6,000 字を超える場合は重要度の低い記事から自動調整）
+- **iPhone への通知**：記事の保存後に、タイトルの一覧を iOS アプリへプッシュ通知で送ります。`APNS_` で始まる5つの Secrets を登録したときだけ動きます
 - **既読管理**：ブラウザの `localStorage` に既読状態を記録し、読んだ記事をアーカイブサイト上で視覚的に区別
 - **未読リマインド**：前日の配信を見ていない場合、翌朝 9 時に Discord へリマインドを送信
 - **週次ダイジェスト**：毎週土曜 12 時に、直近 7 日分の件数サマリー・カテゴリ内訳・注目記事トップ 5 を配信
@@ -61,6 +62,7 @@ Neura は GitHub Actions を起点に、Hacker News・Reddit・各種 RSS フィ
 | 本文抽出 | trafilatura 1.12.2 |
 | AI 要約・解説 | Gemini API（`gemini-3.5-flash-lite`、無料枠 1 日 500 回。2026-12-23 に Google AI Studio で確認） |
 | Discord 通知 | requests 2.33.0 |
+| iPhone への通知 | APNs（`openssl` で署名し、`curl` の HTTP/2 で送信） |
 | スケジューラ | GitHub Actions（`workflow_dispatch`）+ cron-job.org（無料の外部 cron。GitHub Actions の `schedule` は数時間遅延するため正確な時刻起動に使用） |
 | フロントエンド | バニラ HTML/CSS/JS（1 ファイル完結） |
 | ホスティング | GitHub Pages（`docs/` フォルダを配信） |
@@ -174,7 +176,7 @@ pip install --require-hashes --no-build-isolation -r requirements.txt
 
 ### 毎日の処理
 
-`daily.yml` は、収集 → 要約 → Discord 通知 → 保存（commit・push） → `learn.py` → Pages のデプロイ監視の順に実行します。
+`daily.yml` は、収集 → 要約 → Discord 通知 → 保存（commit・push） → iPhone への通知 → `learn.py` → Pages のデプロイ監視の順に実行します。
 
 - `learn.py` は当日の最新の配信ファイルに、用語（Gemini の呼び出し最大4回）と OSS の使い方（最大5回）を追加し、記事とは別にコミットします
 - 用語は、基礎リストの `docs/data/terms.json` が `main` に入るまで追加しません（結果は `waiting_for_seed`）。OSS は動きます
@@ -241,6 +243,7 @@ neura/
 │   ├── summarize.py           # Gemini Flash API による要約・分類（2段階呼び出し）
 │   ├── notify.py              # Discord Webhook 通知
 │   ├── archive.py             # JSON 保存・git コミット
+│   ├── push.py                # iPhone への通知
 │   ├── remind.py              # 未読リマインド送信
 │   ├── weekly_digest.py       # 週次ダイジェスト送信
 │   ├── gemini_client.py       # モデル名・JSON生成・呼び出し回数の管理
@@ -271,6 +274,7 @@ neura/
 |---|---|---|---|
 | `GEMINI_API_KEY` | ✅ | Gemini Flash API 認証キー | [Google AI Studio](https://aistudio.google.com) |
 | `DISCORD_WEBHOOK_URL` | ✅ | Discord チャンネルの Webhook URL | Discord チャンネル設定 → 連携サービス |
+| `APNS_KEY`・`APNS_KEY_ID`・`APNS_TEAM_ID`・`APNS_TOPIC`・`APNS_DEVICE_TOKEN` | — | iPhone への通知に使う。1つでも欠けていれば送らない | [`design/neura_setup.md`](design/neura_setup.md) 6章 |
 | `GITHUB_TOKEN` | — | GitHub Actions が自動提供（定義不要）。git push と、`learn.py` が README・ライセンスを読むときに使う | — |
 
 > `.env.example` にテンプレートがあります。PAT（設定画面用）・cron-job.org API キーは `.env` には記載せず、設定画面から入力して localStorage に保存します。

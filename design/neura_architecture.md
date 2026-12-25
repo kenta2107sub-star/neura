@@ -83,6 +83,9 @@ key_points含む・6000字超過時は     docs/data/index.json 更新
 
 [daily.yml：archive.py の後] 失敗してもワークフローは成功にする
         ↓
+[push.py：FR-13] 記事のタイトル → APNs（開発用サーバー） → [iOS アプリ]
+        │        Secrets が1つでも欠けていれば送らない
+        ↓
 [learn.py：FR-10・FR-11]
         ├─ 記事の用語：当日の記事 → Gemini が候補 → Wikipedia・記事本文を出典に解説 → 検査
         │              → docs/data/terms.json（基礎リストの反映でこのファイルができるまでは何もしない）
@@ -125,6 +128,7 @@ key_points含む・6000字超過時は     docs/data/index.json 更新
 | はてブ取得 | `GET https://b.hatena.ne.jp/hotentry/it.rss`（feedparser・hatena:bookmarkcount） | 不要 |
 | Gemini API呼び出し | `genai.Client(api_key=...).models.generate_content(model='gemini-3.5-flash-lite', ...)` | `GEMINI_API_KEY`（環境変数） |
 | Discord通知 | `requests.post(DISCORD_WEBHOOK_URL, json=payload)` | `DISCORD_WEBHOOK_URL`（環境変数） |
+| iPhone への通知（FR-13） | `curl --http2` で `POST https://api.sandbox.push.apple.com/3/device/{宛先}`。トークン（JWT、ES256）は `openssl` で署名する | `APNS_KEY`・`APNS_KEY_ID`・`APNS_TEAM_ID`・`APNS_TOPIC`・`APNS_DEVICE_TOKEN`（環境変数） |
 | GitHubコミット | `git add / commit / push`（GitHub Actions内） | `GITHUB_TOKEN`（Actions自動提供） |
 | 設定読み込み（FR-06） | `config_loader.load_config()`（ローカルの `config/config.json` を読む） | 不要（チェックアウト済みファイル） |
 | 設定更新（FR-06） | ブラウザから `GET/PUT https://api.github.com/repos/{owner}/{repo}/contents/config/config.json` | GitHub PAT（`localStorage` に保存。`repo` スコープ） |
@@ -160,6 +164,7 @@ neura/                                    ← プロジェクトルート
 │   ├── summarize.py                      # FR-02：config の gemini_prompt/genres を読み、Gemini Flash APIで日本語要約・カテゴリ分類・ジャンル絞込み
 │   ├── notify.py                         # FR-03：Discord Webhookでサマリー送信（key_points・6000字切り詰め対応）
 │   ├── archive.py                        # FR-04：JSONファイル生成・index.json更新・gitコミット
+│   ├── push.py                           # FR-13：記事のタイトルを iPhone のアプリに通知
 │   ├── remind.py                         # FR-08：前日データの存在確認・未読リマインド送信
 │   ├── weekly_digest.py                  # FR-09：直近7日分の集計・週次サマリー送信
 │   ├── gemini_client.py                  # モデル名・JSON生成・上限の検知・呼び出し回数の管理
@@ -187,7 +192,7 @@ neura/                                    ← プロジェクトルート
 
 | ファイル | 責務 |
 |---|---|
-| `.github/workflows/daily.yml` | cron-job.orgからの`workflow_dispatch`で起動。Python環境セットアップ・`collect.py`→`summarize.py`→`notify.py`→`archive.py`→`learn.py` の順次実行、Pages のデプロイの監視、シークレット注入を担う |
+| `.github/workflows/daily.yml` | cron-job.orgからの`workflow_dispatch`で起動。Python環境セットアップ・`collect.py`→`summarize.py`→`notify.py`→`archive.py`→`push.py`→`learn.py` の順次実行、Pages のデプロイの監視、シークレット注入を担う |
 | `.github/workflows/remind.yml` | FR-08：cron-job.orgの固定ジョブ（毎日9:00 JST）からの`workflow_dispatch`で起動。Python環境セットアップ・`remind.py` の実行・シークレット注入を担う |
 | `.github/workflows/weekly.yml` | FR-09：cron-job.orgの固定ジョブ（毎週土曜12:00 JST）からの`workflow_dispatch`で起動。Python環境セットアップ・`weekly_digest.py` の実行・シークレット注入を担う |
 | `config/config.json` | FR-06の収集設定。`sources`・`keywords`・`gemini_prompt`・`notify_schedules`（`cron_job_id`含む）を保持。リポジトリにデフォルト値を同梱する。設定画面（`docs/index.html`）が GitHub Contents API 経由で直接更新する |
@@ -197,6 +202,7 @@ neura/                                    ← プロジェクトルート
 | `scripts/summarize.py` | `collect.py` の出力を受け取り Gemini Flash API を2段階で呼び出す。Stage 1: 冒頭700文字で最大10件を選定（URLリスト返却）。Stage 2: 選定記事のみ `config.gemini_prompt` で翻訳・要約・カテゴリ・重要度・`key_points`を生成。スロット設定のジャンルフィルタ・件数上限を適用して `/tmp/neura_summarized.json` に保存 |
 | `scripts/notify.py` | `summarize.py` の出力をDiscord Embed形式（`key_points`箇条書き含む）に変換してWebhook POSTする。全embed合計が6,000字を超える場合は`importance`昇順に`key_points`を削って調整する。エラー時はログ出力のみ |
 | `scripts/archive.py` | `summarize.py` の出力を `docs/data/{date}_{hour}.json`（JST時刻付き。1配信スロット1ファイル）に書き出し・`index.json` を全日次JSONから作り直し・`git commit & push` する |
+| `scripts/push.py` | FR-13：`summarize.py` の出力から記事のタイトルを取り出し、APNs へ1通送る。署名は `openssl`、通信は `curl` に任せ、Pythonの依存は増やさない。設定がなければ送らない |
 | `scripts/remind.py` | FR-08：JST基準の前日日付で `docs/data/index.json` の `digests` に前日分のエントリが存在するか確認し、存在する場合のみDiscordへ簡易リマインド1通をPOSTする |
 | `scripts/weekly_digest.py` | FR-09：`docs/data/index.json` からJST基準で直近7日分の `digests` エントリを抽出し、各 `file` キーが指す `docs/data/{file}.json` を集計して件数・カテゴリ内訳・`importance`上位5件をDiscord Embedで送信する |
 | `scripts/gemini_client.py` | モデル名 `gemini-3.5-flash-lite`、JSONの生成、HTTP 429の検知（`QuotaExceeded`）、1回の実行で使える呼び出し回数（`CallBudget`）、`</資料>` の除去 |
@@ -229,6 +235,13 @@ GEMINI_API_KEY=your_gemini_api_key_here    # Gemini Flash API認証キー
 # Discord
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...    # DiscordチャンネルのWebhook URL
 
+# iPhone への通知（任意。5つそろったときだけ送る）
+APNS_KEY=            # 通知用の鍵（.p8 ファイルの中身。BEGIN と END の行も含める）
+APNS_KEY_ID=         # 鍵の番号（10文字）
+APNS_TEAM_ID=        # Apple Developer のチームID（10文字）
+APNS_TOPIC=          # アプリの識別名
+APNS_DEVICE_TOKEN=   # iPhone の宛先（アプリの設定の「宛先をコピー」）
+
 # GITHUB_TOKEN はGitHub Actionsが自動提供するため定義不要
 # （git push と、learn.py の GitHub API 呼び出しに使う）
 ```
@@ -239,16 +252,19 @@ DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...    # Discordチャン�
 |---|---|
 | `GEMINI_API_KEY` | Google AI Studio（aistudio.google.com）→ 「Get API key」→ 「Create API key」 |
 | `DISCORD_WEBHOOK_URL` | Discord → 対象チャンネル → チャンネル編集 → 「連携サービス」→「ウェブフック」→「新しいウェブフック」→「ウェブフックURLをコピー」 |
+| `APNS_` で始まる5つ | `neura_setup.md` 6章 |
 
 ### GitHub Actionsシークレットへの登録方法
 
-上記2つの環境変数はGitHub Actionsのシークレットとして登録する（`.env` ファイルは使用しない）。
+`GEMINI_API_KEY` と `DISCORD_WEBHOOK_URL` はGitHub Actionsのシークレットとして登録する（`.env` ファイルは使用しない）。
 
 ```
 GitHubリポジトリ → Settings → Secrets and variables → Actions → New repository secret
   - Name: GEMINI_API_KEY       / Secret: {取得したAPIキー}
   - Name: DISCORD_WEBHOOK_URL  / Secret: {取得したWebhook URL}
 ```
+
+iPhone への通知を使うときは、`APNS_` で始まる5つも同じ場所に登録する（`neura_setup.md` 6章）。
 
 ---
 
@@ -300,6 +316,14 @@ jobs:
 
       - name: Archive to GitHub Pages (FR-04)
         run: python scripts/archive.py
+
+      - name: Notify iPhone (FR-13)
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          APNS_KEY: ${{ secrets.APNS_KEY }}
+          # APNS_KEY_ID・APNS_TEAM_ID・APNS_TOPIC・APNS_DEVICE_TOKEN も同じ形
+        run: python scripts/push.py
 
       - name: Add learning data (terms and OSS)
         continue-on-error: true   # 失敗しても配信は成功にする
