@@ -65,8 +65,9 @@ struct CoverPainter {
     private mutating func paintNetwork() {
         var points: [CGPoint] = []
         for _ in 0..<24 {
-            let angle = random.next() * 2 * .pi, distance = unit * 0.5 * random.next().squareRoot()
-            points.append(CGPoint(x: center.x + cos(angle) * distance, y: center.y + sin(angle) * distance * 0.8))
+            let turn = random.next(), distance = unit * 0.5 * random.next().squareRoot()
+            let offset = Self.onEllipse(turn: turn, width: distance, height: distance * 0.8)
+            points.append(CGPoint(x: center.x + offset.x, y: center.y + offset.y))
         }
         let reach = unit * 0.26
         for (index, start) in points.enumerated() {
@@ -126,12 +127,20 @@ struct CoverPainter {
             turned.stroke(
                 Path(ellipseIn: CGRect(x: -width, y: -height, width: width * 2, height: height * 2)),
                 with: .color(tone.level(0.36 + 0.05 * Double(index))), lineWidth: unit * 0.008)
-            let angle = random.next() * 2 * .pi, radius = unit * (0.014 + 0.014 * random.next())
-            let planet = CGRect(
-                x: cos(angle) * width - radius, y: sin(angle) * height - radius, width: radius * 2, height: radius * 2)
+            let place = Self.onEllipse(turn: random.next(), width: width, height: height)
+            let radius = unit * (0.014 + 0.014 * random.next())
+            let planet = CGRect(x: place.x - radius, y: place.y - radius, width: radius * 2, height: radius * 2)
             turned.fill(Path(ellipseIn: planet), with: .color(tone.level(index % 3 == 0 ? 1 : 0.6)))
         }
         dot(at: center, radius: unit * 0.075, level: 0.9)
+    }
+
+    /// 中心から見た、だ円の上の位置。`turn` は1周を1とした角度。
+    /// `Double` と `CGFloat` が混ざった式では、iPhone 向けのビルドで `cos` と `sin` を1つに決められない。
+    private static func onEllipse(turn: Double, width: CGFloat, height: CGFloat) -> CGPoint {
+        let angle: Double = turn * 2 * Double.pi
+        let x: Double = cos(angle), y: Double = sin(angle)
+        return CGPoint(x: CGFloat(x) * width, y: CGFloat(y) * height)
     }
 
     private func fill(_ points: [CGPoint], level: Double) {
