@@ -18,7 +18,11 @@
         "水力発電システムなどインフラ施設の運用最適化"
       ],
       "table": null,
-      "related_ids": [],
+      "related_ids": [
+        "smart-factory",
+        "sim2real",
+        "physical-ai"
+      ],
       "source_article_url": null,
       "sources": [
         {
@@ -55,7 +59,8 @@
       "table": null,
       "related_ids": [
         "data-lake-vs-warehouse",
-        "etl-vs-elt"
+        "etl-vs-elt",
+        "mlops"
       ],
       "source_article_url": null,
       "sources": [
@@ -91,6 +96,7 @@
       "table": null,
       "related_ids": [
         "langgraph",
+        "ai-agent",
         "mastra"
       ],
       "source_article_url": null,
@@ -126,7 +132,9 @@
       ],
       "table": null,
       "related_ids": [
-        "langchain"
+        "langchain",
+        "ai-agent",
+        "multi-agent"
       ],
       "source_article_url": null,
       "sources": [
@@ -164,6 +172,7 @@
       "table": null,
       "related_ids": [
         "chunking-methods",
+        "rag",
         "embedding"
       ],
       "source_article_url": null,
@@ -237,6 +246,7 @@
       },
       "related_ids": [
         "chunk",
+        "rag",
         "embedding"
       ],
       "source_article_url": null,
@@ -298,7 +308,11 @@
           ]
         ]
       },
-      "related_ids": [],
+      "related_ids": [
+        "prompt-engineering",
+        "ai-agent",
+        "requirements-definition"
+      ],
       "source_article_url": null,
       "sources": [
         {
@@ -378,7 +392,8 @@
         ]
       },
       "related_ids": [
-        "knowledge-graph"
+        "knowledge-graph",
+        "graph-rag"
       ],
       "source_article_url": null,
       "sources": [
@@ -429,7 +444,8 @@
       "table": null,
       "related_ids": [
         "langchain",
-        "langgraph"
+        "langgraph",
+        "ai-agent"
       ],
       "source_article_url": null,
       "sources": [
@@ -466,6 +482,7 @@
       ],
       "table": null,
       "related_ids": [
+        "llm",
         "generative-ai"
       ],
       "source_article_url": null,
@@ -500,7 +517,11 @@
         "マーケティング資料向けの画像作成"
       ],
       "table": null,
-      "related_ids": [],
+      "related_ids": [
+        "llm",
+        "hallucination",
+        "multimodal-ai"
+      ],
       "source_article_url": null,
       "sources": [
         {
@@ -534,6 +555,7 @@
       ],
       "table": null,
       "related_ids": [
+        "llm",
         "context-window"
       ],
       "source_article_url": null,
@@ -567,7 +589,10 @@
         "画像認識モデルを自社の製造ラインで撮影された不良品の画像データで再訓練し、検知精度を向上させる。"
       ],
       "table": null,
-      "related_ids": [],
+      "related_ids": [
+        "llm",
+        "open-ai-model"
+      ],
       "source_article_url": null,
       "sources": [
         {
@@ -598,6 +623,7 @@
       ],
       "table": null,
       "related_ids": [
+        "rag",
         "chunk"
       ],
       "source_article_url": null,
@@ -640,6 +666,7 @@
       ],
       "table": null,
       "related_ids": [
+        "graph-rag",
         "database-types"
       ],
       "source_article_url": null,
@@ -805,7 +832,8 @@
       ],
       "table": null,
       "related_ids": [
-        "tool-calling"
+        "tool-calling",
+        "ai-agent"
       ],
       "source_article_url": null,
       "sources": [
@@ -839,7 +867,9 @@
       ],
       "table": null,
       "related_ids": [
-        "token"
+        "token",
+        "llm",
+        "prompt-engineering"
       ],
       "source_article_url": null,
       "sources": [
@@ -871,6 +901,7 @@
       ],
       "table": null,
       "related_ids": [
+        "ai-agent",
         "mcp"
       ],
       "source_article_url": null,
@@ -936,7 +967,9 @@
           ]
         ]
       },
-      "related_ids": [],
+      "related_ids": [
+        "smart-factory"
+      ],
       "source_article_url": null,
       "sources": [
         {
@@ -977,6 +1010,7 @@
       ],
       "table": null,
       "related_ids": [
+        "smart-factory",
         "deep-learning"
       ],
       "source_article_url": null,
@@ -1007,7 +1041,10 @@
         "医薬品の開発や臨床試験で、実験の精度や信頼性を向上させる"
       ],
       "table": null,
-      "related_ids": [],
+      "related_ids": [
+        "bayesian-optimization",
+        "process-informatics"
+      ],
       "source_article_url": null,
       "sources": [
         {
@@ -1041,7 +1078,11 @@
         "製造や作業の現場で、複数のオブジェクトが存在する複雑なシーンにおいて言語指示に基づいたロボットアームの制御を行う。"
       ],
       "table": null,
-      "related_ids": [],
+      "related_ids": [
+        "physical-ai",
+        "multimodal-ai",
+        "sim2real"
+      ],
       "source_article_url": null,
       "sources": [
         {
@@ -1056,7 +1097,1172 @@
         }
       ],
       "added_at": "2026-12-26"
+    },
+    {
+      "id": "system-architecture-design",
+      "name": "方式設計",
+      "full_name": null,
+      "aliases": [
+        "システム方式設計"
+      ],
+      "field": "設計・開発手法",
+      "kind": "term",
+      "origin": "base",
+      "order": 1,
+      "short": "システム開発の設計工程の初期段階で、システムの最上位の構成や方式を確定する工程。",
+      "detail": "システム方式設計とは、ウォーターフォールモデルなどのシステム開発における設計工程の最も初期に行われる工程であり、システムの最上位の構成や方式を確定する作業を指す。要件定義の次に行われ、システムが処理・実行する機能や範囲の明確化や、利用者が手作業で行うべきことの策定を行う。さらに、ハードウェアやソフトウェアの大枠の構成、外部システムとの連携方式、クラウドサービスなど外部資源の利用方式などを決定する。システムの構成が策定された後は、導入するパッケージソフトの選定や、プログラム開発で使用するプログラミング言語、開発ツール、ミドルウェア、ライブラリ、フレームワークなどの基本的な方針や技術要素の選定も行われる。",
+      "use_cases": [
+        "新規システム導入プロジェクトにおける、ハードウェアとソフトウェアの実現範囲の割り振りの検討",
+        "外部システム連携やクラウドサービス利用を含むシステム全体の大枠の構成策定",
+        "開発で使用するプログラミング言語やミドルウェアなどの基本方針の選定"
+      ],
+      "table": null,
+      "related_ids": [
+        "requirements-definition",
+        "basic-and-detailed-design",
+        "non-functional-requirements"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "システム方式設計とは - IT用語辞典 e-Words",
+          "url": "https://e-words.jp/w/%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0%E6%96%B9%E5%BC%8F%E8%A8%AD%E8%A8%88.html",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "informatics",
+      "name": "インフォマティクス",
+      "full_name": null,
+      "aliases": [],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 2,
+      "short": "情報の管理、構築、蓄積などを研究対象とし、概念的・理論的な基盤の発達を目的とする学術分野。",
+      "detail": "インフォマティクスは、情報学や情報処理、情報システム、情報科学といった分野の周辺ないし関連分野であり、自然物または人工物としての情報の管理、構築、蓄積などを研究対象とし、概念的あるいは理論的な基盤の発達を目的とする学術分野である。語の歴史としては、1957年にドイツの計算機科学者カール・ステインブッシュによって造られた。西欧では取り入れられ、英語を除き「計算機科学」や「情報科学」といった広い意味に翻訳された。欧州や一部の国ではコンピュータ科学と同義として扱われる一方、アメリカなどではデータ科学や図書館情報学、あるいは医療分野などの応用領域における文脈で用いられることが多い。また、バイオインフォマティクスなどのように、特殊化された情報の管理やデータ処理、情報知識の統合といった事柄を示す用語としても使用されている。",
+      "use_cases": [
+        "大学等の研究機関において、自然物や人工物における情報の構造や相互作用、計算システムについての学術的研究を行う。",
+        "医療やバイオ分野などの特殊化された領域において、データの処理や情報知識の統合、分析手法の応用を行う。"
+      ],
+      "table": null,
+      "related_ids": [
+        "materials-informatics",
+        "process-informatics"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "インフォマティクス - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E3%82%A4%E3%83%B3%E3%83%95%E3%82%A9%E3%83%9E%E3%83%86%E3%82%A3%E3%82%AF%E3%82%B9",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Informatics - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Informatics",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "materials-informatics",
+      "name": "マテリアルズインフォマティクス",
+      "full_name": "Materials Informatics",
+      "aliases": [],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 3,
+      "short": "統計分析や情報科学の手法を活用し、材料開発を高効率化する取り組みのこと。",
+      "detail": "マテリアルズ・インフォマティクスとは、統計分析や情報科学、データ科学の手法を材料科学や工学に応用し、新しい材料の開発を高効率化する取り組みです。材料の理解、使用、選択、開発、発見の向上を目的としています。情報科学的手法を用いて多様な材料データを高速かつ強固に取得、管理、分析、発信し、新材料の開発や生産、展開にかかる時間とリスクを大幅に削減することを目指す新興分野です。計算手法に特化した狭義の定義から、情報に基づく学習プロセスのフレームワークとして捉える広義の定義まで存在します。",
+      "use_cases": [
+        "新材料の開発スピードを向上させるための研究開発プロジェクトの立案",
+        "データベースや機械学習を活用した材料のスクリーニングや物性予測の実施",
+        "製造現場における過去の実験・計算データの統合管理と解析"
+      ],
+      "table": null,
+      "related_ids": [
+        "informatics",
+        "process-informatics",
+        "bayesian-optimization",
+        "surrogate-model"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "マテリアルズ・インフォマティクス - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E3%83%9E%E3%83%86%E3%83%AA%E3%82%A2%E3%83%AB%E3%82%BA%E3%83%BB%E3%82%A4%E3%83%B3%E3%83%95%E3%82%A9%E3%83%9E%E3%83%86%E3%82%A3%E3%82%AF%E3%82%B9",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Materials informatics - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Materials_informatics",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "process-informatics",
+      "name": "プロセスインフォマティクス",
+      "full_name": "Process Informatics",
+      "aliases": [],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 4,
+      "short": "データ科学を活用して物質・材料の合成プロセスを設計・最適化する手法。",
+      "detail": "プロセスインフォマティクスとは、データ科学を活用して「本当に作れるのか？ どうやって作るか？」という問いに対して合成プロセスを設計していくアプローチのことである。従来のマテリアルズインフォマティクスが「所望の特性を得るにはどんな材料を用意すべきか」という材料探索に焦点を当てていたのに対し、プロセスインフォマティクスは「どう作るのか」に焦点を当てる。材料開発において、マテリアルズインフォマティクスとプロセスインフォマティクスは両輪として重要視されている。合成プロセスは多数のパラメーターが関与しメカニズムも明確ではないため詳細な設計が困難であるという課題があるが、計算科学による反応経路自動探索や、ハイスループット実験、計測インフォマティクスなどの研究成果を組み合わせて発展させることが目指されている。",
+      "use_cases": [
+        "新材料の製造現場におけるプロセス条件の最適化や製造プロセス改善の検討",
+        "触媒やセラミックスなどの製造・合成プロセスにおけるデータ科学を活用した自動合成と評価",
+        "マテリアルズインフォマティクスと組み合わせた材料開発の総合的な研究計画の策定"
+      ],
+      "table": null,
+      "related_ids": [
+        "materials-informatics",
+        "design-of-experiments",
+        "bayesian-optimization"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "第71回「データ駆動型で材料創製」｜科学技術の潮流 －日刊工業新聞連載－｜特集・短報・コラム｜研究開発戦略センター（CRDS）",
+          "url": "https://www.jst.go.jp/crds/column/choryu/071.html",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "素材・化学で「どう作るか」を高度化する共同研究拠点、産総研が3カ所で整備",
+          "url": "https://monoist.itmedia.co.jp/mn/articles/2106/30/news081.html",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "ros",
+      "name": "ROS",
+      "full_name": "Robot Operating System",
+      "aliases": [
+        "ROS 2"
+      ],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "origin": "base",
+      "order": 6,
+      "short": "ロボット用のソフトウェアプラットフォームおよびミドルウェアのフレームワーク",
+      "detail": "ROS（Robot Operating System）とは、ロボット用のソフトウェアプラットフォームであり、既存のOS上で動くミドルウェアやソフトウェアフレームワークの一種である。スタンフォード大学のプロジェクトを起源とし、ウィローガレージ社などの開発を経て、現在はオープンロボティクスが開発を主導している。ハードウェアの抽象化や低レベルのデバイス制御、プロセス間のメッセージ通信機能などを提供し、世界規模でのロボットソフトウェアの共同開発を推進している。なお、分類としてはロボットソフトウェアプラットフォームやロボット工学ミドルウェアスイーツなどと説明されることもある。次世代バージョンとしてROS 2の開発が進められている。",
+      "use_cases": [
+        "大学や研究機関における移動ロボットやロボットアームの開発",
+        "製造現場における産業用ロボットのシステム構築",
+        "自動運転車やドローンの自律制御システムの研究開発"
+      ],
+      "table": null,
+      "related_ids": [
+        "slam",
+        "physical-ai",
+        "vla-model"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Robot Operating System - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/Robot_Operating_System",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Robot Operating System - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Robot_Operating_System",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "rag",
+      "name": "RAG",
+      "full_name": "Retrieval-Augmented Generation",
+      "aliases": [
+        "検索拡張生成"
+      ],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 7,
+      "short": "大規模言語モデルが外部のデータソースから関連情報を検索し、それを組み込んで回答を生成する技術。",
+      "detail": "RAG（Retrieval-Augmented Generation、検索拡張生成）は、大規模言語モデル（LLM）の出力を最適化するためのアーキテクチャである。静的な学習データのみに依存する従来のLLMとは異なり、データベースや社内文書などの外部知識ソースから関連情報を検索し、そのコンテキストをプロンプトに追加して回答を生成する。これにより、モデルを再学習させることなく最新情報や特定ドメインの知識を利用できるようになり、ハルシネーションの軽減や回答の透明性向上の効果が期待できる。",
+      "use_cases": [
+        "社内データや最新の製品仕様にアクセスして正確に対応するカスタマーサポートのチャットボット",
+        "最新の市場動向や過去の投資活動データを参照してクライアント向けのレポートを作成する金融アナリストの調査業務",
+        "専門的な患者記録や機関の記録を参照しながら回答を生成する医療現場のサポート"
+      ],
+      "table": null,
+      "related_ids": [
+        "chunk",
+        "graph-rag",
+        "llm"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Retrieval-Augmented Generation - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E6%A4%9C%E7%B4%A2%E6%8B%A1%E5%BC%B5%E7%94%9F%E6%88%90",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "What is RAG (Retrieval Augmented Generation)? | IBM",
+          "url": "https://www.ibm.com/think/topics/retrieval-augmented-generation",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "graph-rag",
+      "name": "グラフRAG",
+      "full_name": null,
+      "aliases": [
+        "GraphRAG"
+      ],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 8,
+      "short": "グラフRAGは、大規模言語モデルを用いて文書から知識グラフを構築し、データ全体の包括的な質問応答を実現する手法です。",
+      "detail": "グラフRAGは、グラフベースのアプローチを用いてプライベートな文書コレクションに対する質問応答や要約を行う手法です。従来のベクトル検索に基づくナイーブなRAGでは対応困難だったデータセット全体を対象とするグローバルな質問に対して高い効果を発揮します。大規模言語モデルを使用してソース文書から実体知識グラフを導出し、階層的にコミュニティを検出して要約を事前生成することで、従来のRAGよりも網羅性と多様性に優れた回答を生成します。",
+      "use_cases": [
+        "大量の社内文書やポッドキャストのトランスクリプト全体を対象にして、主要なテーマや全体像を把握する会議の準備",
+        "複雑で広範なデータセットから網羅的かつ多様な視点を取り入れた分析結果を提示する提案書の作成"
+      ],
+      "table": null,
+      "related_ids": [
+        "rag",
+        "knowledge-graph",
+        "database-types"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+          "url": "https://arxiv.org/abs/2404.16130v2",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "GraphRAG: New tool for complex data discovery now on GitHub",
+          "url": "https://microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "physical-ai",
+      "name": "フィジカルAI",
+      "full_name": "Physical AI",
+      "aliases": [],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "origin": "base",
+      "order": 13,
+      "short": "センサーやデータを通じて現実世界を認識・理解し、物理的環境で自律的に行動するAI。",
+      "detail": "フィジカルAIとは、ソフトウェアやデジタル環境だけに留まらず、センサーやデータを通じて物理的な現実世界を認識、理解し、それに基づいて行動する人工知能システムのことである。ロボットや自動運転車など、物理的な環境の中で自律的に動く機械の頭脳として期待されている。AIモデルとセンサーやアクチュエーターなどを組み合わせて現実世界の環境に対応して動作し、生成AIの要素も含まれることから生成フィジカルAIと呼ばれることもある。現実環境での訓練はコストやリスクが伴うため、まずは物理現象を再現した仮想空間（シミュレーション）や世界基盤モデルを用いて訓練・検証されるのが一般的である。",
+      "use_cases": [
+        "工場内の自動搬送ロボットやマニプulas（ロボットアーム）の経路計画や把持制御",
+        "自動運転車やロボタクシーによる変化する道路状況の認識と運転支援",
+        "製造業や倉庫におけるデジタルツインを活用したシミュレーションとワークフローの最適化"
+      ],
+      "table": null,
+      "related_ids": [
+        "vla-model",
+        "sim2real",
+        "digital-twin"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "フィジカルAI（Physical AI）とは？",
+          "url": "https://atmarkit.itmedia.co.jp/ait/articles/2508/06/news014.html",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "フィジカルAIとは｜IBM",
+          "url": "https://www.ibm.com/jp-ja/think/topics/physical-ai",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "closed-ai-model",
+      "name": "クローズドAIモデル",
+      "full_name": null,
+      "aliases": [
+        "クローズドモデル",
+        "プロプライエタリモデル"
+      ],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "base",
+      "order": 16,
+      "short": "AIモデルの構造や訓練データ、コードなどを非公開にし、保護する手法やモデル。",
+      "detail": "クローズドAIモデルとは、AIモデルの構造、訓練データ、および基盤となるコードなどの要素を非公開にするか保護する手法やモデルを指します。開発企業は投資を保護し競争上の優位性を維持するため、これらの詳細を隠す傾向があります。クローズドAIは一般に開発サイクルがより速く、専用のクラウドサービスなどを通じて提供され、エンタープライズアプリでの利用が容易である点にメリットがあります。また、オープンなシステムと比較して、セキュリティやAIアライメントの努力により多くの資源が投じられることが多く、特定の領域で優れたパフォーマンスを提供しやすいとされています。一方で、オープンAIモデルのような一般のコミュニティによる検証や、パブリックな監視の恩恵を受けることはできないという特徴があります。",
+      "use_cases": [
+        "企業が自社の知的財産や機密データを保護しながら、安全にクラウド経由でAIサービスを導入・利用する場面",
+        "開発企業がAIモデルの商業化やイノベーションの急速な継続を目的として、独自の技術やトレーニングデータを非公開に維持する場面"
+      ],
+      "table": null,
+      "related_ids": [
+        "open-ai-model",
+        "llm",
+        "generative-ai"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Attributes of open vs. closed AI explained",
+          "url": "https://www.techtarget.com/ai/feature/Attributes-of-open-vs-closed-AI-explained",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "open-ai-model",
+      "name": "オープンAIモデル",
+      "full_name": null,
+      "aliases": [
+        "オープンモデル",
+        "オープンウェイトモデル"
+      ],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "base",
+      "order": 17,
+      "short": "オープンAIモデルとは、学習済みのパラメータが一般公開されている人工知能モデルのことである。",
+      "detail": "オープンAIモデル（オープンモデル、オープンウェイトモデルとも呼ばれる）とは、トレーニング済みの人工知能モデルの学習済みパラメータが一般公開されているものを指す。ニューラルネットワークにおけるウェイト（重み）などの数値データが含まれており、これらをダウンロードしてモデルの利用や微調整を行うことが可能である。オープンソースAIとは異なり、トレーニングデータやトレーニングコードの全公開までは必ずしも含まれない場合があるが、AIモデルの透明性や再現性を高めるための重要な枠組みとして広く活用されている。",
+      "use_cases": [
+        "企業の開発部門で、オープンウェイトの言語モデルをダウンロードして自社データによる微調整（ファインチューニング）を行い、社内業務用のAIアシスタントを構築する。",
+        "研究チームが公開されたモデルのウェイトを利用して独立した検証や性能評価を行い、新しいAIアルゴリズムの研究開発を進める。"
+      ],
+      "table": null,
+      "related_ids": [
+        "closed-ai-model",
+        "llm",
+        "fine-tuning"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Open weights - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Open_weights",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "natural-language",
+      "name": "自然言語",
+      "full_name": null,
+      "aliases": [
+        "Natural Language"
+      ],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "base",
+      "order": 22,
+      "short": "人間が意思疎通のために日常的に用いる、英語や日本語などの自然発生的な言語の総称。",
+      "detail": "自然言語とは、言語学や論理学、計算機科学の専門用語であり、人間がお互いの意思疎通のために日常的に用いる言語の総称です。英語や中国語、日本語といった「○○語」などがこれに該当し、文化的背景を持っておのずから発展してきました。形式言語と比較すると、構文や意味に曖昧さが存在し、話者集団の社会的文脈に沿った規則によって変化し続ける点が特徴です。コンピュータのより便利な利用のために情報処理の対象として扱われることもあります。",
+      "use_cases": [
+        "会議の議事録を自動で要約するシステムを開発する",
+        "製造現場のマニュアルを多言語に翻訳する",
+        "顧客からの問い合わせに対応するチャットボットを構築する"
+      ],
+      "table": null,
+      "related_ids": [
+        "llm",
+        "generative-ai",
+        "token"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "自然言語 - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E8%87%AA%E7%84%B6%E8%A8%80%E8%AA%9E",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "llm",
+      "name": "LLM",
+      "full_name": "Large Language Model",
+      "aliases": [
+        "大規模言語モデル"
+      ],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "base",
+      "order": 26,
+      "short": "LLM（大規模言語モデル）とは、巨大なデータとディープラーニングを用いて構築される言語モデルである。",
+      "detail": "LLMとは大規模言語モデルの略称であり、非常に巨大なデータセットとディープラーニング技術を用いて構築された言語モデルです。従来の自然言語モデルと比べ、「計算量」「データ量」「パラメータ数」の3つの要素を大幅に増やして構築されていることが特徴です。人間に近い流暢な会話が可能であり、チャットボットや検索エンジン、翻訳、文章要約など自然言語を用いた様々なタスクを高精度で行えることから世界中で注目を集めています。",
+      "use_cases": [
+        "会議の議事録の生成や長文の要約",
+        "検索エンジンやチャットボットによる顧客対応",
+        "多言語の翻訳や顧客の声の分析"
+      ],
+      "table": null,
+      "related_ids": [
+        "token",
+        "hallucination",
+        "fine-tuning",
+        "rag"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "大規模言語モデル",
+          "url": "https://www.nri.com/jp/knowledge/glossary/llm.html",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "hallucination",
+      "name": "ハルシネーション",
+      "full_name": "Hallucination",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "base",
+      "order": 28,
+      "short": "ハルシネーションとは、AIが事実に基づかない情報を自信をもってもっともらしく出力する現象のことです。",
+      "detail": "ハルシネーションとは、人工知能（AI）が事実に基づかない情報や文脈と無関係な内容を、あたかも正しいことのように生成する現象のことです。まるでAIが幻覚を見ているかのようにもっともらしい嘘を出力するため、このように呼ばれています。ChatGPTのような大規模言語モデルにおいて、生成されたコンテンツ内にもっともらしく聞こえる嘘が混ざることは、AIの信頼性や実用面での普及に向けた大きな課題となっています。発生の原因としては、学習データに含まれる偏りや誤った情報、およびAIモデルが文脈から次の単語を確率的に予測する仕組みそのものにあるとされています。完全な解消は困難であるため、学習データの質を向上させることや、RAGと呼ばれる独自の情報源を付与する仕組み、人間からのフィードバックによる強化学習（RLHF）など、複数の手段を組み合わせて発生を緩和・抑制する取り組みが進められています。",
+      "use_cases": [
+        "会議の議事録やレポート作成をAIに任せた際、実在しない判例や架空の数値をあたかも事実であるかのように出力してしまう。",
+        "開発の現場において、プログラミングや科学技術に関する質問をした際に、もっともらしいが間違ったコードや存在しない参考文献を提示される。",
+        "製造業やカスタマーサポートの現場でチャットボットを導入した際、製品仕様や社内データに存在しない不正確な情報をユーザーに案内してしまう。"
+      ],
+      "table": null,
+      "related_ids": [
+        "llm",
+        "rag",
+        "guardrails"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "ハルシネーション",
+          "url": "https://www.nri.com/jp/knowledge/glossary/lst/ha/hallucination",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "ハルシネーション（Hallucination）とは？",
+          "url": "https://atmarkit.itmedia.co.jp/ait/articles/2303/30/news027.html",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "ハルシネーション (人工知能) - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E3%83%8F%E3%83%AB%E3%82%B7%E3%83%8D%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3_(%E4%BA%BA%E5%B7%A5%E7%9F%A5%E8%83%BD)",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "multimodal-ai",
+      "name": "マルチモーダルAI",
+      "full_name": "Multimodal AI",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "base",
+      "order": 30,
+      "short": "テキスト、画像、音声など複数の異なるデータ種別（モダリティ）を一度に処理・統合するAIモデルやシステム。",
+      "detail": "マルチモーダルAI（マルチモーダル機械学習）とは、テキスト、画像、音声、動画、数値、センサー情報など、複数の異なるモダリティ（データの種類）を一度に処理し、統合する人工知能システムである。従来の単一のモダリティのみを処理するシングルモーダルAIとは異なり、異なる情報を組み合わせることで相互補完やより豊かな表現が可能となり、複雑な課題に対する深い理解や洞察を提供する。代表例として、OpenAIのGPT-4oやGoogleのGeminiなどの大規模マルチモーダルモデルが挙げられ、医療診断、自動運転、ロボット制御、製造業の異常検知、コンテンツ生成など幅広い分野に応用されている。人工知能の究極の目標である汎用型AIに向けた重要なステップと見なされている。",
+      "use_cases": [
+        "医療現場での画像データと病歴データの統合による正確な診断のサポート",
+        "自動運転車におけるカメラ映像やセンサー情報の組み合わせによる適切な運転判断",
+        "製造業の工場内におけるセンサーデータや音声・画像データの統合による異常検知やメンテナンス"
+      ],
+      "table": null,
+      "related_ids": [
+        "generative-ai",
+        "llm",
+        "vla-model"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "マルチモーダルAI（Multimodal AI）とは？",
+          "url": "https://atmarkit.itmedia.co.jp/ait/articles/2207/04/news016.html",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "マルチモーダルAI｜AI用語集｜法人向け｜ソフトバンク",
+          "url": "https://www.softbank.jp/biz/content/ai-glossary/multimodal-ai/",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "hybrid-search",
+      "name": "ハイブリッド検索",
+      "full_name": null,
+      "aliases": [
+        "Hybrid Search"
+      ],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 33,
+      "short": "ハイブリッド検索とは、キーワード検索とベクトル検索（意味的検索）を組み合わせて実行する検索手法です。",
+      "detail": "ハイブリッド検索は、キーワード検索（全文検索や語句一致）とベクトル検索（意味的類似性の検索）を1つのクエリリクエストで並行して実行し、それぞれの検索結果を統合する手法です。キーワード検索が得意とする製品コードや人名、専門用語などの正確な一致と、ベクトル検索が得意とする概念的に類似した情報の発見を補い合うことができます。検索結果の統合には、Reciprocal Rank Fusionなどのアルゴリズムが用いられます。なお、データプラットフォームによっては、SQLなどを用いたセマンティック検索と語句検索の組み合わせ機能として提供されています。",
+      "use_cases": [
+        "RAGアプリケーションにおいて、ドキュメントの検索精度を向上させるためにキーワードとベクトル検索を併用する",
+        "ECサイトの製品検索で、専門用語や正確な製品コードのヒットと、文脈や意味が似た代替商品の提案を両立させる",
+        "ログ解析や異常検知の現場で、特定のキーワードと高次元ベクトルによる類似異常データの探索を組み合わせて調査を効率化する"
+      ],
+      "table": null,
+      "related_ids": [
+        "reranking",
+        "rag"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Hybrid Search Overview - Foundry IQ (Azure AI Search)",
+          "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Introduction to embeddings and vector search | BigQuery | Google Cloud Documentation",
+          "url": "https://docs.cloud.google.com/bigquery/docs/vector-search-intro",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "reranking",
+      "name": "リランキング",
+      "full_name": null,
+      "aliases": [
+        "Reranking",
+        "リランク",
+        "再ランキング"
+      ],
+      "field": "RAG・データ",
+      "kind": "term",
+      "origin": "base",
+      "order": 34,
+      "short": "検索クエリと文書の初期検索結果をもとに、セマンティックな関連度や文脈を考慮して結果を再順序付けする技術や仕組みです。",
+      "detail": "リランキングとは、初期の検索結果に対してセマンティックな関連度や文脈を考慮し、最も適切な順序に並べ替える仕組みやAPIエンドポイントのことです。例えばRAGやセマンティック検索において、初期検索（BM25やベクトル検索、ハイブリッド検索など）で取得した上位の文書群を入力とし、言語理解モデルや専用のモデルを用いてクエリの意図に沿った再スコアリングを行います。これにより、単なるキーワード一致を超えた文脈理解に基づく最適な検索結果や、検索精度・関連性の向上の実現が可能となります。",
+      "use_cases": [
+        "RAGシステムにおいて、ベクトル検索で取得した大量のドキュメントから生成AIのコンテキストに含める最適な上位文書を厳選して再順序付けする開発の場面",
+        "エンタープライズ検索において、初期のキーワード検索やハイブリッド検索の結果をAIモデルによって再ランク付けし、ユーザーの検索意図に合致した情報を上位に提示する提案の場面"
+      ],
+      "table": null,
+      "related_ids": [
+        "hybrid-search",
+        "rag"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "An Overview of Cohere's Rerank Model",
+          "url": "https://docs.cohere.com/v2/docs/rerank-overview",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Semantic Ranking Overview - Foundry IQ (Azure AI Search)",
+          "url": "https://learn.microsoft.com/azure/search/semantic-ranking",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "ai-agent",
+      "name": "AIエージェント",
+      "full_name": "AI Agent",
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "origin": "base",
+      "order": 38,
+      "short": "LLMが自身のプロセスやツール利用を動的に決定し自律的にタスクを遂行するシステム。",
+      "detail": "AIエージェントとは、大規模言語モデル（LLM）が環境からのフィードバックを受け取りながら、自らのプロセスやツールの使い方を動的に決定してタスクを遂行するシステムである。事前に定義されたコードパスに従うワークフローとは異なり、柔軟でモデル主導の意思決定が必要とされる大規模なオープンエンドの課題に対して大きな効果を発揮する。複雑な入力を理解し、推論や計画を行い、信頼性の高いツール利用やエラーからの回復能力を持つことが特徴である。一方で、自律的な動作に伴うコスト増やエラーの連鎖リスクがあるため、サンドボックス環境での十分なテストや適切なガードレールが推奨される。",
+      "use_cases": [
+        "ソフトウェア開発における、タスク説明に基づいた多数のファイルの編集やGitHub課題の解決",
+        "外部情報の検索やツール統合を活用した、柔軟な対話フローによるカスタマーサポート対応",
+        "コンピュータ画面を操作して様々な定型・非定型業務を遂行する自動化タスク"
+      ],
+      "table": null,
+      "related_ids": [
+        "tool-calling",
+        "mcp",
+        "multi-agent",
+        "llm"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Building effective AI agents",
+          "url": "https://www.anthropic.com/research/building-effective-agents",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Building effective AI agents: Architecture patterns",
+          "url": "https://claude.com/ja/resources/guides/building-effective-ai-agents",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "prompt-engineering",
+      "name": "プロンプトエンジニアリング",
+      "full_name": "Prompt Engineering",
+      "aliases": [],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "origin": "base",
+      "order": 40,
+      "short": "生成AIモデルから指定された出力を得るため、自然言語の入力を構造化・調整するプロセス。",
+      "detail": "プロンプトエンジニアリングとは、生成AIモデルから正確かつ有用な出力を引き出すために、自然言語の入力であるプロンプトを設計・調整するプロセスや実践のことである。効果的なプロンプト作成には、モデルが言語を解釈する仕組みの理解が必要であり、役割の割り当てや少数例を用いたプロンプティングなどの技術が含まれる。オックスフォード英語辞典では、出力を最適化するためにAIプログラム等へのプロンプトを形成・洗練するアクションやプロセス、またはその分野や職業と定義されている。手法には、思考の連鎖や検索拡張生成などが用いられる。なお、自動化技術やモデル自体の進化により、手動でのプロンプト構築の重要性が低下しているという指摘もある。",
+      "use_cases": [
+        "大規模言語モデルを用いて、業務マニュアルや社内文書から正確な回答を効率的に引き出すためのクエリ設計を行う場面。",
+        "画像生成AIに対して、目的の被写体、スタイル、構図、照明などを詳細に指定する指示文を作成する場面。",
+        "AIを活用したアプリケーション開発において、モデルの応答精度を高めるために複数ステップの推論手順を指示に組み込む場面。"
+      ],
+      "table": null,
+      "related_ids": [
+        "llm",
+        "context-window"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Prompt engineering - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Prompt_engineering",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "The 2026 Guide to Prompt Engineering | IBM",
+          "url": "https://www.ibm.com/think/prompt-engineering",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "multi-agent",
+      "name": "マルチエージェント",
+      "full_name": null,
+      "aliases": [
+        "マルチエージェントシステム"
+      ],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "origin": "base",
+      "order": 43,
+      "short": "複数のエージェントやAIが役割を分担し、連携しながら1つの目標や課題を達成するシステムや仕組みです。",
+      "detail": "マルチエージェントとは、複数のエージェントから構成されるシステムであり、個々のエージェントや単一のシステムでは困難な課題をシステム全体として達成する仕組みです。複数かつ一定以上のエージェントを設定し、人工社会を構成してそれぞれ異なる特徴や役割を持つエージェントの相互作用をシミュレーションする目的などで活用されてきました。近年では、複数のAIエージェントがそれぞれ異なる役割を担い、連携しながら1つの目標に向かって処理を進める技術としても用いられています。代表的な構成として、全体の作業を管理する統括役と特定の作業を担う専門役に分ける方法があり、逐次処理や並列処理を組み合わせることで複雑な業務や処理の効率化を図ることができます。工学や技術分野だけでなく、自然科学や社会構造のモデリング、災害時の避難誘導方針決定など幅広い領域で応用されています。",
+      "use_cases": [
+        "カスタマーサポートにおいて、製品の技術情報や契約情報を扱う専門のAIエージェントに確認を依頼し、情報を集約して回答案を作成する。",
+        "IT運用において、サーバーやネットワークなどの複数領域を担当するAIエージェントが異なる監視ツールやログ情報を使って並行調査し、結果を集約する。",
+        "マーケティング業務において、市場分析を担当するAIエージェントの調査結果をもとに別のAIエージェントが施策を企画する。"
+      ],
+      "table": null,
+      "related_ids": [
+        "ai-agent",
+        "langgraph"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "マルチエージェントシステム - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E3%83%9E%E3%83%AB%E3%83%81%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Multi-agent system - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Multi-agent_system",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "マルチエージェントとは？AIエージェントが連携する仕組みや活用例を解説 ｜ビジネスブログ｜ソフトバンク",
+          "url": "https://www.softbank.jp/business/content/blog/202611/what-is-multi-agent",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "guardrails",
+      "name": "ガードレール",
+      "full_name": null,
+      "aliases": [
+        "AIガードレール"
+      ],
+      "field": "エージェント・開発ツール",
+      "kind": "term",
+      "origin": "base",
+      "order": 44,
+      "short": "AIモデルや生成AIの出力を管理し、安全性や信頼性を確保するためのポリシー、技術的統制、監視メカニズムの総称。",
+      "detail": "AIガードレールとは、大規模言語モデル（LLM）や生成AIシステム、チャットボットなどが現実世界のユースケースにおいて出力内容を生成する方法を統制する、ポリシーや技術的統制、監視メカニズムの総称である。高速道路の防護柵のようにAIの暴走を防ぎ、機密データの露出や有害なコンテンツ、ジェイルブレイク、プロンプトインジェクションなどの脆弱性から保護する役割を持つ。ガードレールは単発のセキュリティ統制ではなく、データセット、AIモデル、アプリケーション、インフラストラクチャといったAI利用のあらゆる層にわたり、責任あるAIの実践や企業規模での導入に不可欠な基盤となっている。",
+      "use_cases": [
+        "医療分野のチャットボットにおいて、患者の機密データを保護しながらタイムリーな情報を提供する",
+        "金融アプリケーションで、機密情報の漏洩を防ぎつつ自動化された不正検知を行う",
+        "開発チームがAPIやPythonライブラリを用いて、AIアプリケーションのワークフローにガードレールポリシーを直接埋め込む"
+      ],
+      "table": null,
+      "related_ids": [
+        "hallucination",
+        "ai-agent",
+        "llm"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "What Are AI Guardrails? | IBM",
+          "url": "https://www.ibm.com/think/topics/ai-guardrails",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "requirements-definition",
+      "name": "要件定義",
+      "full_name": null,
+      "aliases": [],
+      "field": "設計・開発手法",
+      "kind": "term",
+      "origin": "base",
+      "order": 45,
+      "short": "ソフトウェア開発やシステム開発において、必要な機能や性能を明らかにしてゆく作業のこと。",
+      "detail": "ソフトウェア開発やシステム開発においては、「要件定義」とは、そのソフトウェアやシステムに必要な機能や性能を明らかにしてゆく作業のことである。IT開発では「上流工程」と呼ばれている作業・工程の一部にあたり、実際の具体的な開発作業や実装作業を始める前に行う作業のひとつである。要件定義の作業の結果、顧客が望んでいる機能や仕様などについて、その概略をまとめた文章・文書を「要件定義書」と呼ぶ。システム開発の遅延の過半は要件定義の失敗にあると言われることもある。",
+      "use_cases": [
+        "ソフトウェアやシステムの開発プロジェクトにおいて、顧客が望んでいる機能や仕様の概略を明らかにするとき",
+        "実際の具体的な開発作業や実装作業を始める前に、上流工程として必要な機能や性能をまとめるとき"
+      ],
+      "table": null,
+      "related_ids": [
+        "non-functional-requirements",
+        "basic-and-detailed-design",
+        "system-architecture-design"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "要件 - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E8%A6%81%E4%BB%B6",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "ユーザのための要件定義ガイド 第2版 | アーカイブ | IPA 独立行政法人 情報処理推進機構",
+          "url": "https://www.ipa.go.jp/archive/digital/iot-en-ci/jyouryuu/youkenteigi20190912.html",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "basic-and-detailed-design",
+      "name": "基本設計と詳細設計",
+      "full_name": null,
+      "aliases": [
+        "基本設計",
+        "詳細設計",
+        "外部設計",
+        "内部設計"
+      ],
+      "field": "設計・開発手法",
+      "kind": "comparison",
+      "origin": "base",
+      "order": 46,
+      "short": "基本設計と詳細設計は、システム開発において要件定義から実装へと繋ぐ連続した上流・中流の設計工程です。",
+      "detail": "基本設計（外部設計と同義とされることが多い）は、ユーザー視点に立ち、画面や帳票などの外部仕様やシステム全体の機能概要といった「何をどのように実現するか」を定義して顧客と合意する工程です。一方、詳細設計（内部設計と同義とされることが多い）は、基本設計で定められた仕様をベースに、開発者視点で内部の処理ロジックやデータベース構造など「どのように実装するか」をプログラマーが迷わず作業できるレベルまで具体化する工程です。プロジェクトの規模や企業によって工程の定義や呼び方は異なる場合があり、基本設計書や詳細設計書などの成果物を用いて、手戻りの防止や品質の均一化を図ります。",
+      "use_cases": [
+        "要件定義で決定した内容を元に、クライアントと認識を合わせるための画面レイアウトや機能一覧を基本設計として作成する場面",
+        "基本設計書の内容をもとに、プログラマーが実装できるように機能仕様書やデータベース物理設計書を詳細設計として作成する場面",
+        "設計段階で仕様の抜け漏れや矛盾を防ぐために、開発チームやクライアントを交えて設計書のレビューを実施する場面"
+      ],
+      "table": {
+        "columns": [
+          "比較項目",
+          "基本設計（外部設計）",
+          "詳細設計（内部設計）"
+        ],
+        "rows": [
+          [
+            "主な視点",
+            "ユーザー視点（システムの外側）",
+            "開発者視点（システムの内部）"
+          ],
+          [
+            "主な目的",
+            "「何を作るか」の全体像と外部仕様を定義し、顧客と合意する",
+            "プログラマーが実装できるレベルまで内部仕様を具体化する"
+          ],
+          [
+            "主な成果物",
+            "機能一覧、画面レイアウト、帳票レイアウト、ER図など",
+            "機能仕様書、クラス図、シーケンス図、テーブル定義書など"
+          ]
+        ]
+      },
+      "related_ids": [
+        "requirements-definition",
+        "system-architecture-design"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "外部設計と内部設計の違いとは？作業内容や成果物を解説！",
+          "url": "https://it-trend.jp/development_tools/article/32-0052",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "詳細設計とは？基本設計との違いや成果物（設計書）の書き方",
+          "url": "https://crexgroup.com/ja/development/?p=8520",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "基本設計とは？詳細設計との違いや成果物の作成ポイントを解説",
+          "url": "https://crexgroup.com/ja/development/project/what-is-basic-design/",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "poc",
+      "name": "PoC",
+      "full_name": "Proof of Concept",
+      "aliases": [
+        "概念実証"
+      ],
+      "field": "設計・開発手法",
+      "kind": "term",
+      "origin": "base",
+      "order": 47,
+      "short": "新しい手法などの実現可能性を見出すために、試作開発に入る前に行う検証のこと。",
+      "detail": "PoCとはProof of Conceptの略で、日本語では概念実証と訳されます。新しい手法などの実現可能性を見出すために、試作開発に入る前の検証を指す言葉です。実現したいサービスやプロダクトの簡易版を作り、実際に使用してみることで、立てた仮説が実現可能なものであるかどうか具体的な検証が可能です。開発リスクを抑えたり、無駄なコストを減らしたり、周囲の理解を得やすくなったりするメリットがあります。AIや機械学習、IoTなどの分野において、本格的な開発に踏み出す前にプロジェクトの第1段階で行われることが一般的です。",
+      "use_cases": [
+        "新しいAIシステムを導入する際、本当に目的達成に有効な手段であるかを事前に確認・検証する",
+        "新規事業やDX推進において、プロジェクトの実現可能性について数値的根拠を持って周囲の理解を得る",
+        "新製品開発の初期段階で簡易版を作成し、開発リスクや無駄なコストを抑えながら仮説検証を行う"
+      ],
+      "table": null,
+      "related_ids": [
+        "requirements-definition",
+        "mlops"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "PoC（概念実証）",
+          "url": "https://www.nri.com/jp/knowledge/glossary/poc.html",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "PoC（概念実証）とは？",
+          "url": "https://atmarkit.itmedia.co.jp/ait/articles/1906/20/news018.html",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "non-functional-requirements",
+      "name": "非機能要件",
+      "full_name": null,
+      "aliases": [
+        "非機能要求"
+      ],
+      "field": "設計・開発手法",
+      "kind": "term",
+      "origin": "base",
+      "order": 48,
+      "short": "システム設計や情報システム開発において、機能面以外の全般やシステム全体の特性を指す要件。",
+      "detail": "非機能要件とは、システム設計や情報システム開発上の要求分析において、機能面以外の全般を指す言葉です。広義には、機能要件がシステム動作の内容を定義するのに対し、非機能要件はシステムが動作する方法や全体的な特性を定義します。開発プロジェクトが成功したか失敗したかの指標としても利用されます。なお、日本情報システムユーザー協会(JUAS)の発行した資料では10種類に分類され、非機能要求グレード検討会では6つの大項目と35の中項目で要求項目を定めています。",
+      "use_cases": [
+        "要件定義の会議で、システムのパフォーマンスやセキュリティに関する非機能要件を整理する。",
+        "システム開発の提案時に、可用性や移行性などの非機能要件の見積もりと要件定義を行う。"
+      ],
+      "table": null,
+      "related_ids": [
+        "requirements-definition",
+        "system-architecture-design"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "非機能要件 - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E9%9D%9E%E6%A9%9F%E8%83%BD%E8%A6%81%E4%BB%B6",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "mlops",
+      "name": "MLOps",
+      "full_name": null,
+      "aliases": [],
+      "field": "設計・開発手法",
+      "kind": "term",
+      "origin": "base",
+      "order": 49,
+      "short": "MLOpsとは、機械学習のライフサイクルを効率的かつ確実に管理し、開発と運用のギャップを埋めるためのプラクティスや手法です。",
+      "detail": "MLOpsは、データサイエンティストやエンジニアが機械学習のライフサイクルを効率的に管理できるようにする一連のプラクティスであり、開発と運用間のギャップを埋めることを目的としています。機械学習システムを本番環境で信頼性や保守性を確保して運用するために不可欠です。成熟度に応じて、手動プロセスであるレベル0、MLパイプラインの自動化を行うレベル1、CI/CDパイプラインの自動化を行うレベル2に分類されます。本番環境において、手動プロセスではエラーのリスク増や拡張性の欠如といった課題が生じるため、自動化や継続的トレーニング、継続的インテグレーション・デリバリーを取り入れることが重要となります。",
+      "use_cases": [
+        "製造の現場や開発において、機械学習モデルの再トレーニングやデプロイを自動化するパイプラインを構築する。",
+        "会議や提案の場において、機械学習システムの導入における開発チームと運用チームの連携や効率化の課題を議論する。"
+      ],
+      "table": null,
+      "related_ids": [
+        "databricks",
+        "poc"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "MLOps とは | Google Cloud",
+          "url": "https://cloud.google.com/discover/what-is-mlops?hl=ja",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "MLOps: ML における継続的デリバリーと自動化のパイプライン | Cloud Architecture Center | Google Cloud Documentation",
+          "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning?hl=ja",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "smart-factory",
+      "name": "スマートファクトリー",
+      "full_name": "Smart Factory",
+      "aliases": [
+        "スマート工場"
+      ],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 50,
+      "short": "IoTやAIなどの先端技術を活用し、設計から製造までのプロセスをデータ化して生産性向上や全体最適図る工場。",
+      "detail": "スマートファクトリーとは、ドイツ政府が提唱するインダストリー4.0を具現化した先進的な工場のことを指す。センサーや設備などの工場内のあらゆる機器をインターネットに接続し、品質や状態などの様々な情報を「見える化」する。IoTやAIなどの先進技術を用いてデジタルデータを活用・分析することで、設計から製造、保守に至るまでの製造プロセスの改善や生産性向上を実現する。また、製造現場だけでなく経営システムやFA機器などもネットワークで結び、データ分析を通じて工場と経営の全体最適を図ることが重要とされる。近年のスマートファクトリーでは、IoTに加えてAIやデジタルツイン、ロボットなどの活用が進んでいる。",
+      "use_cases": [
+        "製造の現場において、センサーやIoTを活用して製造ラインのデータを収集し、設備の予知保全や品質の自動検査を行う。",
+        "会議の場面で、工場内のシステムや機器から得られたデータの相関分析を行い、工場と経営の全体最適に向けた戦略を検討する。",
+        "提案の場面で、設計から製造、保守に至るまでのプロセス全体のデジタル化やデータ活用による生産性向上のプランを顧客に示す。"
+      ],
+      "table": null,
+      "related_ids": [
+        "plc-scada-mes",
+        "digital-twin"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "スマートファクトリー - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E3%82%B9%E3%83%9E%E3%83%BC%E3%83%88%E3%83%95%E3%82%A1%E3%82%AF%E3%83%88%E3%83%AA%E3%83%BC",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "スマートファクトリー | 三菱電機デジタルイノベーション株式会社",
+          "url": "https://www.mitsubishielectric.co.jp/medigital/column/it-words/smart-fuctory/",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "bayesian-optimization",
+      "name": "ベイズ最適化",
+      "full_name": null,
+      "aliases": [
+        "Bayesian Optimization"
+      ],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 54,
+      "short": "時間やコストがかかるブラックボックス関数のグローバル最適化を行う、確率的モデルに基づく逐次的な戦略。",
+      "detail": "ベイズ最適化とは、評価に数分から数時間といった時間やコストがかかる目的関数を大域的に最適化するための逐次モデルベース戦略である。単一の観測に実験や数値シミュレーションなどを要し、導関数が得られない場合や信頼できない場合に用いられる。未知の関数に対してガウス過程などの確率的モデルを構築し、そこから得られる予測分布を用いて次なる評価点を決定する。サンプリング基準（獲得関数）の最適化により、探索と活用のトレードオフを制御しながら効率的に探索を行う。",
+      "use_cases": [
+        "機械学習モデルのハイパーパラメータ最適化において、実験や検証を繰り返す際の設定探索",
+        "高価な数値シミュレーションを伴うエンジニアリング設計や開発における最適化プロセスの効率化"
+      ],
+      "table": null,
+      "related_ids": [
+        "surrogate-model",
+        "design-of-experiments",
+        "materials-informatics"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "A Tutorial on Bayesian Optimization",
+          "url": "https://arxiv.org/abs/1807.02811v1",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Bayesian optimization - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Bayesian_optimization",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "surrogate-model",
+      "name": "サロゲートモデル",
+      "full_name": null,
+      "aliases": [
+        "Surrogate Model",
+        "代理モデル"
+      ],
+      "field": "製造・材料",
+      "kind": "term",
+      "origin": "base",
+      "order": 56,
+      "short": "時間やコストがかかる実験やシミュレーションの振る舞いを模倣する、近似的な数学モデル。",
+      "detail": "サロゲートモデル（代理モデル）とは、計算や測定に多くの時間やコストを要する実験・シミュレーションの代わりに用いられる、近似的な数学モデルのことである。シミュレーションモデルの挙動を可能な限り模倣しつつ、評価コストを低く抑える特徴を持つ。主にデータ駆動型のボトムアップアプローチによって構築され、入力と出力の関係性のみに依拠してシミュレータの応答をモデル化する。主な用途には設計最適化や設計空間の近似（エミュレーション）があり、計算コストの高い評価を効率化するために活用される。",
+      "use_cases": [
+        "航空機の翼の最適な形状を探索するために、シミュレーションの負荷を軽減する目的でサロゲートモデルを活用する。",
+        "設計の最適化や感度分析などの反復的なタスクにおいて、計算コストを削減するために代理モデルを適用する。"
+      ],
+      "table": null,
+      "related_ids": [
+        "bayesian-optimization",
+        "digital-twin",
+        "materials-informatics"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Surrogate model - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Surrogate_model",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "slam",
+      "name": "SLAM",
+      "full_name": "Simultaneous Localization and Mapping",
+      "aliases": [],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "origin": "base",
+      "order": 57,
+      "short": "コンピュータが未知の環境の地図を作成・更新しながら、自己位置を同時に推定する技術。",
+      "detail": "SLAMとは、Simultaneous Localization and Mappingの略であり、コンピュータが未知の環境の地図を構築または更新すると同時に、その環境内での自身の位置を追跡する問題や技術のことである。ロボット工学やコンピュータビジョンなどの概念に基づいており、ロボットのナビゲーションやマッピング、オドメトリなどに利用されている。具体的なアルゴリズムとしては、パーティクルフィルタや拡張カルマンフィルタ、グラフベースのGraphSLAMなどが用いられ、自動運転車、無人航空機、自律型水中ビークル、家庭用ロボットなどのさまざまな場面で活用されている。",
+      "use_cases": [
+        "自動運転車やロボット掃除機などの開発において、周囲の環境地図の作成と自己位置の推定を行う",
+        "AR（拡張現実）やVR（仮想現実）のデバイスにおいて、空間内の位置を追跡するために利用する"
+      ],
+      "table": null,
+      "related_ids": [
+        "ros",
+        "physical-ai"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Simultaneous localization and mapping - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Simultaneous_localization_and_mapping",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "reinforcement-learning",
+      "name": "強化学習",
+      "full_name": "Reinforcement Learning",
+      "aliases": [],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "origin": "base",
+      "order": 58,
+      "short": "強化学習とは、エージェントが環境との試行錯誤を通じて累積報酬を最大化する方策を学ぶ機械学習の一分野である。",
+      "detail": "強化学習（Reinforcement Learning）は、ある環境内における知的エージェントが現在の状態を観測し、得られる収益（累積報酬）を最大化するためにどのような行動をとるべきかを決定する機械学習の一分野である。教師あり学習や教師なし学習とは異なり、ラベル付きの入力と出力の組を提示する必要がなく、試行錯誤を通じて学習を行う点が特徴である。未知の領域の探索と現在の知識の活用のバランスを見つけることに重点が置かれており、長期的な報酬と短期的な報酬のトレードオフを伴う問題に適している。エージェントと環境の相互作用は、通常マルコフ決定過程（MDP）として定式化され、状態、行動、遷移確率、報酬などを用いてモデル化される。代表的な手法として、モンテカルロ法、時間差分学習（TD学習）、Q学習、方策勾配法などがあり、ロボット制御やゲームなどさまざまな問題の応用に成功している。",
+      "use_cases": [
+        "ロボット制御のシミュレーションや実世界での動作学習の検討",
+        "囲碁や戦略ゲームなどの複雑なタスクにおけるAIアルゴリズムの開発",
+        "製造現場や自動制御システムにおける最適な方策の設計と評価"
+      ],
+      "table": null,
+      "related_ids": [
+        "sim2real",
+        "vla-model"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "強化学習 - Wikipedia",
+          "url": "https://ja.wikipedia.org/wiki/%E5%BC%B7%E5%8C%96%E5%AD%A6%E7%BF%92",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Part 1: Key Concepts in RL¶",
+          "url": "https://spinningup.openai.com/en/latest/spinningup/rl_intro.html",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
+    },
+    {
+      "id": "sim2real",
+      "name": "Sim2Real",
+      "full_name": "Simulation to Reality",
+      "aliases": [
+        "Sim-to-Real"
+      ],
+      "field": "ロボット・現場",
+      "kind": "term",
+      "origin": "base",
+      "order": 59,
+      "short": "シミュレーション環境で訓練した制御ポリシーやモデルを、現実のロボットや物理環境へ移行させる技術やプロセス。",
+      "detail": "Sim2Real（Simulation to Reality、Sim-to-Realとも呼ばれる）は、シミュレーション環境で学習したロボットの制御ポリシーなどを、現実世界の物理的なロボットや環境へ転送するための手法やプロセスを指す。ロボット工学において、現実世界でのデータ収集は時間やコスト、安全性の面で困難であるため、高速で安全なシミュレーション内で大量のデータを生成して学習が行われる。しかし、摩擦、接触、アクチュエータの応答、センサーのノイズや遅延などのモデリング誤差により、シミュレーションと現実の間には「リアリティギャップ（Reality Gap）」と呼ばれる差異が生じる。このギャップを克服し、シミュレーションで得た知見を現実のハードウェアで正常に機能させるために、システム同定やドメインランダム化（Domain Randomization）などの手法が用いられる。",
+      "use_cases": [
+        "ロボットアームの把持動作や移動ロボットの制御ポリシーをシミュレーション上で強化学習し、実際のロボットハードウェアにデプロイして検証する開発の場面",
+        "シミュレーションと現実の環境の差異（リアリティギャップ）に起因する性能低下や転送の失敗を分析し、ドメインランダム化やシステム同定を用いて改善策を検討する会議や提案の場面"
+      ],
+      "table": null,
+      "related_ids": [
+        "reinforcement-learning",
+        "digital-twin",
+        "physical-ai"
+      ],
+      "source_article_url": null,
+      "sources": [
+        {
+          "title": "Simulation to Reality#",
+          "url": "https://docs.nvidia.com/learning/physical-ai/getting-started-with-isaac-lab/latest/robot-learning-fundamentals/08-simulation-to-reality.html",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "title": "Robot Learning From Randomized Simulations: A Review",
+          "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9038844/",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "added_at": "2026-12-26"
     }
   ],
-  "updated_at": "2026-12-25T15:02:07Z"
+  "updated_at": "2026-12-25T15:39:43Z"
 }
