@@ -430,3 +430,31 @@ def test_term_names_are_passed_as_material():
     assert "用語: " not in head and "名前" not in head
     assert prompt.count("</資料>") == 3
     assert "番号: " not in block  # 出典には数えない
+
+
+# ── モデルへの頼み方 ──
+
+
+def test_evidence_can_only_point_at_checked_parts():
+    """仕事の場面にも引用を付けて、検査で落ちることがあった。"""
+    target = term_builder._response_schema().properties["evidence"].items.properties["target"]
+    assert target.enum[:3] == ["short", "detail", "table:0"]
+    assert all(t in ("short", "detail") or re.fullmatch(r"table:\d", t) for t in target.enum)
+
+
+@pytest.mark.parametrize("length", [150, 450])
+def test_retry_tells_the_current_length(length):
+    client = FakeClient(draft(detail="あ" * length), draft())
+
+    term, _ = build(client)
+
+    assert term is not None
+    assert f"今の detail は{length}字" in client.prompts[1]
+
+
+def test_retry_does_not_mention_a_valid_length():
+    client = FakeClient(draft(quote="出典にない文章をここに書く"), draft())
+
+    build(client)
+
+    assert "今の detail は" not in client.prompts[1]

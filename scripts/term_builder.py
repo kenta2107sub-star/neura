@@ -29,6 +29,7 @@ from terms_store import (
 JST = timezone(timedelta(hours=9))
 TEXT_MIN_CHARS = 300
 QUOTE_MIN_CHARS = 10
+EVIDENCE_TARGETS = ["short", "detail", *(f"table:{i}" for i in range(10))]
 HTML_START = re.compile(
     rb"<(?:!doctype\s+html|html|head|body|meta|title|script|link|style|\?xml)(?=[\s/>])", re.I,
 )
@@ -51,7 +52,7 @@ TERM_PROMPT = (
     "## 作るもの\n"
     "- source_meanings: 資料ごとの、対象の用語と同じ意味の説明かどうかの判定（最初に決める）\n"
     f"- short: 一言の説明。{SHORT_MAX}字以内\n"
-    f"- detail: もう少し詳しい説明。{DETAIL_MIN}〜{DETAIL_MAX}字\n"
+    f"- detail: もう少し詳しい説明。必ず{DETAIL_MIN}〜{DETAIL_MAX}字。{DETAIL_MIN + 50}〜{DETAIL_MAX - 50}字を目安にする\n"
     f"- use_cases: 仕事の場面の具体例を1〜{USE_CASES_MAX}件（会議、提案、製造の現場、開発など）\n"
     f"- table: 種類が「比較」「方法の一覧」の場合は必須。columns は{COLUMNS_MAX}つまで、"
     "各行は columns と同じ数。種類が「単語」の場合は null\n"
@@ -65,7 +66,7 @@ TERM_PROMPT = (
     "- 出典によって分類が異なる場合は、detail にどの分類を採用したかを書き、別の分類もあることも書く\n"
     "- 英語の資料は日本語で説明する。ただし引用は翻訳せず、原文の言語のまま一字一句そのまま写す\n"
     "- evidence の target は short、detail、table:<行番号>（最初の行が 0）。"
-    "short、detail、table の各行に1つ以上付ける\n"
+    "short、detail、table の各行に1つ以上付ける。use_cases には付けない\n"
     "- source_index は資料の番号（0 から）。quote は、その資料の本文から連続した"
     f"{QUOTE_MIN_CHARS}字以上をそのまま写す\n"
     "{source_rule}\n"
@@ -265,7 +266,8 @@ def _response_schema():
         "use_cases": array(string()),
         "table": obj({"columns": array(string()), "rows": array(array(string()))}, nullable=True),
         "evidence": array(obj({
-            "target": string(),
+            # 検査で認める付け先だけを選ばせる（use_cases にも付けて不合格になることがあった）
+            "target": types.Schema(type=types.Type.STRING, enum=EVIDENCE_TARGETS),
             "source_index": types.Schema(type=types.Type.INTEGER),
             "quote": string(),
         })),
@@ -349,4 +351,7 @@ def build_term(client, seed: dict, sources: list[SourceText], known_ids: set[str
             "\n\n前回の応答は次の違反で不合格でした。すべて直して、全体を作り直してください。\n"
             + "\n".join(f"- {e}" for e in report["errors"])
         )
+        detail = fields.get("detail")
+        if isinstance(detail, str) and not DETAIL_MIN <= len(detail) <= DETAIL_MAX:
+            retry_note += f"\n今の detail は{len(detail)}字です。"
     return None, report
