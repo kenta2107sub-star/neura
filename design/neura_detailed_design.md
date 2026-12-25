@@ -637,24 +637,20 @@ Stage 1選定結果が0件の場合はそのまま既存の `result_sorted` を�
 #### `_call_gemini` ヘルパー（APIリトライ共通化）
 
 API例外のみリトライ対象。JSONパース失敗はリトライしない（→ `_call_gemini_json` を使う）。
+記事の補充では `waits=BACKFILL_RETRY_WAITS`（60秒×4）を渡す。補充が失敗しても、選出済みの記事があれば `main()` が処理を続ける。
 
 ```python
-def _call_gemini(client, prompt: str, types) -> str:
-    """最大3回リトライ・30秒間隔。API例外のみリトライ対象。全失敗時は sys.exit(1)。"""
-    for attempt in range(1, 4):
+def _call_gemini(client, prompt, types, response_schema=None, timeout=30, waits=RETRY_WAITS) -> str:
+    """間隔を延ばしながら最大7回試す。全失敗時は sys.exit(1)。"""
+    for attempt, wait in enumerate((*waits, None), 1):   # RETRY_WAITS = (60, 120, 240, 480, 600, 600)
         try:
-            response = client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0.3,
-                ),
-            )
-            return response.text
+            return client.models.generate_content(...).text
         except Exception as e:
-            if attempt < 3:
-                time.sleep(30)
+            if wait is None or _is_permanent(e):          # 4xx（408・429 を除く）は待たない
+                break
+            if time.monotonic() - STARTED_AT + wait > RETRY_LIMIT:   # 起動から40分
+                break
+            time.sleep(wait)
     sys.exit(1)
 ```
 
@@ -818,7 +814,8 @@ GeminiのStage 2出力は信頼しない。`normalize_url()` をキーに、Stag
 | 状況 | 挙動 |
 |---|---|
 | `GEMINI_API_KEY` 未設定 | `[ERROR] GEMINI_API_KEY is not set` をログ出力してexit(1) |
-| Gemini API 失敗（例外） | `[WARN]` をログ出力して30秒待機後リトライ（最大3回）。3回失敗で exit(1) |
+| Gemini API 失敗（例外） | `[WARN]` をログ出力し、1・2・4・8・10・10分と待って最大7回試す。起動から40分を超えて待たない。待っても直らない失敗（4xx。408・429を除く）はすぐ exit(1) |
+| 記事の補充の失敗 | 60秒間隔で最大5回試す。それでも失敗したら `[WARN]` をログ出力し、選出済みの記事で続ける。1件もなければ exit(1) |
 | JSONパース失敗（Stage 2） | `[WARN]` をログ出力して30秒待機後リトライ（最大3回）。3回連続失敗で exit(1) |
 | Gemini が非標準カテゴリを返却 | `response_schema` の enum 制約により発生しにくい。それでも非標準値が来た場合は `normalize_category` でマッピング。未知値は `[WARN]` ログ出力後 `select_articles` でフィルタ |
 | Gemini が同じ URL を重複返却 | URL 正規化後に先着1件のみ残して除去（`[WARN] Gemini重複 N件を除去`） |
@@ -1724,7 +1721,7 @@ jobs:
 | ERR-02 | FR-05 | フロントエンド | 存在しない `?date=` を指定 | SCR-02にエラーメッセージ＋「← 一覧に戻る」を表示 |
 | ERR-03 | FR-05 | フロントエンド | 当日13時前にアクセス（JSONがまだ存在しない） | ERR-02と同じメッセージを表示 |
 | ERR-04 | FR-01 | `collect.py` | 全収集ソースが失敗 | `[ERROR] All sources failed` をログ出力してexit(1) |
-| ERR-05 | FR-02 | `summarize.py` | Gemini APIタイムアウト（最大3回リトライ後exit(1)）・JSONパース失敗（Stage 2で最大3回リトライ後exit(1)） | `[ERROR]` をログ出力してexit(1)、Discord通知なし |
+| ERR-05 | FR-02 | `summarize.py` | Gemini APIタイムアウト（最大7回・起動から40分まで試した後exit(1)）・JSONパース失敗（Stage 2で最大3回リトライ後exit(1)） | `[ERROR]` をログ出力してexit(1)、Discord通知なし |
 | ERR-06 | FR-03 | `notify.py` | Discord Webhook失敗 | `[ERROR]` をログ出力してexit(1) |
 | ERR-07 | FR-04 | `archive.py` | gitコミット失敗 | `[ERROR]` をログ出力してexit(1) |
 | ERR-08 | FR-06 | フロントエンド（SCR-04） | GitHub API 401（PAT認証失敗） | バナー表示：`"GitHub PATの認証に失敗しました。PATが正しいか確認してください。"` |
