@@ -24,6 +24,13 @@ INPUT_PATH = "/tmp/neura_collected.json"
 OUTPUT_PATH = "/tmp/neura_summarized.json"
 GEMINI_TIMEOUT_SELECT = 30      # NF-01：Stage 1（軽量な選定処理）
 GEMINI_TIMEOUT_TRANSLATE = 120  # NF-01：Stage 2（本文フル翻訳の重い処理。30秒では504 DEADLINE_EXCEEDEDが多発したため）
+# NF-01：混雑（503）が数分では収まらない日があるため、間隔を延ばしながら待つ（秒）
+RETRY_WAITS = (60, 120, 240, 480, 600, 600)
+# 記事を足す処理だけは、できている記事の配信を待たせないように早くあきらめる
+BACKFILL_RETRY_WAITS = (60,) * 4
+# 起動からこの秒数を超えて待たない。archive.py が保存した時刻の「時」をファイル名に使うため、起動した時刻台に収める
+RETRY_LIMIT = 40 * 60
+STARTED_AT = time.monotonic()
 BODY_MAX_CHARS_SELECT = 700      # Stage 1 選定用（タイトル＋冒頭のみ）
 BODY_MAX_CHARS_TRANSLATE = 5000  # Stage 2 翻訳用（フル本文）
 REGENERATE_LIMIT_S = 300          # 空の本文の作り直しに使う時間の上限（秒）。過ぎたら次の記事を始めない
@@ -155,7 +162,7 @@ def canonicalize_model_results(
             continue
 
         normalized = dict(item)
-        for field in ("title_ja", "summary_ja", "translation_ja"):
+        for field in ("title_ja", "headline_ja", "summary_ja", "translation_ja"):
             if isinstance(normalized.get(field), str):
                 normalized[field] = normalized[field].replace("\\n", "\n")
         if not isinstance(normalized.get("translation_ja"), str):
@@ -236,11 +243,17 @@ def generate_body(client, title: str, body: str) -> str | None:
     return text.replace("\\n", "\n")
 
 
-def _call_gemini(client, prompt: str, types, response_schema=None, timeout: int = GEMINI_TIMEOUT_SELECT) -> str:
+def _is_permanent(error: Exception) -> bool:
+    """鍵や要求の誤りなど、待っても直らない失敗か。408（時間切れ）と429（回数の上限）は待つ。"""
+    code = getattr(error, "code", None)
+    return isinstance(code, int) and 400 <= code < 500 and code not in (408, 429)
+
+
+def _call_gemini(client, prompt: str, types, response_schema=None, timeout: int = GEMINI_TIMEOUT_SELECT,
+                 waits: tuple[int, ...] = RETRY_WAITS) -> str:
     """リトライ付き Gemini 呼び出し。レスポンステキストを返す。API例外のみリトライ対象。失敗時は sys.exit(1)。"""
-    max_retries = 5
-    retry_wait = 60
-    for attempt in range(1, max_retries + 1):
+    max_tries = len(waits) + 1
+    for attempt, wait in enumerate((*waits, None), 1):
         try:
             response = client.models.generate_content(
                 model=MODEL_NAME,
@@ -254,21 +267,25 @@ def _call_gemini(client, prompt: str, types, response_schema=None, timeout: int 
             )
             return response.text
         except Exception as e:
-            print(f"[WARN]  summarize: Gemini API attempt {attempt}/{max_retries} failed: {log_line(e)}")
-            if attempt < max_retries:
-                time.sleep(retry_wait)
+            print(f"[WARN]  summarize: Gemini API attempt {attempt}/{max_tries} failed: {log_line(e)}")
+            if wait is None or _is_permanent(e):
+                break
+            if time.monotonic() - STARTED_AT + wait > RETRY_LIMIT:
+                print(f"[WARN]  summarize: 起動から{RETRY_LIMIT // 60}分を超えるため、やり直しをやめる")
+                break
+            time.sleep(wait)
     print("[ERROR] Gemini API failed after all retries")
     sys.exit(1)
 
 
 def _call_gemini_json(client, prompt: str, types, response_schema=None, max_retries: int = 3,
-                       timeout: int = GEMINI_TIMEOUT_TRANSLATE) -> list:
+                       timeout: int = GEMINI_TIMEOUT_TRANSLATE, waits: tuple[int, ...] = RETRY_WAITS) -> list:
     """Stage 2専用。API呼び出し＋JSONパースをセットでリトライする。
     Geminiが不正なJSONを返した場合も再呼び出しして回復を試みる。失敗時は sys.exit(1)。
     """
     retry_wait = 30
     for attempt in range(1, max_retries + 1):
-        text = _call_gemini(client, prompt, types, response_schema=response_schema, timeout=timeout)
+        text = _call_gemini(client, prompt, types, response_schema=response_schema, timeout=timeout, waits=waits)
         try:
             result = json.loads(text)
             if not isinstance(result, list):
@@ -346,6 +363,13 @@ def main() -> None:
             properties={
                 "url": types.Schema(type=types.Type.STRING),
                 "title_ja": types.Schema(type=types.Type.STRING),
+                # 必須にしない。欠けた記事は、通知で title_ja を使う
+                "headline_ja": types.Schema(
+                    type=types.Type.STRING,
+                    description="スマートフォンの通知に1行で出す日本語の見出し。15文字以内。"
+                                "何の話か分かる製品名や話題を先に書く。絵文字と句点は使わない。"
+                                "例：「AIコーディング環境の最適解」",
+                ),
                 "summary_ja": types.Schema(type=types.Type.STRING),
                 "key_points": types.Schema(
                     type=types.Type.ARRAY,
@@ -412,29 +436,37 @@ def main() -> None:
         remaining = [a for a in articles if normalize_url(a["url"]) not in tried_urls]
         shortfall = slot_max - len(result_sorted)
         if remaining:
-            backfill_n = min(SELECT_MAX, shortfall + 5, len(remaining))
-            print(f"[INFO]  summarize: 件数不足（あと{shortfall}件）→ 残り{len(remaining)}件から{backfill_n}件を追加選定")
-            backfill_sel_text = _call_gemini(client, build_selection_prompt(remaining, n=backfill_n, genres=slot_genres), types)
             try:
-                backfill_urls: list[str] = json.loads(backfill_sel_text)
-                if not isinstance(backfill_urls, list):
-                    raise ValueError("not a list")
-            except (json.JSONDecodeError, ValueError) as e:
-                print(f"[WARN]  summarize: 追加選定のパース失敗 → 補充をスキップ ({e})")
-                backfill_urls = []
+                backfill_n = min(SELECT_MAX, shortfall + 5, len(remaining))
+                print(f"[INFO]  summarize: 件数不足（あと{shortfall}件）→ 残り{len(remaining)}件から{backfill_n}件を追加選定")
+                backfill_sel_text = _call_gemini(client, build_selection_prompt(remaining, n=backfill_n, genres=slot_genres), types,
+                                                 waits=BACKFILL_RETRY_WAITS)
+                try:
+                    backfill_urls: list[str] = json.loads(backfill_sel_text)
+                    if not isinstance(backfill_urls, list):
+                        raise ValueError("not a list")
+                except (json.JSONDecodeError, ValueError) as e:
+                    print(f"[WARN]  summarize: 追加選定のパース失敗 → 補充をスキップ ({e})")
+                    backfill_urls = []
 
-            backfill_url_set = {normalize_url(u) for u in backfill_urls if isinstance(u, str)}
-            backfill_selected = [a for a in remaining if normalize_url(a["url"]) in backfill_url_set][:backfill_n]
+                backfill_url_set = {normalize_url(u) for u in backfill_urls if isinstance(u, str)}
+                backfill_selected = [a for a in remaining if normalize_url(a["url"]) in backfill_url_set][:backfill_n]
 
-            if backfill_selected:
-                print(f"[INFO]  summarize: 追加選定 → {len(backfill_selected)}件を翻訳・要約")
-                backfill_result = _call_gemini_json(
-                    client, build_prompt(backfill_selected, config["gemini_prompt"]), types, response_schema=article_schema
-                )
-                result.extend(canonicalize_model_results(backfill_result, backfill_selected, seen_urls))
+                if backfill_selected:
+                    print(f"[INFO]  summarize: 追加選定 → {len(backfill_selected)}件を翻訳・要約")
+                    backfill_result = _call_gemini_json(
+                        client, build_prompt(backfill_selected, config["gemini_prompt"]), types, response_schema=article_schema,
+                        waits=BACKFILL_RETRY_WAITS,
+                    )
+                    result.extend(canonicalize_model_results(backfill_result, backfill_selected, seen_urls))
 
-                result_sorted = select_articles(result, slot_genres, slot_max)
-                print(f"[INFO]  summarize: 補充後 → {len(result_sorted)}件選出")
+                    result_sorted = select_articles(result, slot_genres, slot_max)
+                    print(f"[INFO]  summarize: 補充後 → {len(result_sorted)}件選出")
+            except SystemExit:
+                # 足せなくても、できている記事は配信する
+                if not result_sorted:
+                    raise
+                print(f"[WARN]  summarize: 補充に失敗したため、選出済みの{len(result_sorted)}件で続ける")
 
     if not result_sorted:
         print("[ERROR] summarize: 有効カテゴリの記事が0件（genres設定を確認）")
