@@ -7,7 +7,7 @@ import SwiftUI
 struct RootView: View {
     @Bindable var navigation: AppNavigation
     @Environment(AppModel.self) private var model
-    @Environment(ReminderScheduler.self) private var reminder
+    @Environment(NoticeSettings.self) private var notice
     @Environment(\.scenePhase) private var scenePhase
 
     private let calendarDayChanged = NotificationCenter.default
@@ -20,7 +20,7 @@ struct RootView: View {
             ArticleListView().tabItem { TabLabel(title: "記事", symbol: "newspaper") }.tag(AppTab.articles)
             TermListView().tabItem { TabLabel(title: "用語", symbol: "book.closed") }.tag(AppTab.terms)
         }
-        .task { await reminder.check() }
+        .task { await notice.check() }
         .task {
             await model.load()
             await model.refresh(force: false)
@@ -29,9 +29,13 @@ struct RootView: View {
             guard phase == .active else { return }
             update()
             // iOS の設定で、通知の許可が変わっていることがある
-            Task { await reminder.check() }
+            Task { await notice.check() }
         }
         .onReceive(calendarDayChanged) { _ in update() }
+        .onChange(of: navigation.noticeCount) { Task { await model.refresh(force: true) } }
+        .onChange(of: model.upcomingTerms, initial: true) { _, terms in
+            if let terms { SharedTerms.save(terms) }
+        }
         .saveErrorAlert()
     }
 

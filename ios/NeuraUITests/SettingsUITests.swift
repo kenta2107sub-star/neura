@@ -7,25 +7,31 @@ final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
-    func testReminderStaysOnAfterRelaunch() {
+    func testNoticeStaysOnAndRemembersTheCopiedAddress() {
         var app = openSettings(XCUIApplication.launch(scene: "standard"))
-        let reminder = app.switches["reminder-switch"].firstMatch
-        XCTAssertEqual(reminder.value as? String, "0")
-        app.toggle(reminder)
-        XCTAssertTrue(app.waitUntil { reminder.value as? String == "1" })
+        let notice = app.switches["notice-switch"].firstMatch
+        XCTAssertEqual(notice.value as? String, "0")
+        app.toggle(notice)
+        XCTAssertTrue(app.waitUntil { notice.value as? String == "1" })
         XCTAssertFalse(app.buttons["iOS の設定を開く"].exists)
+        let state = app.staticTexts["notice-address-state"]
+        XCTAssertTrue(state.waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(state.label.hasPrefix("コピーして GitHub に登録すると"))
+        app.buttons["copy-notice-address"].tap()
+        XCTAssertTrue(app.waitUntil { state.label.hasPrefix("コピーしました") })
 
         app = openSettings(XCUIApplication.launch(scene: "standard", keepsData: true))
-        XCTAssertTrue(app.waitUntil { app.switches["reminder-switch"].firstMatch.value as? String == "1" })
+        XCTAssertTrue(app.waitUntil { app.switches["notice-switch"].firstMatch.value as? String == "1" })
+        XCTAssertTrue(app.waitUntil { app.staticTexts["notice-address-state"].label.hasPrefix("コピーしました") })
     }
 
     @MainActor
     func testDeniedPermissionTurnsOffAndShowsSettingsLink() {
         let app = openSettings(XCUIApplication.launch(scene: "notificationsDenied"))
-        let reminder = app.switches["reminder-switch"].firstMatch
-        app.toggle(reminder)
+        let notice = app.switches["notice-switch"].firstMatch
+        app.toggle(notice)
         XCTAssertTrue(app.buttons["iOS の設定を開く"].waitForExistence(timeout: uiTimeout))
-        XCTAssertTrue(app.waitUntil { reminder.value as? String == "0" })
+        XCTAssertTrue(app.waitUntil { notice.value as? String == "0" })
     }
 
     @MainActor

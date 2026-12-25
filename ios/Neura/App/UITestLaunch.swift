@@ -41,11 +41,11 @@ struct UITestLaunch: Equatable {
     }
 
     /// 許可を求める表示を出さず、設定も本物とは別に保存する。
-    @MainActor func makeReminder() -> ReminderScheduler {
+    @MainActor func makeNotice() -> NoticeSettings {
         let name = "uiTesting"
         let defaults = UserDefaults(suiteName: name)!
         if !keepsData { defaults.removePersistentDomain(forName: name) }
-        let center = InMemoryNotificationCenter(isAllowed: scenario != .notificationsDenied)
-        return ReminderScheduler(center: center, defaults: defaults)
+        let center = InMemoryNoticeCenter(isAllowed: scenario != .notificationsDenied)
+        return NoticeSettings(center: center, defaults: defaults)
     }
 }

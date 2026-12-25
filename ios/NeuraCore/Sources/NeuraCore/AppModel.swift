@@ -104,6 +104,11 @@ public struct TodayPick: Sendable, Equatable {
         return status(of: todayPick.term.id) == .reviewing ? "明日から復習に出ます" : "復習には出しません"
     }
 
+    /// 通知に載せる用語。内容を読み込むまで `nil`。
+    public var upcomingTerms: UpcomingTerms? {
+        contentVersion == 0 ? nil : UpcomingTerms(pick: pick, terms: terms, status: statuses)
+    }
+
     /// 今日の残りの復習。出す順。
     public var reviewQueue: [Term] {
         ReviewScheduler.queue(states: reviewStates, available: Set(termsByID.keys), on: today)

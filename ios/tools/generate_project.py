@@ -28,6 +28,7 @@ PHASES = ("Sources", "Frameworks", "Resources")
 APP = "Neura"
 UNIT_TESTS = "NeuraTests"
 UI_TESTS = "NeuraUITests"
+NOTIFICATION = "NeuraNotification"
 PACKAGE = "NeuraCore"
 
 
@@ -55,12 +56,18 @@ def derived(*parts):
 PROJECT_REF = Ref(fixed(0x04), "Project object")
 CONFIG_FILE = Ref(fixed(0x07), "Base.xcconfig")
 PACKAGE_REF = Ref(fixed(0x22), f'XCLocalSwiftPackageReference "{PACKAGE}"')
-PACKAGE_PRODUCT = Ref(fixed(0x02), PACKAGE)
-PACKAGE_BUILD_FILE = Ref(fixed(0x01), f"{PACKAGE} in Frameworks")
+# NeuraCore を使うターゲットごとに、参照とビルドの項目が1つずつ必要
+PACKAGE_USERS = {
+    APP: (Ref(fixed(0x02), PACKAGE), Ref(fixed(0x01), f"{PACKAGE} in Frameworks")),
+    NOTIFICATION: (Ref(fixed(0x3B), PACKAGE), Ref(fixed(0x3C), f"{PACKAGE} in Frameworks")),
+}
+EMBED_PHASE = Ref(fixed(0x3D), "Embed Foundation Extensions")
+EMBED_FILE = Ref(fixed(0x3E), f"{NOTIFICATION}.appex in Embed Foundation Extensions")
 
 APP_SETTINGS = {
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
     "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+    "CODE_SIGN_ENTITLEMENTS": "Config/Neura.entitlements",
     "ENABLE_PREVIEWS": "YES",
     "GENERATE_INFOPLIST_FILE": "YES",
     "INFOPLIST_KEY_CFBundleDisplayName": "Neura",
@@ -70,6 +77,22 @@ APP_SETTINGS = {
     "INFOPLIST_KEY_UISupportedInterfaceOrientations": "UIInterfaceOrientationPortrait",
     "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks"],
     "PRODUCT_NAME": "$(TARGET_NAME)",
+    "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
+    "SUPPORTS_MACCATALYST": "NO",
+    "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "NO",
+    "SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD": "NO",
+}
+NOTIFICATION_SETTINGS = {
+    "APPLICATION_EXTENSION_API_ONLY": "YES",
+    "CODE_SIGN_ENTITLEMENTS": f"Config/{NOTIFICATION}.entitlements",
+    "GENERATE_INFOPLIST_FILE": "YES",
+    "INFOPLIST_FILE": f"Config/{NOTIFICATION}-Info.plist",
+    "INFOPLIST_KEY_CFBundleDisplayName": "Neura",
+    "LD_RUNPATH_SEARCH_PATHS": [
+        "$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"],
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(inherited).Notification",
+    "PRODUCT_NAME": "$(TARGET_NAME)",
+    "SKIP_INSTALL": "YES",
     "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
     "SUPPORTS_MACCATALYST": "NO",
     "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "NO",
@@ -113,7 +136,7 @@ RELEASE_SETTINGS = {
 
 
 class Target:
-    def __init__(self, name, extension, file_type, product_type, settings, ids):
+    def __init__(self, name, extension, file_type, product_type, settings, ids, needs=None):
         self.name = name
         self.settings = settings
         self.product_type = product_type
@@ -124,25 +147,32 @@ class Target:
         self.configurations = [Ref(fixed(ids["debug"]), "Debug"), Ref(fixed(ids["release"]), "Release")]
         self.configuration_list = Ref(
             fixed(ids["list"]), f'Build configuration list for PBXNativeTarget "{name}"')
-        # テストだけが持つ、アプリを先に作るための参照
-        self.dependency = Ref(fixed(ids["dependency"]), "PBXTargetDependency") if "dependency" in ids else None
-        self.proxy = Ref(fixed(ids["proxy"]), "PBXContainerItemProxy") if "proxy" in ids else None
+        # 先に作るターゲットへの参照。テストはアプリを、アプリは拡張機能を先に作る
+        self.needs = needs
+        self.dependency = Ref(fixed(ids["dependency"]), "PBXTargetDependency") if needs else None
+        self.proxy = Ref(fixed(ids["proxy"]), "PBXContainerItemProxy") if needs else None
 
 
 TARGETS = [
     Target(APP, "app", "wrapper.application", "com.apple.product-type.application", APP_SETTINGS, {
         "target": 0x05, "product": 0x08, "Frameworks": 0x0A, "Resources": 0x0B, "Sources": 0x0C,
-        "list": 0x1A, "debug": 0x25, "release": 0x26,
-    }),
+        "list": 0x1A, "debug": 0x25, "release": 0x26, "dependency": 0x39, "proxy": 0x3A,
+    }, needs=NOTIFICATION),
+    Target(NOTIFICATION, "appex", "wrapper.app-extension", "com.apple.product-type.app-extension",
+           NOTIFICATION_SETTINGS, {
+               "target": 0x30, "product": 0x31, "Frameworks": 0x32, "Resources": 0x33, "Sources": 0x34,
+               "list": 0x35, "debug": 0x36, "release": 0x37,
+           }),
     Target(UNIT_TESTS, "xctest", "wrapper.cfbundle", "com.apple.product-type.bundle.unit-test", UNIT_TEST_SETTINGS, {
         "target": 0x1C, "product": 0x0D, "Frameworks": 0x0F, "Resources": 0x10, "Sources": 0x11,
         "list": 0x1D, "debug": 0x27, "release": 0x28, "dependency": 0x1B, "proxy": 0x03,
-    }),
+    }, needs=APP),
     Target(UI_TESTS, "xctest", "wrapper.cfbundle", "com.apple.product-type.bundle.ui-testing", UI_TEST_SETTINGS, {
         "target": 0x1F, "product": 0x12, "Frameworks": 0x14, "Resources": 0x15, "Sources": 0x16,
         "list": 0x20, "debug": 0x29, "release": 0x2A, "dependency": 0x1E, "proxy": 0x06,
-    }),
+    }, needs=APP),
 ]
+TARGET_BY_NAME = {target.name: target for target in TARGETS}
 
 
 # --- 項目を作る ---
@@ -203,9 +233,12 @@ def add_target(objects, target):
     group = add_folder(objects, ROOT / target.name, phase_files)
     for files in phase_files.values():
         check_names(target, files)
-    if target.name == APP:
-        # NeuraTests は、アプリに入った NeuraCore を使う。両方に入れると、同じ型が2つできる
-        phase_files["Frameworks"].append(PACKAGE_BUILD_FILE)
+    # NeuraTests は、アプリに入った NeuraCore を使う。両方に入れると、同じ型が2つできる
+    package_product, package_file = PACKAGE_USERS.get(target.name, (None, None))
+    if package_product:
+        phase_files["Frameworks"].append(package_file)
+        objects[package_product] = {"isa": "XCSwiftPackageProductDependency", "productName": PACKAGE}
+        objects[package_file] = {"isa": "PBXBuildFile", "productRef": package_product}
     for phase, ref in target.phases.items():
         objects[ref] = {
             "isa": f"PBX{phase}BuildPhase", "buildActionMask": "2147483647",
@@ -215,21 +248,34 @@ def add_target(objects, target):
         "isa": "PBXFileReference", "explicitFileType": target.product_file_type, "includeInIndex": "0",
         "path": target.product.comment, "sourceTree": "BUILT_PRODUCTS_DIR",
     }
-    if target.dependency:
-        app = TARGETS[0].ref
+    if target.needs:
+        needed = TARGET_BY_NAME[target.needs].ref
         objects[target.proxy] = {
             "isa": "PBXContainerItemProxy", "containerPortal": PROJECT_REF, "proxyType": "1",
-            "remoteGlobalIDString": app.identifier, "remoteInfo": APP,
+            "remoteGlobalIDString": needed.identifier, "remoteInfo": target.needs,
         }
-        objects[target.dependency] = {"isa": "PBXTargetDependency", "target": app, "targetProxy": target.proxy}
+        objects[target.dependency] = {"isa": "PBXTargetDependency", "target": needed, "targetProxy": target.proxy}
+    phases = list(target.phases.values())
+    if target.name == APP:
+        objects[EMBED_FILE] = {
+            "isa": "PBXBuildFile", "fileRef": TARGET_BY_NAME[NOTIFICATION].product,
+            "settings": {"ATTRIBUTES": ["RemoveHeadersOnCopy"]},
+        }
+        # 13 は、アプリの中の拡張機能を置く場所
+        objects[EMBED_PHASE] = {
+            "isa": "PBXCopyFilesBuildPhase", "buildActionMask": "2147483647", "dstPath": "",
+            "dstSubfolderSpec": "13", "files": [EMBED_FILE], "name": EMBED_PHASE.comment,
+            "runOnlyForDeploymentPostprocessing": "0",
+        }
+        phases.append(EMBED_PHASE)
     objects[target.ref] = {
         "isa": "PBXNativeTarget",
         "buildConfigurationList": target.configuration_list,
-        "buildPhases": list(target.phases.values()),
+        "buildPhases": phases,
         "buildRules": [],
         "dependencies": [target.dependency] if target.dependency else [],
         "name": target.name,
-        "packageProductDependencies": [PACKAGE_PRODUCT] if target.name == APP else [],
+        "packageProductDependencies": [package_product] if package_product else [],
         "productName": target.name,
         "productReference": target.product,
         "productType": target.product_type,
@@ -260,8 +306,6 @@ def make_objects():
         "isa": "PBXGroup", "children": [config_group, *groups, products_group], "sourceTree": "<group>"}
 
     objects[PACKAGE_REF] = {"isa": "XCLocalSwiftPackageReference", "relativePath": PACKAGE}
-    objects[PACKAGE_PRODUCT] = {"isa": "XCSwiftPackageProductDependency", "productName": PACKAGE}
-    objects[PACKAGE_BUILD_FILE] = {"isa": "PBXBuildFile", "productRef": PACKAGE_PRODUCT}
 
     configuration_list = Ref(fixed(0x21), f'Build configuration list for PBXProject "{APP}"')
     add_configurations(
@@ -277,7 +321,7 @@ def make_objects():
             "TargetAttributes": {
                 target.ref.identifier: {
                     "CreatedOnToolsVersion": "15.2",
-                    **({"TestTargetID": app.identifier} if target.dependency else {}),
+                    **({"TestTargetID": app.identifier} if target.needs == APP else {}),
                 } for target in TARGETS
             },
         },

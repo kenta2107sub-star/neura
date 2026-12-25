@@ -9,6 +9,13 @@ enum AppTab: Hashable {
 @MainActor @Observable
 final class AppNavigation {
     var tab = AppTab.today
+    /// 通知から開いた回数。変わったら、新しい記事を取りに行く。
+    private(set) var noticeCount = 0
+
+    func openFromNotice() {
+        tab = .today
+        noticeCount += 1
+    }
 }
 
 /// 1つのタブの中で開いている画面の並び。

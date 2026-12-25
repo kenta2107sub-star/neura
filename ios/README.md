@@ -2,7 +2,7 @@
 
 Neura の記事と用語を読み、1日1語を覚えて復習する、自分用の iPhone アプリ。設計は [`design/neura_ios_design.md`](../design/neura_ios_design.md) を参照。
 
-> **2026-12-24 時点で、アプリ本体は一度も Xcode でビルドしていない。** 計算とデータ取得（`NeuraCore`）は Linux で347件のテストに成功している。画面は、iOS の部品に似せた代用品での型の確認（Swift 5.9 と 6.2）までしか行っていない。
+> 2026-12-25 に、Mac の Xcode 15.2 で初めてビルドし、iPhone（iOS 27.2.1）に入れた。シミュレーター（iOS 17.2）でテストを行っている。確認の結果は [`progress.md`](../progress.md) を参照。
 
 ## 必要なもの
 
@@ -25,10 +25,11 @@ cd ~/neura-ios
 
 ```
 DEVELOPMENT_TEAM = あなたのチームID
-PRODUCT_BUNDLE_IDENTIFIER = com.自分の名前など.neura
+NEURA_ID = com.自分の名前など.neura
 ```
 
 - **識別名（2行目）は後から変えない。** 変えると別のアプリとして入り、復習の記録は引き継がれない。
+- 通知の拡張機能と、共有する保存場所の名前は、識別名から自動で決まる（`<識別名>.Notification`、`group.<識別名>`）。
 - **Xcode の画面でチームを選ばない。** 公開される `project.pbxproj` にチーム ID が書き込まれる。選んでしまった場合は、その変更をコミットしない。
 
 ## iPhone に入れる
@@ -51,6 +52,14 @@ Xcode の ▶ と、iPhone の上でのデバッグは使えない見込み。�
 
 更新するときは、`git pull` で最新のコードを取得してから、同じ手順で入れる。**アプリを削除すると、復習、既読、お気に入りの記録も消える。** 上書きなら残る。
 
+## プッシュ通知
+
+記事の配信に合わせて、GitHub Actions が Apple 経由で送る。設計は [設計書](../design/neura_ios_design.md) の 7-12 と 8-5。
+
+- アプリの設定で「記事が届いたら通知」をオンにし、「宛先をコピー」を押す。宛先を GitHub の Secrets に登録すると届く
+- Mac から直接入れたアプリなので、開発用の通知サーバーを使う（`Config/Neura.entitlements` の `aps-environment`）
+- 見出しの「今日の用語」は、`NeuraNotification/`（通知の拡張機能）が、届いたときに加える
+
 ## 用語が出ないとき
 
 `docs/data/terms.json` が `main` に入るまで、用語と復習は空になる。その前に画面を試すには、シミュレーターを選び、Xcode の Product → Scheme → Edit Scheme → Run → Arguments に `-uiTesting standard` または `-uiTesting review` を加える。本物の記録とは別のデータで動く。試した後は外す。
@@ -72,7 +81,7 @@ docker run --rm -v "$PWD:/repo" -w /repo/ios/NeuraCore swift:6.2 swift test
 
 ## ファイルや設定を変えるとき
 
-`Neura/`、`NeuraTests/`、`NeuraUITests/` のファイルを加える、消す、名前を変えるときは、その後にプロジェクトを作り直す。
+`Neura/`、`NeuraNotification/`、`NeuraTests/`、`NeuraUITests/` のファイルを加える、消す、名前を変えるときは、その後にプロジェクトを作り直す。
 
 ```
 python3 ios/tools/generate_project.py
@@ -86,6 +95,7 @@ python3 ios/tools/generate_project.py
 ## 構成
 
 - `NeuraCore/`：データの型、検索、今日の用語、復習の日付、取得と保存、本文を章に分ける処理、画面の状態
+- `NeuraNotification/`：届いた通知に、今日の用語を加える拡張機能
 - `Neura/`：画面、個人の記録（SwiftData）、通知。分野の色、絵柄、カードは `Components/Cards/`
 - `NeuraTests/`、`NeuraUITests/`：アプリと画面のテスト
 - `tools/`：Xcode のプロジェクトを作るスクリプト

@@ -7,12 +7,13 @@ struct NeuraApp: App {
     @State private var launch = Launch.open()
     private let navigation: AppNavigation
     /// 通知センターは弱い参照しか持たないので、ここで持つ。
-    private let responder: ReminderResponder
+    private let responder: NoticeResponder
+    @UIApplicationDelegateAdaptor(NoticeAppDelegate.self) private var appDelegate
 
     init() {
         let navigation = AppNavigation()
         self.navigation = navigation
-        responder = ReminderResponder(navigation: navigation)
+        responder = NoticeResponder(navigation: navigation)
         // 通知を押して起動したことを受け取るため、起動が終わる前に決める
         UNUserNotificationCenter.current().delegate = responder
     }
@@ -20,8 +21,8 @@ struct NeuraApp: App {
     var body: some Scene {
         WindowGroup {
             switch launch {
-            case .ready(let model, let reminder):
-                RootView(navigation: navigation).environment(model).environment(reminder)
+            case .ready(let model, let notice):
+                RootView(navigation: navigation).environment(model).environment(notice)
             case .failed(let error):
                 RecordErrorView(error: error) { launch = Launch.open() }
             }
@@ -32,16 +33,16 @@ struct NeuraApp: App {
 /// 起動の結果。記録を開けないときは、消したり作り直したりせず、画面で知らせる。
 @MainActor
 enum Launch {
-    case ready(AppModel, ReminderScheduler)
+    case ready(AppModel, NoticeSettings)
     case failed(any Error)
 
     static func open() -> Launch {
         do {
             if let launch = UITestLaunch.requested(in: ProcessInfo.processInfo.arguments) {
-                return .ready(try launch.makeModel(in: UITestLaunch.directory), launch.makeReminder())
+                return .ready(try launch.makeModel(in: UITestLaunch.directory), launch.makeNotice())
             }
             return .ready(
-                try makeModel(), ReminderScheduler(center: SystemNotificationCenter(), defaults: .standard))
+                try makeModel(), NoticeSettings(center: SystemNoticeCenter.shared, defaults: .standard))
         } catch {
             return .failed(error)
         }
