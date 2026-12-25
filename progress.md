@@ -26,8 +26,9 @@ Phase 8以降：iOSアプリと学習データの追加（Neura側はローカ�
 2. 通知のアプリ側（**完了**。2026-12-25 に Apple へ登録し、iPhone に 1.0 (3) を入れた）：設定の変更、宛先のコピー、用語を加える拡張機能（`ios/NeuraNotification/`）。iPhone 用のビルド（署名なし）、単体テスト37件、画面のテスト12件（設定・起動・今日・ライトの撮影）が成功した。iPhone でオンにすると宛先を取得できた
    - 未確認：通知の受信、アプリと拡張機能の間の用語の受け渡し（どちらも3の後に確かめる）、NeuraCore に加えたテスト（GitHub Actions で確かめる）
    - 共有の保存場所（App Group）は、`xcodebuild -allowProvisioningUpdates` では割り当てられなかった。開発者サイトで登録し、アプリと拡張機能の両方に割り当てた
-3. 通知の Neura 側（**コードは完了。鍵の作成、試し送り、Secrets の登録、GitHub への反映が残っている**）：`scripts/push.py` を `daily.yml` の保存の直後に加えた（FR-13、`5382073`）。Python 716件、Node.js 13件のテストに成功。使い捨ての鍵で Apple のサーバーへ送り、想定どおり `403 InvalidProviderToken` が返った
-   - 未確認：本物の鍵での受信、GitHub Actions での動作。今日の用語が見出しに入るかは、`terms.json` を公開した後に確かめる
+3. 通知の Neura 側（**コードと試し送りは完了。Secrets の登録と GitHub への反映が残っている**）：`scripts/push.py` を `daily.yml` の保存の直後に加えた（FR-13、`5382073`）。Python 716件、Node.js 13件のテストに成功。使い捨ての鍵で Apple のサーバーへ送り、想定どおり `403 InvalidProviderToken` が返った
+   - 2026-12-25 に Neura 専用の開発用の鍵を作り、Mac から `push.py` で1通送って iPhone に届いた
+   - 未確認：GitHub Actions での動作、通知を押したときに「今日」が開くこと。今日の用語が見出しに入るかは、`terms.json` を公開した後に確かめる
 
 2026-12-25：Mac の Xcode 15.2 で、アプリを初めてビルドした（エラーなし。コードの警告は `PillButtonStyle.swift` の1件）。シミュレーター（iPhone 15 Plus、iOS 17.2）で単体テスト34件が成功。画面のテスト38件は、下の1件を除いて成功した（撮影の4件は12月24日に実行し、画面の進め方を直した後は動かしていない）。ライトとダークの8画面ずつを見本と比べ、違い5点を直した。NeuraCore のテストは、この Mac では動かないので実行していない。
 
