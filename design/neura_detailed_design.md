@@ -100,7 +100,7 @@
 | `headline_ja` | `string` | - | 15文字以内（指示。超えることがある） | iPhone への通知用の見出し。2026-12-25 以前の記事にはない |
 | `summary_ja` | `string` | ✅ | 150文字以内 | 日本語要約 |
 | `key_points` | `string[]` | ✅ | 最大3件・各40文字以内 | 伝えたいこと。内容が薄い場合は1〜2件、本文取得不可時は空配列 |
-| `translation_ja` | `string \| null` | ✅ | markdown形式 | 全文日本語翻訳。本文取得失敗時は `null` |
+| `translation_ja` | `string \| null` | ✅ | markdown形式・2000字以内（指示） | 日本語でまとめた本文。本文取得失敗時は `null` |
 | `category` | `string` | ✅ | 下記4値のいずれか | 記事カテゴリ |
 | `importance` | `number` | ✅ | 1〜5の整数 | 重要度スコア（5が最重要） |
 | `url` | `string` | ✅ | `https://` or `http://` で始まる | 元記事URL |
@@ -846,7 +846,7 @@ def build_prompt(articles: list[dict], template: str) -> str:
 - title_ja: 日本語タイトル（30文字以内。元が日本語の場合はそのまま使用）
 - summary_ja: 日本語要約（80文字以内）
 - key_points: この記事が伝えたいことを最大3つ、日本語の配列で返す（各項目40文字以内。内容が薄い記事は1〜2件でも可。本文取得不可の場合は空配列 []）
-- translation_ja: 記事本文の全文日本語翻訳（markdown形式）
+- translation_ja: 日本語でまとめた本文（markdown形式、2000字以内。元記事が日本語でもまとめる）
     - コードブロックは ```言語名 で囲んでそのまま保持（翻訳しない）
     - インラインコード（関数名・変数名・ライブラリ名）は `backtick` で囲んでそのまま保持
     - 見出しは ## / ### で構造を維持する
@@ -1190,7 +1190,7 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 ```
 環境変数5つがそろっているか確かめる（欠けていれば正常終了）
   → build_payload：重要度の高い順（同じなら元の順）に「分野の絵文字＋見出し」を並べ、4,096バイトに収める
-     見出しは headline_ja。ないか20文字を超えれば title_ja を使う
+     見出しは headline_ja と title_ja の短いほう
   → make_token：{"alg":"ES256","kid":鍵の番号} と {"iss":チームID,"iat":今} を openssl で署名する
      openssl の署名（DER）を、r と s を32バイトずつ並べた形に直す
   → send_once：curl の HTTP/2 で送る。失敗の種類により、5秒後と20秒後に送り直す

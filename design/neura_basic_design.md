@@ -459,7 +459,7 @@ neura/
 | `headline_ja` | string | - | iPhone への通知用の短い見出し（15文字以内）。欠けることがある | `"GPT-5が正式リリース"` |
 | `summary_ja` | string | ✅ | 日本語要約（80文字以内） | `"OpenAIが次世代モデルGPT-5を発表。推論能力が大幅に向上し..."` |
 | `key_points` | string[] | ✅ | この記事が伝えたいこと（最大3件・各40文字以内）。内容が薄い場合は1〜2件、本文取得不可時は空配列 | `["推論能力が大幅に向上", "コンテキスト長が200万トークンに拡大", "SWE-benchで85%を達成"]` |
-| `translation_ja` | string \| null | ✅ | 記事本文の全文日本語翻訳（markdown形式）。本文取得失敗時は `null` | 下記参照 |
+| `translation_ja` | string \| null | ✅ | 日本語でまとめた記事本文（markdown形式、2000字以内）。本文取得失敗時は `null` | 下記参照 |
 | `category` | string | ✅ | `"ニュース"` / `"研究"` / `"活用事例"` / `"ツール"` | `"ニュース"` |
 | `importance` | number | ✅ | 1〜5の整数（5が最重要） | `5` |
 | `url` | string | ✅ | 元記事URL（`http://` or `https://` で始まる） | `"https://openai.com/blog/gpt-5"` |
