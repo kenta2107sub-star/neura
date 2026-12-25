@@ -1,4 +1,4 @@
-"""配信した記事のタイトルを、Apple の通知サーバー（APNs）経由で iPhone のアプリに知らせる。
+"""配信した記事の見出しを、Apple の通知サーバー（APNs）経由で iPhone のアプリに知らせる。
 
 ``/tmp/neura_summarized.json`` を読む。設定が1つでも欠けていれば、送らずに正常終了する。
 署名は openssl、通信は curl で行う（Python の標準機能は HTTP/2 と ES256 に対応していないため）。
@@ -22,6 +22,9 @@ HOST = "https://api.sandbox.push.apple.com"
 SETTINGS = ("APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "APNS_TOPIC", "APNS_DEVICE_TOKEN")
 PAYLOAD_LIMIT = 4096
 EXPIRES_AFTER = 6 * 60 * 60
+HEADLINE_MAX = 20
+# notify.py と同じ絵文字
+CATEGORY_EMOJI = {"ニュース": "🗞️", "研究": "🔬", "活用事例": "💡", "ツール": "🛠️"}
 RETRY_WAITS = (5, 20)
 RETRY_STATUSES = (429, 500, 503)
 BAD_ADDRESS_REASONS = ("BadDeviceToken", "Unregistered")
@@ -36,15 +39,23 @@ def load_json(path: str):
         return json.load(f)
 
 
+def _line(article: dict) -> str:
+    """分野の絵文字と見出し。見出しがないか、1行に収まらない長さなら、記事のタイトルを使う。"""
+    headline = " ".join(str(article.get("headline_ja") or "").split())
+    if not headline or len(headline) > HEADLINE_MAX:
+        headline = " ".join(article["title_ja"].split())
+    return f"{CATEGORY_EMOJI.get(article.get('category', ''), '📄')} {headline}"
+
+
 def build_payload(articles: list[dict]) -> bytes:
-    """重要度の高い順にタイトルを並べる。上限を超える分は、後ろのタイトルから省く。"""
+    """重要度の高い順に見出しを並べる。上限を超える分は、後ろから省く。"""
     ordered = sorted(articles, key=lambda a: a.get("importance", 0), reverse=True)
-    lines = [f"{i}. {' '.join(a['title_ja'].split())}" for i, a in enumerate(ordered, 1)]
+    lines = [_line(article) for article in ordered]
     for count in range(len(lines), -1, -1):
         payload = json.dumps({"aps": {
             "alert": {"title": f"今日の記事 {len(lines)}本", "body": "\n".join(lines[:count])},
             "sound": "default",
-            # アプリの拡張機能が、届いたときに今日の用語を見出しに加える
+            # アプリの拡張機能が、届いたときに今日の用語を加える
             "mutable-content": 1,
         }}, ensure_ascii=False).encode()
         if len(payload) <= PAYLOAD_LIMIT:

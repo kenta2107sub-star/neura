@@ -74,10 +74,19 @@ def _der_number(raw):
     return bytes([2, len(number)]) + number
 
 
-def test_titles_are_ordered_by_importance():
-    articles = [{"title_ja": "低い", "importance": 2}, {"title_ja": "高い\n記事", "importance": 5},
-                {"title_ja": "同じ低さ", "importance": 2}]
-    assert _alert(articles) == {"title": "今日の記事 3本", "body": "1. 高い 記事\n2. 低い\n3. 同じ低さ"}
+def test_headlines_are_ordered_by_importance():
+    articles = [{"title_ja": "低い", "importance": 2, "category": "ニュース"},
+                {"title_ja": "長い題名", "headline_ja": "高い\n記事", "importance": 5, "category": "研究"},
+                {"title_ja": "同じ低さ", "importance": 2, "category": "活用事例"},
+                {"title_ja": "最後", "importance": 1, "category": "ツール"}]
+    assert _alert(articles) == {"title": "今日の記事 4本", "body": "🔬 高い 記事\n🗞️ 低い\n💡 同じ低さ\n🛠️ 最後"}
+
+
+@pytest.mark.parametrize("headline, shown", [
+    ("あ" * 20, "あ" * 20), ("あ" * 21, "記事の題名"), (" \n", "記事の題名"), (None, "記事の題名"),
+])
+def test_title_is_used_when_the_headline_does_not_fit(headline, shown):
+    assert _alert([{"title_ja": "記事の題名", "headline_ja": headline}])["body"] == f"📄 {shown}"
 
 
 def test_extension_can_change_the_notice():
@@ -91,7 +100,7 @@ def test_long_titles_are_dropped_from_the_end():
     assert len(payload) <= push.PAYLOAD_LIMIT
     alert = json.loads(payload)["aps"]["alert"]
     assert alert["title"] == "今日の記事 8本"
-    assert alert["body"].startswith("1. 0長") and 0 < len(alert["body"].split("\n")) < 8
+    assert alert["body"].startswith("📄 0長") and 0 < len(alert["body"].split("\n")) < 8
 
 
 def test_short_numbers_in_the_signature_are_padded():
@@ -130,7 +139,7 @@ def test_sends_to_the_development_server(ready, curl, capsys):
     assert f'url = "https://api.sandbox.push.apple.com/3/device/{ADDRESS}"' in config
     assert 'header = "apns-topic: com.example.neura"' in config
     assert 'header = "apns-push-type: alert"' in config
-    assert calls[0]["payload"]["aps"]["alert"]["body"] == "1. 記事A"
+    assert calls[0]["payload"]["aps"]["alert"]["body"] == "📄 記事A"
     assert "通知を送った" in capsys.readouterr().out
     assert not ready.exists()
 

@@ -83,7 +83,7 @@ key_points含む・6000字超過時は     docs/data/index.json 更新
 
 [daily.yml：archive.py の後] 失敗してもワークフローは成功にする
         ↓
-[push.py：FR-13] 記事のタイトル → APNs（開発用サーバー） → [iOS アプリ]
+[push.py：FR-13] 記事の見出し → APNs（開発用サーバー） → [iOS アプリ]
         │        Secrets が1つでも欠けていれば送らない
         ↓
 [learn.py：FR-10・FR-11]
@@ -164,7 +164,7 @@ neura/                                    ← プロジェクトルート
 │   ├── summarize.py                      # FR-02：config の gemini_prompt/genres を読み、Gemini Flash APIで日本語要約・カテゴリ分類・ジャンル絞込み
 │   ├── notify.py                         # FR-03：Discord Webhookでサマリー送信（key_points・6000字切り詰め対応）
 │   ├── archive.py                        # FR-04：JSONファイル生成・index.json更新・gitコミット
-│   ├── push.py                           # FR-13：記事のタイトルを iPhone のアプリに通知
+│   ├── push.py                           # FR-13：記事の見出しを iPhone のアプリに通知
 │   ├── remind.py                         # FR-08：前日データの存在確認・未読リマインド送信
 │   ├── weekly_digest.py                  # FR-09：直近7日分の集計・週次サマリー送信
 │   ├── gemini_client.py                  # モデル名・JSON生成・上限の検知・呼び出し回数の管理
@@ -202,7 +202,7 @@ neura/                                    ← プロジェクトルート
 | `scripts/summarize.py` | `collect.py` の出力を受け取り Gemini Flash API を2段階で呼び出す。Stage 1: 冒頭700文字で最大10件を選定（URLリスト返却）。Stage 2: 選定記事のみ `config.gemini_prompt` で翻訳・要約・カテゴリ・重要度・`key_points`を生成。スロット設定のジャンルフィルタ・件数上限を適用して `/tmp/neura_summarized.json` に保存 |
 | `scripts/notify.py` | `summarize.py` の出力をDiscord Embed形式（`key_points`箇条書き含む）に変換してWebhook POSTする。全embed合計が6,000字を超える場合は`importance`昇順に`key_points`を削って調整する。エラー時はログ出力のみ |
 | `scripts/archive.py` | `summarize.py` の出力を `docs/data/{date}_{hour}.json`（JST時刻付き。1配信スロット1ファイル）に書き出し・`index.json` を全日次JSONから作り直し・`git commit & push` する |
-| `scripts/push.py` | FR-13：`summarize.py` の出力から記事のタイトルを取り出し、APNs へ1通送る。署名は `openssl`、通信は `curl` に任せ、Pythonの依存は増やさない。設定がなければ送らない |
+| `scripts/push.py` | FR-13：`summarize.py` の出力から記事の見出しを取り出し、APNs へ1通送る。署名は `openssl`、通信は `curl` に任せ、Pythonの依存は増やさない。設定がなければ送らない |
 | `scripts/remind.py` | FR-08：JST基準の前日日付で `docs/data/index.json` の `digests` に前日分のエントリが存在するか確認し、存在する場合のみDiscordへ簡易リマインド1通をPOSTする |
 | `scripts/weekly_digest.py` | FR-09：`docs/data/index.json` からJST基準で直近7日分の `digests` エントリを抽出し、各 `file` キーが指す `docs/data/{file}.json` を集計して件数・カテゴリ内訳・`importance`上位5件をDiscord Embedで送信する |
 | `scripts/gemini_client.py` | モデル名 `gemini-3.5-flash-lite`、JSONの生成、HTTP 429の検知（`QuotaExceeded`）、1回の実行で使える呼び出し回数（`CallBudget`）、`</資料>` の除去 |

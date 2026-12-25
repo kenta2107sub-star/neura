@@ -299,6 +299,7 @@ neura/
 | `generated_at` | string | `"2026-06-18T04:00:00Z"` | 生成日時（UTC） |
 | `articles` | Article[] | 下記参照 | 記事オブジェクトの配列 |
 | `articles[].title_ja` | string | `"OpenAI、GPT-5を正式リリース"` | 日本語タイトル（30文字以内） |
+| `articles[].headline_ja` | string | `"GPT-5が正式リリース"` | 通知用の短い見出し（15文字以内）。画面には出さない |
 | `articles[].summary_ja` | string | `"OpenAIが次世代モデルGPT-5を発表。推論能力が大幅に向上し..."` | 日本語要約（150文字以内） |
 | `articles[].key_points` | string[] | `["推論能力が大幅に向上", "コンテキスト長が200万トークンに拡大", "SWE-benchで85%を達成"]` | 伝えたいこと（最大3件） |
 | `articles[].category` | string | `"ニュース"` | `"ニュース"` / `"研究"` / `"活用事例"` / `"ツール"` |
@@ -455,6 +456,7 @@ neura/
 | フィールド名 | 型 | 必須 | 説明 | ダミー値の例 |
 |---|---|---|---|---|
 | `title_ja` | string | ✅ | 日本語タイトル（30文字以内） | `"OpenAI、GPT-5を正式リリース"` |
+| `headline_ja` | string | - | iPhone への通知用の短い見出し（15文字以内）。欠けることがある | `"GPT-5が正式リリース"` |
 | `summary_ja` | string | ✅ | 日本語要約（80文字以内） | `"OpenAIが次世代モデルGPT-5を発表。推論能力が大幅に向上し..."` |
 | `key_points` | string[] | ✅ | この記事が伝えたいこと（最大3件・各40文字以内）。内容が薄い場合は1〜2件、本文取得不可時は空配列 | `["推論能力が大幅に向上", "コンテキスト長が200万トークンに拡大", "SWE-benchで85%を達成"]` |
 | `translation_ja` | string \| null | ✅ | 記事本文の全文日本語翻訳（markdown形式）。本文取得失敗時は `null` | 下記参照 |

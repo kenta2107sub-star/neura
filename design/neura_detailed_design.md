@@ -70,6 +70,7 @@
   "articles": [
     {
       "title_ja": "OpenAI、GPT-5を正式リリース",
+      "headline_ja": "GPT-5が正式リリース",
       "summary_ja": "OpenAIが次世代モデルGPT-5を発表。推論能力が大幅に向上し...",
       "key_points": ["推論能力が大幅に向上", "コンテキスト長が200万トークンに拡大", "SWE-benchで85%を達成"],
       "translation_ja": "## OpenAI、GPT-5を正式リリース\n\nOpenAIは本日...\n\n```python\nclient.chat...\n```",
@@ -96,6 +97,7 @@
 | フィールド | 型 | 必須 | 制約 | 説明 |
 |---|---|---|---|---|
 | `title_ja` | `string` | ✅ | 30文字以内 | 日本語タイトル（英語記事は翻訳済み） |
+| `headline_ja` | `string` | - | 15文字以内（指示。超えることがある） | iPhone への通知用の見出し。2026-12-25 以前の記事にはない |
 | `summary_ja` | `string` | ✅ | 150文字以内 | 日本語要約 |
 | `key_points` | `string[]` | ✅ | 最大3件・各40文字以内 | 伝えたいこと。内容が薄い場合は1〜2件、本文取得不可時は空配列 |
 | `translation_ja` | `string \| null` | ✅ | markdown形式 | 全文日本語翻訳。本文取得失敗時は `null` |
@@ -638,6 +640,8 @@ def main():
             properties={
                 "url": types.Schema(type=types.Type.STRING),
                 "title_ja": types.Schema(type=types.Type.STRING),
+                # 必須にしない。15文字以内などの指示は description に書く
+                "headline_ja": types.Schema(type=types.Type.STRING, description="..."),
                 "summary_ja": types.Schema(type=types.Type.STRING),
                 "key_points": types.Schema(
                     type=types.Type.ARRAY,
@@ -669,7 +673,7 @@ def main():
     # ── Stage 2: 選定記事のみ翻訳・要約 ──────────────────────────────
     # response_schema を指定することで category が必ず enum 4値のいずれかになる
     result = _call_gemini_json(client, build_prompt(selected, config["gemini_prompt"]), types, response_schema=article_schema)
-    # [{url, title_ja, summary_ja, key_points, translation_ja, category, importance}, ...]
+    # [{url, title_ja, headline_ja, summary_ja, key_points, translation_ja, category, importance}, ...]
 
     # カテゴリ正規化（念のため英語・日本語バリエーションをマッピング）
     for r in result:
@@ -709,26 +713,20 @@ Stage 1選定結果が0件の場合はそのまま既存の `result_sorted` を�
 #### `_call_gemini` ヘルパー（APIリトライ共通化）
 
 API例外のみリトライ対象。JSONパース失敗はリトライしない（→ `_call_gemini_json` を使う）。
+記事の補充では `waits=BACKFILL_RETRY_WAITS`（60秒×4）を渡す。補充が失敗しても、選出済みの記事があれば `main()` が処理を続ける。
 
 ```python
-def _call_gemini(client, prompt: str, types, response_schema=None, timeout: int = GEMINI_TIMEOUT_SELECT) -> str:
-    """最大5回・60秒間隔。全失敗時は sys.exit(1)。"""
-    for attempt in range(1, 6):
+def _call_gemini(client, prompt, types, response_schema=None, timeout=30, waits=RETRY_WAITS) -> str:
+    """間隔を延ばしながら最大7回試す。全失敗時は sys.exit(1)。"""
+    for attempt, wait in enumerate((*waits, None), 1):   # RETRY_WAITS = (60, 120, 240, 480, 600, 600)
         try:
-            response = client.models.generate_content(
-                model=MODEL_NAME,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=response_schema,
-                    max_output_tokens=32768,
-                    http_options=types.HttpOptions(timeout=timeout * 1000),  # ミリ秒指定
-                ),
-            )
-            return response.text
-        except Exception:
-            if attempt < 5:
-                time.sleep(60)
+            return client.models.generate_content(...).text
+        except Exception as e:
+            if wait is None or _is_permanent(e):          # 4xx（408・429 を除く）は待たない
+                break
+            if time.monotonic() - STARTED_AT + wait > RETRY_LIMIT:   # 起動から40分
+                break
+            time.sleep(wait)
     sys.exit(1)
 ```
 
@@ -896,7 +894,8 @@ GeminiのStage 2出力は信頼しない。`normalize_url()` をキーに、Stag
 | 状況 | 挙動 |
 |---|---|
 | `GEMINI_API_KEY` 未設定 | `[ERROR] GEMINI_API_KEY is not set` をログ出力してexit(1) |
-| Gemini API 失敗（例外） | `[WARN]` をログ出力して60秒待機後リトライ（最大5回）。5回失敗で exit(1) |
+| Gemini API 失敗（例外） | `[WARN]` をログ出力し、1・2・4・8・10・10分と待って最大7回試す。起動から40分を超えて待たない。待っても直らない失敗（4xx。408・429を除く）はすぐ exit(1) |
+| 記事の補充の失敗 | 60秒間隔で最大5回試す。それでも失敗したら `[WARN]` をログ出力し、選出済みの記事で続ける。1件もなければ exit(1) |
 | JSONパース失敗（Stage 2） | `[WARN]` をログ出力して30秒待機後リトライ（最大3回）。3回連続失敗で exit(1) |
 | Gemini が非標準カテゴリを返却 | `response_schema` の enum 制約により発生しにくい。それでも非標準値が来た場合は `normalize_category` でマッピング。未知値は `[WARN]` ログ出力後 `select_articles` でフィルタ |
 | Gemini が同じ URL を重複返却 | URL 正規化後に先着1件のみ残して除去（`[WARN] Gemini重複 N件を除去`） |
@@ -1188,7 +1187,8 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 
 ```
 環境変数5つがそろっているか確かめる（欠けていれば正常終了）
-  → build_payload：重要度の高い順（同じなら元の順）にタイトルを並べ、4,096バイトに収める
+  → build_payload：重要度の高い順（同じなら元の順）に「分野の絵文字＋見出し」を並べ、4,096バイトに収める
+     見出しは headline_ja。ないか20文字を超えれば title_ja を使う
   → make_token：{"alg":"ES256","kid":鍵の番号} と {"iss":チームID,"iat":今} を openssl で署名する
      openssl の署名（DER）を、r と s を32バイトずつ並べた形に直す
   → send_once：curl の HTTP/2 で送る。失敗の種類により、5秒後と20秒後に送り直す
@@ -1197,7 +1197,7 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 送る内容は次の形。`mutable-content` があると、アプリの拡張機能が届いた通知を書き換えられる。
 
 ```json
-{"aps": {"alert": {"title": "今日の記事 4本", "body": "1. …\n2. …"}, "sound": "default", "mutable-content": 1}}
+{"aps": {"alert": {"title": "今日の記事 4本", "body": "💡 …\n🔬 …"}, "sound": "default", "mutable-content": 1}}
 ```
 
 - ヘッダーは `apns-topic`、`apns-push-type: alert`、`apns-priority: 10`、`apns-expiration`（6時間後）、`apns-collapse-id`。送り直しても `apns-collapse-id` が同じなので、2つ並ばない
@@ -1686,6 +1686,7 @@ class CollectedArticle(TypedDict):
 
 class Article(TypedDict):
     title_ja: str
+    headline_ja: NotRequired[str]  # iPhone への通知用の短い見出し
     summary_ja: str
     key_points: list[str]  # 最大3件。内容が薄い記事は1〜2件、本文取得不可時は空配列
     translation_ja: Optional[str]
@@ -1718,6 +1719,7 @@ class DigestIndex(TypedDict):
 /**
  * @typedef {Object} Article
  * @property {string} title_ja
+ * @property {string} [headline_ja]  - iPhone への通知用。画面では使わない
  * @property {string} summary_ja
  * @property {string[]} key_points  - 伝えたいこと（最大3件）。過去データには存在しない場合あり
  * @property {string|null} translation_ja  - markdown形式。取得失敗時はnull
@@ -1886,7 +1888,7 @@ jobs:
 | ERR-02 | FR-05 | フロントエンド | 存在しない `?date=` を指定 | SCR-02にエラーメッセージ＋「← 一覧に戻る」を表示 |
 | ERR-03 | FR-05 | フロントエンド | 当日13時前にアクセス（JSONがまだ存在しない） | ERR-02と同じメッセージを表示 |
 | ERR-04 | FR-01 | `collect.py` | 全収集ソースが失敗 | `[ERROR] All sources failed` をログ出力してexit(1) |
-| ERR-05 | FR-02 | `summarize.py` | Gemini APIタイムアウト（最大5回試行後exit(1)）・JSONパース失敗（Stage 2で最大3回リトライ後exit(1)） | `[ERROR]` をログ出力してexit(1)、Discord通知なし |
+| ERR-05 | FR-02 | `summarize.py` | Gemini APIタイムアウト（最大7回・起動から40分まで試した後exit(1)）・JSONパース失敗（Stage 2で最大3回リトライ後exit(1)） | `[ERROR]` をログ出力してexit(1)、Discord通知なし |
 | ERR-06 | FR-03 | `notify.py` | Discord Webhook失敗 | `[ERROR]` をログ出力してexit(1) |
 | ERR-07 | FR-04 | `archive.py` | gitコミット失敗 | `[ERROR]` をログ出力してexit(1) |
 | ERR-08 | FR-06 | フロントエンド（SCR-04） | GitHub API 401（PAT認証失敗） | バナー表示：`"GitHub PATの認証に失敗しました。PATが正しいか確認してください。"` |
