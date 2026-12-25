@@ -140,7 +140,7 @@ def canonicalize_model_results(
             continue
 
         normalized = dict(item)
-        for field in ("title_ja", "summary_ja", "translation_ja"):
+        for field in ("title_ja", "headline_ja", "summary_ja", "translation_ja"):
             if isinstance(normalized.get(field), str):
                 normalized[field] = normalized[field].replace("\\n", "\n")
         if isinstance(normalized.get("key_points"), list):
@@ -279,6 +279,13 @@ def main() -> None:
             properties={
                 "url": types.Schema(type=types.Type.STRING),
                 "title_ja": types.Schema(type=types.Type.STRING),
+                # 必須にしない。欠けた記事は、通知で title_ja を使う
+                "headline_ja": types.Schema(
+                    type=types.Type.STRING,
+                    description="スマートフォンの通知に1行で出す日本語の見出し。15文字以内。"
+                                "何の話か分かる製品名や話題を先に書く。絵文字と句点は使わない。"
+                                "例：「AIコーディング環境の最適解」",
+                ),
                 "summary_ja": types.Schema(type=types.Type.STRING),
                 "key_points": types.Schema(
                     type=types.Type.ARRAY,

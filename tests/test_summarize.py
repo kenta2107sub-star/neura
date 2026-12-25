@@ -117,7 +117,7 @@ def test_canonicalize_model_results_keeps_only_selected_source_urls(capsys):
 def test_canonicalize_model_results_deduplicates_and_normalizes_newlines():
     selected = [_collected(url="https://example.com/article")]
     raw = [
-        {"url": "https://example.com/article", "title_ja": "題\\n名", "summary_ja": "要約",
+        {"url": "https://example.com/article", "title_ja": "題\\n名", "headline_ja": "見\\n出し", "summary_ja": "要約",
          "key_points": ["点\\n1"], "translation_ja": "本文\\n", "category": "News", "importance": 5},
         {"url": "https://example.com/article/", "title_ja": "重複", "summary_ja": "要約",
          "key_points": [], "translation_ja": None, "category": "ニュース", "importance": 5},
@@ -127,6 +127,7 @@ def test_canonicalize_model_results_deduplicates_and_normalizes_newlines():
 
     assert len(result) == 1
     assert result[0]["title_ja"] == "題\n名"
+    assert result[0]["headline_ja"] == "見\n出し"
     assert result[0]["key_points"] == ["点\n1"]
     assert result[0]["translation_ja"] == "本文\n"
     assert result[0]["category"] == "ニュース"

@@ -71,6 +71,7 @@
   "articles": [
     {
       "title_ja": "OpenAI、GPT-5を正式リリース",
+      "headline_ja": "GPT-5が正式リリース",
       "summary_ja": "OpenAIが次世代モデルGPT-5を発表。推論能力が大幅に向上し...",
       "key_points": ["推論能力が大幅に向上", "コンテキスト長が200万トークンに拡大", "SWE-benchで85%を達成"],
       "translation_ja": "## OpenAI、GPT-5を正式リリース\n\nOpenAIは本日...\n\n```python\nclient.chat...\n```",
@@ -97,6 +98,7 @@
 | フィールド | 型 | 必須 | 制約 | 説明 |
 |---|---|---|---|---|
 | `title_ja` | `string` | ✅ | 30文字以内 | 日本語タイトル（英語記事は翻訳済み） |
+| `headline_ja` | `string` | - | 15文字以内（指示。超えることがある） | iPhone への通知用の見出し。2026-12-25 以前の記事にはない |
 | `summary_ja` | `string` | ✅ | 150文字以内 | 日本語要約 |
 | `key_points` | `string[]` | ✅ | 最大3件・各40文字以内 | 伝えたいこと。内容が薄い場合は1〜2件、本文取得不可時は空配列 |
 | `translation_ja` | `string \| null` | ✅ | markdown形式 | 全文日本語翻訳。本文取得失敗時は `null` |
@@ -566,6 +568,8 @@ def main():
             properties={
                 "url": types.Schema(type=types.Type.STRING),
                 "title_ja": types.Schema(type=types.Type.STRING),
+                # 必須にしない。15文字以内などの指示は description に書く
+                "headline_ja": types.Schema(type=types.Type.STRING, description="..."),
                 "summary_ja": types.Schema(type=types.Type.STRING),
                 "key_points": types.Schema(
                     type=types.Type.ARRAY,
@@ -597,7 +601,7 @@ def main():
     # ── Stage 2: 選定記事のみ翻訳・要約 ──────────────────────────────
     # response_schema を指定することで category が必ず enum 4値のいずれかになる
     result = _call_gemini_json(client, build_prompt(selected, config["gemini_prompt"]), types, response_schema=article_schema)
-    # [{url, title_ja, summary_ja, key_points, translation_ja, category, importance}, ...]
+    # [{url, title_ja, headline_ja, summary_ja, key_points, translation_ja, category, importance}, ...]
 
     # カテゴリ正規化（念のため英語・日本語バリエーションをマッピング）
     for r in result:
@@ -1047,7 +1051,8 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 
 ```
 環境変数5つがそろっているか確かめる（欠けていれば正常終了）
-  → build_payload：重要度の高い順（同じなら元の順）にタイトルを並べ、4,096バイトに収める
+  → build_payload：重要度の高い順（同じなら元の順）に「分野の絵文字＋見出し」を並べ、4,096バイトに収める
+     見出しは headline_ja。ないか20文字を超えれば title_ja を使う
   → make_token：{"alg":"ES256","kid":鍵の番号} と {"iss":チームID,"iat":今} を openssl で署名する
      openssl の署名（DER）を、r と s を32バイトずつ並べた形に直す
   → send_once：curl の HTTP/2 で送る。失敗の種類により、5秒後と20秒後に送り直す
@@ -1056,7 +1061,7 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 送る内容は次の形。`mutable-content` があると、アプリの拡張機能が届いた通知を書き換えられる。
 
 ```json
-{"aps": {"alert": {"title": "今日の記事 4本", "body": "1. …\n2. …"}, "sound": "default", "mutable-content": 1}}
+{"aps": {"alert": {"title": "今日の記事 4本", "body": "💡 …\n🔬 …"}, "sound": "default", "mutable-content": 1}}
 ```
 
 - ヘッダーは `apns-topic`、`apns-push-type: alert`、`apns-priority: 10`、`apns-expiration`（6時間後）、`apns-collapse-id`。送り直しても `apns-collapse-id` が同じなので、2つ並ばない
@@ -1545,6 +1550,7 @@ class CollectedArticle(TypedDict):
 
 class Article(TypedDict):
     title_ja: str
+    headline_ja: NotRequired[str]  # iPhone への通知用の短い見出し
     summary_ja: str
     key_points: list[str]  # 最大3件。内容が薄い記事は1〜2件、本文取得不可時は空配列
     translation_ja: Optional[str]
@@ -1574,6 +1580,7 @@ class DigestIndex(TypedDict):
 /**
  * @typedef {Object} Article
  * @property {string} title_ja
+ * @property {string} [headline_ja]  - iPhone への通知用。画面では使わない
  * @property {string} summary_ja
  * @property {string[]} key_points  - 伝えたいこと（最大3件）。過去データには存在しない場合あり
  * @property {string|null} translation_ja  - markdown形式。取得失敗時はnull
