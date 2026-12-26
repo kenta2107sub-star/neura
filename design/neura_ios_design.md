@@ -1,7 +1,7 @@
 # Neura iOS アプリ 設計書
 
 > **状態**：承認済み（2026-12-23。画面の見た目と記事の読み方の変更は 2026-12-24、記事の画面とプッシュ通知の変更は 2026-12-25、絵と文字の量の変更は 2026-12-26。対象は 3、8-1〜8-4、8-7、8-8、9）
-> **実装計画**：`design/plans/2026-12-23-neura-learning-data.md`、`design/plans/2026-12-23-neura-ios-app.md`、`design/plans/2026-12-24-neura-ios-cards.md`
+> **実装計画**：`design/plans/2026-12-23-neura-learning-data.md`、`design/plans/2026-12-23-neura-ios-app.md`、`design/plans/2026-12-24-neura-ios-cards.md`、`design/plans/2026-12-26-neura-ios-pictures.md`
 > **作成日**：2026-12-23
 > **対象**：iOS アプリの新規作成、用語データの追加、OSS の使い方の追加、Web サイトと Discord 通知の停止
 > **表記**：【決定】はユーザーが選んだ内容。【提案】は設計時に補った内容で、承認時に変更できる。
