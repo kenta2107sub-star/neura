@@ -45,8 +45,8 @@ struct MiniTermCard: View {
 
     private func picture(_ status: TermStatus) -> some View {
         let palette = FieldPalette(field)
-        return TermArt(field: field, status: status)
-            .aspectRatio(FieldArt.ratio, contentMode: .fit)
+        return TermArt(term: term, isShadow: status == .unlearned)
+            .aspectRatio(TermArt.ratio, contentMode: .fit)
             // 文字が大きいときはカードの幅も広い。絵柄まで大きくすると、名前が画面の外に出る
             .frame(height: typeSize.isAccessibilitySize ? 120 : nil)
             .frame(maxWidth: .infinity)

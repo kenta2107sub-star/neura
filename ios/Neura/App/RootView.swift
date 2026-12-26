@@ -9,6 +9,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(NoticeSettings.self) private var notice
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
 
     private let calendarDayChanged = NotificationCenter.default
         .publisher(for: .NSCalendarDayChanged)
@@ -37,6 +38,7 @@ struct RootView: View {
             if let terms { SharedTerms.save(terms) }
         }
         .saveErrorAlert()
+        .environment(\.pictureStyle, PictureStyle(colorScheme))
     }
 
     private func update() {

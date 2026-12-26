@@ -1,7 +1,7 @@
 import NeuraCore
 import SwiftUI
 
-/// 用語の画面の一番上のカード。未学習の間は、絵柄の代わりに「？」を出す。
+/// 用語の画面の一番上のカード。
 @MainActor
 struct TermHeader: View {
     let term: Term
@@ -10,10 +10,10 @@ struct TermHeader: View {
 
     var body: some View {
         TermCardFrame {
-            TermArt(field: field, status: status)
+            TermArt(term: term)
                 // 文字が大きいときは、絵柄を低くして用語名を画面に残す
-                .aspectRatio(368 / (typeSize.isAccessibilitySize ? 120 : 210), contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: FieldArt.cardRadius))
+                .aspectRatio(368 / (typeSize.isAccessibilitySize ? 120 : 230), contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: TermArt.cardRadius))
             VStack(alignment: .leading, spacing: 8) {
                 TermNameText(name: term.name, isProminent: true)
                     .foregroundStyle(FieldPalette(field).title)

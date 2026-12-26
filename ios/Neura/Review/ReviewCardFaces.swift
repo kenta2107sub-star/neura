@@ -22,7 +22,7 @@ struct ReviewCardFront: View {
                     // 文字が大きいときは、絵柄を低くして用語名を画面に残す
                     .aspectRatio(typeSize.isAccessibilitySize ? 368 / 120 : FieldArt.ratio, contentMode: .fit)
                     .fixedSize(horizontal: false, vertical: true)
-                    .clipShape(RoundedRectangle(cornerRadius: FieldArt.cardRadius))
+                    .clipShape(RoundedRectangle(cornerRadius: TermArt.cardRadius))
                 Spacer(minLength: 16)
                 TermNameText(name: term.name)
                     .foregroundStyle(FieldPalette(field).title)
@@ -99,11 +99,11 @@ private struct ReviewNameBand: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             // 文字が大きいときは、用語名に幅を使う
             if !typeSize.isAccessibilitySize {
-                FieldArt(field: field).frame(width: 136, height: 96)
+                TermArt(term: term).frame(width: 136, height: 96)
             }
         }
         .frame(minHeight: 96)
-        .background(FieldPalette(field).fill, in: RoundedRectangle(cornerRadius: FieldArt.cardRadius))
-        .clipShape(RoundedRectangle(cornerRadius: FieldArt.cardRadius))
+        .background(FieldPalette(field).fill, in: RoundedRectangle(cornerRadius: TermArt.cardRadius))
+        .clipShape(RoundedRectangle(cornerRadius: TermArt.cardRadius))
     }
 }

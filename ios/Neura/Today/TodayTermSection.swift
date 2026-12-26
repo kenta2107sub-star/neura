@@ -32,10 +32,10 @@ private struct TodayTermCard: View {
 
     var body: some View {
         TermCardFrame {
-            FieldArt(field: TermField(field: term.field))
+            TermArt(term: term)
                 // 文字が大きいときは、絵柄を低くして用語名を画面に残す
                 .aspectRatio(368 / (typeSize.isAccessibilitySize ? 120 : 230), contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: FieldArt.cardRadius))
+                .clipShape(RoundedRectangle(cornerRadius: TermArt.cardRadius))
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
                     TodayTermName(term: term)

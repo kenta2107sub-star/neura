@@ -65,8 +65,8 @@ private struct TermPeekHeader: View {
     private var status: TermStatus { model.status(of: term.id) }
 
     private var picture: some View {
-        TermArt(field: field, status: status)
-            .frame(width: 120, height: 82)
+        TermArt(term: term)
+            .frame(width: 128, height: 80)
             .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 

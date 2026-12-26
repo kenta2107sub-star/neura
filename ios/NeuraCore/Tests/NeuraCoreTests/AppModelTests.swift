@@ -414,6 +414,24 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
         }
     }
 
+    @Test func collectedTermsFeedTheShelfAndTheReviewRow() async throws {
+        try await withApp { app in
+            await app.model.refresh(force: false)
+            let total = app.model.terms.count
+            // テストの用語の分野は、どれも知らない名前
+            #expect(app.model.fieldProgress(.basics).collected == 0 && app.model.fieldProgress(.basics).total == total)
+            #expect(app.model.showcaseTerm == nil && app.model.upcomingReviewTerms.isEmpty)
+            app.model.addToReview("RAG")
+            #expect(app.model.fieldProgress(.basics).collected == 1)
+            #expect(app.model.fieldProgress(.data).total == 0)
+            #expect(app.model.showcaseTerm?.id == "RAG")
+            #expect(app.model.upcomingReviewTerms.map(\.id) == ["RAG"])
+            #expect(app.model.reviewedToday.isEmpty)
+            app.model.answer(.remembered, for: "RAG")
+            #expect(app.model.reviewedToday.map(\.id) == ["RAG"])
+        }
+    }
+
     @Test func termsAreFoundByID() async throws {
         let specs = [TermSpec(id: "RAG", order: 1, related: ["MoE", "消えた用語", "RAG", "ROS", "MoE"]), ros, moe]
         try await withApp(specs) { app in

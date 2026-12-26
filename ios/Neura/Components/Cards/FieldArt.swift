@@ -65,14 +65,3 @@ struct UnknownArt: View {
         .accessibilityHidden(true)
     }
 }
-
-/// 用語の絵柄。未学習の間は「？」にする。大きさは `FieldArt` と同じように決める。
-@MainActor
-struct TermArt: View {
-    let field: TermField
-    let status: TermStatus
-
-    var body: some View {
-        if status == .unlearned { UnknownArt(field: field) } else { FieldArt(field: field) }
-    }
-}

@@ -22,7 +22,7 @@ struct CoverStory: View {
                 CoverText(article: article, isLarge: true)
                     .frame(maxWidth: .infinity, minHeight: 400, alignment: .bottomLeading)
                     .background {
-                        CoverArt(article: article.article, focus: UnitPoint(x: 0.56, y: 0.42))
+                        StoryArt(article: article, place: 0.3)
                             .bottomShade()
                             .overlay(alignment: .top) { BarShade().frame(height: topInset + 24) }
                             .padding(.top, -topInset)
@@ -32,7 +32,7 @@ struct CoverStory: View {
                 CoverText(article: article, isLarge: false)
                     .frame(maxWidth: .infinity, minHeight: 230, alignment: .bottomLeading)
                     .background {
-                        CoverArt(article: article.article, focus: UnitPoint(x: 0.6, y: 0.36)).bottomShade()
+                        StoryArt(article: article, place: 0).bottomShade()
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .contentShape(RoundedRectangle(cornerRadius: 20))

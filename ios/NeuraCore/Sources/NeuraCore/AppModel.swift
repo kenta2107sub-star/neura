@@ -17,6 +17,7 @@ public struct TodayPick: Sendable, Equatable {
     public private(set) var terms: [Term] = []
     public private(set) var glossary = TermGlossary(terms: [])
     public private(set) var matcher = TermMatcher(terms: [])
+    public private(set) var articlePictures = ArticlePictures()
     /// 内容を読み込むたびに変わる。内容から計算した結果を、作り直すかの判断に使う。
     public private(set) var contentVersion = 0
     /// 内容を最後に更新できた日時。
@@ -101,7 +102,7 @@ public struct TodayPick: Sendable, Equatable {
     /// 今日の用語に「覚える」か「もう知っている」を押した後の文面。押す前は `nil`。
     public var todayResultText: String? {
         guard let todayPick, todayPick.isResolved else { return nil }
-        return status(of: todayPick.term.id) == .reviewing ? "明日から復習に出ます" : "復習には出しません"
+        return status(of: todayPick.term.id) == .reviewing ? "明日、復習に出ます" : "復習には出しません"
     }
 
     /// 通知に載せる用語。内容を読み込むまで `nil`。
@@ -118,6 +119,25 @@ public struct TodayPick: Sendable, Equatable {
     /// 今日より後で、次に復習がある日。
     public var nextReviewDay: DayKey? {
         ReviewScheduler.nextDue(states: reviewStates, available: Set(termsByID.keys), after: today)
+    }
+
+    /// 次に復習がある日に出る用語。出す順。
+    public var upcomingReviewTerms: [Term] {
+        guard let day = nextReviewDay else { return [] }
+        return ReviewScheduler.queue(states: reviewStates, available: Set(termsByID.keys), on: day)
+            .compactMap { termsByID[$0] }
+    }
+
+    /// 今日、復習で答えた用語。
+    public var reviewedToday: [Term] {
+        terms.filter { reviewStates[$0.id]?.lastReviewed == today }
+    }
+
+    /// 集めたカードから、日付で決まる1枚。新しい用語がない日に出す。
+    public var showcaseTerm: Term? {
+        let collected = terms.filter { status(of: $0.id) != .unlearned }.sorted { $0.id < $1.id }
+        guard !collected.isEmpty else { return nil }
+        return collected[Int(ArticlePictures.seed(for: today.description) % UInt64(collected.count))]
     }
 
     public var reviewSummary: ReviewSummary {
@@ -163,6 +183,12 @@ public struct TodayPick: Sendable, Equatable {
         terms.filter { status(of: $0.id) != .unlearned }.count
     }
 
+    /// 分野ごとの、集めた数と全体の数。知らない分野の用語は、絵と同じように「AIの基礎」で数える。
+    public func fieldProgress(_ field: TermField) -> (collected: Int, total: Int) {
+        let all = terms.filter { TermField(field: $0.field) == field }
+        return (all.filter { status(of: $0.id) != .unlearned }.count, all.count)
+    }
+
     /// 関連する用語のうち、用語集にあるもの。
     public func relatedTerms(to term: Term) -> [Term] {
         var seen: Set = [term.id]
@@ -191,6 +217,7 @@ public struct TodayPick: Sendable, Equatable {
         terms = content.terms
         glossary = content.glossary
         matcher = content.matcher
+        articlePictures = content.articlePictures
         termsByID = Dictionary(uniqueKeysWithValues: content.terms.map { ($0.id, $0) })
         contentVersion += 1
         lastUpdated = content.lastUpdated
@@ -239,6 +266,7 @@ public struct TodayPick: Sendable, Equatable {
         let terms: [Term]
         let glossary: TermGlossary
         let matcher: TermMatcher
+        let articlePictures: ArticlePictures
         let lastUpdated: Date?
 
         init(_ store: ContentStore) {
@@ -247,6 +275,7 @@ public struct TodayPick: Sendable, Equatable {
             terms = store.terms().filter { seen.insert($0.id).inserted }
             glossary = TermGlossary(terms: terms)
             matcher = TermMatcher(terms: terms)
+            articlePictures = ArticlePictures(library: library, matcher: matcher)
             lastUpdated = store.lastUpdated
         }
     }

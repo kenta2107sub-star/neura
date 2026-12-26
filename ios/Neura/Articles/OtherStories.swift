@@ -36,7 +36,7 @@ private struct StoryTile: View {
     var body: some View {
         NavigationLink(value: AppRoute.article(article.id)) {
             VStack(alignment: .leading, spacing: 7) {
-                CoverArt(article: article.article)
+                StoryArt(article: article)
                     .frame(height: width * 0.62)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .padding(.bottom, 2)
@@ -62,7 +62,7 @@ struct StoryRow: View {
             HStack(alignment: .top, spacing: 14) {
                 // とても大きな文字では、題名の幅を残す
                 if !typeSize.isAccessibilitySize {
-                    CoverArt(article: article.article)
+                    StoryArt(article: article)
                         .frame(width: 92, height: 72)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }

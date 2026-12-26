@@ -56,7 +56,7 @@ private struct FinishedCards: View {
         TermCardFrame {
             FieldArt(field: field)
                 .frame(height: 120)
-                .clipShape(RoundedRectangle(cornerRadius: FieldArt.cardRadius))
+                .clipShape(RoundedRectangle(cornerRadius: TermArt.cardRadius))
                 .padding(.bottom, 30)
         }
         .frame(width: 196)

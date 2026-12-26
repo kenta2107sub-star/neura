@@ -194,7 +194,7 @@ private let day0 = DayKey("2026-12-23")!
             #expect(app.model.todayPick?.term.id == "a")
             #expect(app.model.todayResultText == nil)
             app.model.learnToday()
-            #expect(app.model.todayResultText == "明日から復習に出ます")
+            #expect(app.model.todayResultText == "明日、復習に出ます")
             // 用語の画面で、後から変えたとき
             app.model.removeFromReview("a")
             #expect(app.model.todayResultText == "復習には出しません")

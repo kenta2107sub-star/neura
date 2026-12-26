@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 用語のカードの面。中身は上から左寄せに並ぶ。中の絵柄の角丸は `FieldArt.cardRadius`。
+/// 用語のカードの面。中身は上から左寄せに並ぶ。中の絵柄の角丸は `TermArt.cardRadius`。
 @MainActor
 struct TermCardFrame<Content: View>: View {
     private let content: Content

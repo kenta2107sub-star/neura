@@ -16,37 +16,14 @@ struct FieldPalette {
     let title: Color
 
     init(_ field: TermField) {
-        switch field {
-        case .basics: self = Self.basics
-        case .data: self = Self.data
-        case .agents: self = Self.agents
-        case .design: self = Self.design
-        case .materials: self = Self.materials
-        case .robotics: self = Self.robotics
-        }
+        let tone = PictureTone(field)
+        fill = Color(rgb: tone.fill)
+        light = Color(rgb: tone.light)
+        deep = Color(rgb: tone.deep)
+        tint = Color(light: tone.pale, dark: tone.dark)
+        ground = Color(light: tone.light, dark: tone.dark)
+        title = Color(light: tone.deep, dark: tone.light)
     }
-
-    private init(fill: UInt32, light: UInt32, deep: UInt32, tint: UInt32, darkGround: UInt32) {
-        self.fill = Color(rgb: fill)
-        self.light = Color(rgb: light)
-        self.deep = Color(rgb: deep)
-        self.tint = Color(light: tint, dark: darkGround)
-        ground = Color(light: light, dark: darkGround)
-        title = Color(light: deep, dark: light)
-    }
-
-    private static let basics = Self(
-        fill: 0x2560F3, light: 0x98BCFF, deep: 0x093ED1, tint: 0xE7F0FF, darkGround: 0x0A2A6B)
-    private static let data = Self(
-        fill: 0x007885, light: 0x8BC5CC, deep: 0x005966, tint: 0xE5F2F3, darkGround: 0x003B48)
-    private static let agents = Self(
-        fill: 0x7647F9, light: 0xBAB2FF, deep: 0x5D1DD7, tint: 0xEEEDFF, darkGround: 0x33207A)
-    private static let design = Self(
-        fill: 0xC03187, light: 0xF1A5CA, deep: 0x9C0069, tint: 0xFDEAF2, darkGround: 0x5A1040)
-    private static let materials = Self(
-        fill: 0xB44E00, light: 0xF0AC80, deep: 0x922E00, tint: 0xFDEBE0, darkGround: 0x5C2405)
-    private static let robotics = Self(
-        fill: 0x007E31, light: 0x91C89A, deep: 0x005E0D, tint: 0xE5F2E6, darkGround: 0x0C4020)
 }
 
 /// 分野によらない色。
@@ -75,10 +52,6 @@ enum Palette {
 }
 
 private extension Color {
-    init(rgb: UInt32) {
-        self.init(uiColor: UIColor(rgb: rgb))
-    }
-
     init(light: UInt32, dark: UInt32, lightOpacity: CGFloat = 1, darkOpacity: CGFloat = 1) {
         self.init(uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark

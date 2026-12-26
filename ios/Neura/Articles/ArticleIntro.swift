@@ -48,7 +48,7 @@ private struct ArticleHeader: View {
         .padding(20)
         .frame(maxWidth: .infinity, minHeight: 250, alignment: .bottomLeading)
         .background {
-            CoverArt(article: article.article, focus: UnitPoint(x: 0.6, y: 0.4))
+            StoryArt(article: article, place: 0.3)
                 .bottomShade()
                 .padding(.top, -topInset)
         }
