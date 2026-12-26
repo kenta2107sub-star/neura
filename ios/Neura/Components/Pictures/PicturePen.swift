@@ -78,7 +78,10 @@ struct PicturePen {
         }
         // 黄色の部品の濃い線が地に沈むときは、黄色で縁を付ける
         if role == .key, !isShadow, style == .night || Self.thinArt.contains(glyph.name) { stroke(face, weight + 2.6) }
-        for part in parts where part.hasFace { c.fill(part.path, with: .color(face)) }
+        // 錠前のつるは、曲がっていても塗らない
+        for part in parts where part.hasFace && (part.isClosed || glyph.name != "lock") {
+            c.fill(part.path, with: .color(face))
+        }
         stroke(ink, weight)
     }
 

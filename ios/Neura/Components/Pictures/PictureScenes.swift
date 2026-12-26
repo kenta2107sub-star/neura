@@ -264,8 +264,9 @@ private extension PicturePen {
         arrow(from: 162, to: 120, y: 138)
         glyph(talk, 66, 115, 92)
         panel(182, 18, 166, 194, .side, radius: 20)
-        glyph(model, 265, 90, 124)
-        glyph(lock, 265, 158, 92, .key)
+        glyph(model, 256, 108, 132)
+        dot(320, 176, 42, .side)
+        glyph(lock, 320, 175, 56, .key)
     }
 
     func release(_ screen: Glyph, _ hero: Glyph) {
