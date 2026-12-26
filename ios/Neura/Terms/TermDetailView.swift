@@ -48,6 +48,8 @@ private struct TermDetailContent: View {
         .groundBars(ground)
         // 上のバーは、ライトでも濃い色なので、時刻と題名を白くする
         .toolbarColorScheme(.dark, for: .navigationBar)
+        // 地が見えている間だけ、上の指定が効く
+        .toolbarBackground(.visible, for: .navigationBar)
         .whiteBackButton()
         .navigationTitle(term.name)
         .navigationBarTitleDisplayMode(.inline)

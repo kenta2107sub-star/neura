@@ -43,7 +43,7 @@ struct TodayView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: learned?.id)
-        .sheet(isPresented: $showsSettings) { SettingsView() }
+        .sheet(isPresented: $showsSettings) { SettingsView().contentTint() }
     }
 
     private var ground: Color {
