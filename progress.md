@@ -14,9 +14,13 @@ Codex運用導入日：`2026-08-18`
 ## 現在のフェーズ
 
 ```
-Phase 8以降：iOSアプリと学習データの追加（Neura側は main に反映済み。残りはアプリの入れ直しと、配信での確認）
+Phase 8以降：iOSアプリの見た目の作り直し（枝 codex/ios-visual。設計書は変更済み、実装はこれから）と、配信での確認
 最終更新：2026-12-26
 ```
+
+2026-12-26（2回目）：iPhone を 1.0 (4) に入れ直した（シミュレーターの単体テスト40件に成功。`TermNoticeTests` を含む）。残りの確認は、「今日」に用語が出るかと、19時の配信の通知に用語が載るか。
+
+2026-12-26：Claude Code で作業するための設定を加えた（`CLAUDE.md`、`.claude/`、`ios/tools/typecheck.sh`、`ios/tools/test-simulator.sh`）。Mac で、Python 740件、Node.js 13件、型の検査に成功。クラウドでの動きと `test-simulator.sh` は未確認。README は、製品の仕様と使い方が変わらないので更新しない（`ios/README.md` にはテストの方法を足した）。`.claude/` の古い手順書3つ（`flow.md`、`rules.md`、`tools.md`）は、`.codex/` に新しい版があるので消した。
 
 **Mac で続ける場合は、最初に `design/plans/2026-12-23-mac-handover.md` を読む。** iOSアプリの画面までのコードは `codex/neura-ios-core` にある。2026-12-24 に、ユーザーの Mac で使える Xcode 15.2（Swift 5.9）向けへ作り替えた。
 

@@ -69,7 +69,8 @@ Xcode の ▶ と、iPhone の上でのデバッグは使えない見込み。�
 | 対象 | 実行方法 |
 |---|---|
 | `NeuraCore` | Swift 6 以降で、`cd ios/NeuraCore` の後に `swift test` |
-| アプリと画面 | Xcode で実行先にシミュレーターを選び、Product → Test |
+| アプリと画面 | `bash ios/tools/test-simulator.sh`（単体テストだけ。`all` を付けると画面のテストも動く）。または、Xcode で実行先にシミュレーターを選び、Product → Test |
+| 型だけ（ビルドしない） | `/bin/bash ios/tools/typecheck.sh`。シミュレーター向けと iPhone 向けの両方を調べる |
 
 **`NeuraCore` のテストは、Xcode 15.2 の Mac では動かない**（Swift Testing を使うため）。アプリのビルドには影響しない。Docker がある環境なら、リポジトリの一番上のフォルダで次を実行する。
 
@@ -98,4 +99,4 @@ python3 ios/tools/generate_project.py
 - `NeuraNotification/`：届いた通知に、今日の用語を加える拡張機能
 - `Neura/`：画面、個人の記録（SwiftData）、通知。分野の色、絵柄、カードは `Components/Cards/`
 - `NeuraTests/`、`NeuraUITests/`：アプリと画面のテスト
-- `tools/`：Xcode のプロジェクトを作るスクリプト
+- `tools/`：Xcode のプロジェクトを作るスクリプト、型の検査、シミュレーターのテスト

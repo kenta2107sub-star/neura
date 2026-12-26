@@ -1,28 +1,60 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
-      "Bash(npm run *)",
-      "Bash(npm install *)",
-      "Bash(npx *)",
-      "Bash(node *)",
-      "Bash(python *)",
-      "Bash(pip install *)",
+      "Bash(.venv/bin/python -m pytest *)",
+      "Bash(node --test *)",
+      "Bash(python3 ios/tools/generate_project.py *)",
+      "Bash(/bin/bash ios/tools/typecheck.sh *)",
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(git diff *)",
       "Bash(git log *)",
       "Bash(git status *)",
       "Bash(git fetch *)",
-      "Bash(git pull *)",
-      "Bash(git checkout *)",
       "Bash(git branch *)",
-      "Bash(ls *)",
-      "Bash(find *)",
-      "Bash(grep *)",
-      "Bash(cat *)",
-      "Bash(mkdir *)",
-      "Bash(cp *)",
-      "Bash(mv *)"
+      "Bash(git switch *)"
+    ],
+    "ask": [
+      "Bash(git push)",
+      "Bash(git push origin)",
+      "Bash(git push origin HEAD)",
+      "Bash(git push *--all*)",
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:main*)",
+      "Bash(git push *refs/heads/main*)",
+      "Bash(gh workflow run *)",
+      "Bash(gh api *dispatches*)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *pulls/*/merge*)"
+    ],
+    "deny": [
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push -uf *)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git push *--mirror*)",
+      "Bash(git add -f*)",
+      "Bash(git add --force*)",
+      "Read(/.env)",
+      "Read(/.env.local)",
+      "Read(/ios/Config/Local.xcconfig)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh\"",
+            "timeout": 300
+          }
+        ]
+      }
     ]
   }
 }
