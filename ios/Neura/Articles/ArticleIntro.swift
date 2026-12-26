@@ -29,6 +29,7 @@ private struct ArticleHeader: View {
     let article: LibraryArticle
     let topInset: CGFloat
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 28
 
     var body: some View {
@@ -46,10 +47,12 @@ private struct ArticleHeader: View {
         }
         .foregroundStyle(.white)
         .textSelection(.enabled)
-        .padding(20)
-        .frame(maxWidth: .infinity, minHeight: 250, alignment: .bottomLeading)
+        // 絵の高さを空けて、文字と重ならないようにする。とても大きな文字では絵を出さない
+        .padding(EdgeInsets(
+            top: typeSize.isAccessibilitySize ? 20 : 150, leading: 20, bottom: 20, trailing: 20))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            StoryArt(article: article, place: 0.3)
+            StoryArt(article: article, place: 0, shift: 50, zoom: 0.8, isBehindText: true)
                 .bottomShade()
                 .padding(.top, -topInset)
         }

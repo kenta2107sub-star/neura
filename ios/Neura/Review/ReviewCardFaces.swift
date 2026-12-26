@@ -113,11 +113,11 @@ private struct ReviewNameBand: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             // 文字が大きいときは、用語名に幅を使う
             if !typeSize.isAccessibilitySize {
-                TermArt(term: term).frame(width: 154, height: 96)
+                TermArt(term: term, hasGround: false).frame(width: 154, height: 96)
             }
         }
         .frame(minHeight: 96)
-        .background(FieldPalette(field).fill, in: RoundedRectangle(cornerRadius: TermArt.cardRadius))
+        .background { PictureCanvas(scene: nil, emblem: nil, tone: PictureTone(field)) }
         .clipShape(RoundedRectangle(cornerRadius: TermArt.cardRadius))
     }
 }

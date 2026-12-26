@@ -6,10 +6,16 @@ import SwiftUI
 struct FieldRings: View {
     let open: (TermField) -> Void
     @Environment(AppModel.self) private var model
-    @ScaledMetric(relativeTo: .caption) private var minWidth: CGFloat = 40
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// 文字が大きいときは、名前が読めるように列を減らす。
+    private var columns: [GridItem] {
+        let count = typeSize >= .accessibility3 ? 2 : typeSize.isAccessibilitySize ? 3 : 6
+        return Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: count)
+    }
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: minWidth), spacing: 6, alignment: .top)], spacing: 12) {
+        LazyVGrid(columns: columns, spacing: 12) {
             ForEach(TermField.allCases, id: \.self) { field in
                 let progress = model.fieldProgress(field)
                 Button { open(field) } label: {

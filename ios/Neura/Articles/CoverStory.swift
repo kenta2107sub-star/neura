@@ -22,7 +22,7 @@ struct CoverStory: View {
                 CoverText(article: article, isLarge: true)
                     .frame(maxWidth: .infinity, minHeight: 400, alignment: .bottomLeading)
                     .background {
-                        StoryArt(article: article, place: 0.3)
+                        StoryArt(article: article, place: 0.3, zoom: 0.85, isBehindText: true)
                             .bottomShade()
                             .overlay(alignment: .top) { BarShade().frame(height: topInset + 24) }
                             .padding(.top, -topInset)
@@ -30,9 +30,10 @@ struct CoverStory: View {
                     .contentShape(Rectangle())
             case .past:
                 CoverText(article: article, isLarge: false)
-                    .frame(maxWidth: .infinity, minHeight: 230, alignment: .bottomLeading)
+                    .frame(maxWidth: .infinity, minHeight: 290, alignment: .bottomLeading)
                     .background {
-                        StoryArt(article: article, place: 0).bottomShade()
+                        // 上に寄せて、題名との重なりを減らす
+                        StoryArt(article: article, place: 0, shift: 12, zoom: 0.75, isBehindText: true).bottomShade()
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .contentShape(RoundedRectangle(cornerRadius: 20))

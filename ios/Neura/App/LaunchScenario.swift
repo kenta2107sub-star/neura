@@ -17,6 +17,8 @@ enum LaunchScenario: String {
     case review
     /// `standard` の今日の用語が、とても長い名前で、表もある。
     case longName
+    /// 公開中の59語があり、そのうち14語を覚え始めている。5語は今日の復習。
+    case collection
     /// 内容は `standard` と同じで、通知が許可されない。
     case notificationsDenied
 
@@ -46,9 +48,22 @@ enum LaunchScenario: String {
 
     /// この場面の始まりの記録を、空の `records` に加える。
     @MainActor func prepare(_ records: any RecordStoring) throws {
-        guard self == .review else { return }
-        for termID in ["rag", "llm-slm", "moe"] {
-            try records.startReview(termID, on: DayKey("2026-12-22")!)
+        let yesterday = DayKey("2026-12-22")!
+        switch self {
+        case .review:
+            for termID in ["rag", "llm-slm", "moe"] { try records.startReview(termID, on: yesterday) }
+        case .collection:
+            for termID in ["embedding", "etl-vs-elt", "llm", "mcp", "rag"] {
+                try records.startReview(termID, on: yesterday)
+            }
+            for termID in [
+                "databricks", "langchain", "langgraph", "chunk", "deep-learning", "generative-ai",
+                "visual-inspection", "poc", "ros",
+            ] {
+                try records.startReview(termID, on: DayKey("2026-12-20")!)
+                try records.answer(.remembered, for: termID, on: DayKey("2026-12-21")!)
+            }
+        default: break
         }
     }
 
@@ -74,7 +89,8 @@ struct FixtureClient: HTTPClient {
         if scenario == .failedTerms, name == "terms" {
             return HTTPResult(status: 500, data: Data(), etag: nil)
         }
-        guard let file = Bundle.main.url(forResource: "fixture-\(name)", withExtension: "json") else {
+        let resource = scenario == .collection && name == "terms" ? "all-terms" : name
+        guard let file = Bundle.main.url(forResource: "fixture-\(resource)", withExtension: "json") else {
             return HTTPResult(status: 404, data: Data(), etag: nil)
         }
         let data = try Data(contentsOf: file)

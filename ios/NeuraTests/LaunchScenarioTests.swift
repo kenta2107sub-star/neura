@@ -128,6 +128,18 @@ final class LaunchScenarioTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
     }
 
+    /// 実際に公開している59語のすべてに、絵がある。
+    func testCollectionSceneHasEveryTermWithItsPicture() async throws {
+        let model = try UITestLaunch(scenario: .collection, daysLater: 0, keepsData: false)
+            .makeModel(in: newDirectory())
+        await model.refresh(force: false)
+        XCTAssertEqual(model.terms.count, 59)
+        XCTAssertEqual(model.terms.filter { TermPicture.of($0.id) == nil }.map(\.id), [])
+        XCTAssertEqual(model.collectedCount, 14)
+        XCTAssertEqual(model.reviewQueue.map(\.id), ["embedding", "etl-vs-elt", "llm", "mcp", "rag"])
+        XCTAssertNotNil(model.todayPick)
+    }
+
     func testReviewSceneStartsWithThreeDueTerms() async throws {
         let directory = newDirectory()
         let model = try UITestLaunch(scenario: .review, daysLater: 0, keepsData: false).makeModel(in: directory)

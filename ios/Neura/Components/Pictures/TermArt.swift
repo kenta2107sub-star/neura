@@ -12,11 +12,14 @@ struct TermArt: View {
     let term: Term
     /// 未学習の用語。形だけを見せる。
     var isShadow = false
+    /// 絵の地を塗るか。地を、絵より広い部品の側で塗るときは `false`。
+    var hasGround = true
 
     var body: some View {
         let field = TermField(field: term.field)
         PictureCanvas(
-            scene: TermPicture.of(term.id)?.scene, emblem: field.glyph, tone: PictureTone(field), isShadow: isShadow)
+            scene: TermPicture.of(term.id)?.scene, emblem: field.glyph, tone: PictureTone(field), isShadow: isShadow,
+            hasGround: hasGround)
     }
 }
 
@@ -26,12 +29,20 @@ struct StoryArt: View {
     let article: LibraryArticle
     /// 縦に余ったときの置き場所。0 が上の端、1 が下の端。
     var place: CGFloat = 0.5
+    /// `place` で決めた場所から、下へずらす長さ。
+    var shift: CGFloat = 0
+    /// 枠に収まる大きさに対する、絵の大きさ。文字の場所を残すときに小さくする。
+    var zoom: CGFloat = 1
+    /// 文字の後ろに敷くか。とても大きな文字では絵と重なるので、地の色だけにする。
+    var isBehindText = false
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let isHidden = isBehindText && typeSize.isAccessibilitySize
         PictureCanvas(
-            scene: model.articlePictures.scene(for: article), emblem: nil,
-            tone: PictureTone(article.article.category), place: place)
+            scene: isHidden ? nil : model.articlePictures.scene(for: article), emblem: nil,
+            tone: PictureTone(article.article.category), place: place, shift: shift, zoom: zoom)
     }
 }
 
@@ -43,18 +54,22 @@ struct PictureCanvas: View {
     let tone: PictureTone
     var isShadow = false
     var place: CGFloat = 0.5
+    var shift: CGFloat = 0
+    var zoom: CGFloat = 1
     /// 地の色を、上から下へ変える。上のバーの色とつなげるとき。
     var isVertical = false
+    var hasGround = true
     @Environment(\.pictureStyle) private var style
 
     var body: some View {
-        let (scene, emblem, tone, isShadow, place, style) = (scene, emblem, tone, isShadow, place, style)
+        let (scene, emblem, tone, isShadow, style) = (scene, emblem, tone, isShadow, style)
+        let (place, shift, zoom, hasGround) = (place, shift, zoom, hasGround)
         let end = isVertical ? UnitPoint(x: 0, y: 1) : UnitPoint(x: 1, y: 1)
         Canvas { context, size in
-            Self.paintGround(context, size, tone: tone, style: style, isShadow: isShadow, end: end)
-            let art = PicturePen.size, scale = min(size.width / art.width, size.height / art.height)
+            if hasGround { Self.paintGround(context, size, tone: tone, style: style, isShadow: isShadow, end: end) }
+            let art = PicturePen.size, scale = min(size.width / art.width, size.height / art.height) * zoom
             context.translateBy(
-                x: (size.width - art.width * scale) / 2, y: (size.height - art.height * scale) * place)
+                x: (size.width - art.width * scale) / 2, y: (size.height - art.height * scale) * place + shift)
             context.scaleBy(x: scale, y: scale)
             let pen = PicturePen(context: context, tone: tone, style: style, isShadow: isShadow)
             if let scene { pen.draw(scene) } else if let emblem { pen.emblem(emblem) }

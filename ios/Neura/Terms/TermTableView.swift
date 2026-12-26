@@ -25,8 +25,15 @@ struct TermTableView: View {
                 }
             }
             // 端まで動かしたときに、最後の列を画面の端から離す
-            .padding(.trailing, 20)
+            .padding(.trailing, 28)
             .padding(.bottom, 8)
+        }
+        // 右に続きがあることが分かるように、端をぼかす
+        .mask {
+            HStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 28)
+            }
         }
     }
 }

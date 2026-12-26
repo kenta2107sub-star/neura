@@ -45,7 +45,66 @@ final class ScreensUITests: XCTestCase {
         captureReview(in: app, style: style)
     }
 
+    @MainActor
+    func testCollectionInLightMode() {
+        captureCollection(style: "ライト59語")
+    }
+
+    @MainActor
+    func testCollectionInDarkMode() {
+        XCUIDevice.shared.appearance = .dark
+        captureCollection(style: "ダーク59語")
+    }
+
     // MARK: - 画面ごとの操作
+
+    /// 59語がそろった場面。用語の画面は、開き方で時刻の色が変わらないかを見るため、2回撮る。
+    @MainActor
+    private func captureCollection(style: String) {
+        let app = XCUIApplication.launch(scene: "collection")
+        XCTAssertTrue(app.buttons["覚える"].waitForExistence(timeout: uiTimeout))
+        capture("今日", style: style, in: app)
+
+        app.tab("用語").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["collected-count"].firstMatch.waitForExistence(timeout: uiTimeout))
+        capture("用語の一覧", style: style, in: app)
+        XCTAssertTrue(app.reveal(app.buttons["term-rag"]))
+        capture("用語の一覧の途中", style: style, in: app)
+        app.buttons["term-rag"].tap()
+        XCTAssertTrue(app.staticTexts["term-title"].waitForExistence(timeout: uiTimeout))
+        capture("用語の画面を最初に開く", style: style, in: app)
+        app.goBack()
+
+        app.tab("今日").tap()
+        app.buttons["覚える"].tap()
+        capture("覚えた瞬間", style: style, in: app)
+        XCTAssertTrue(app.waitUntilGone(app.descendants(matching: .any)["learned-moment"].firstMatch))
+        app.tab("用語").tap()
+        app.buttons["term-rag"].tap()
+        XCTAssertTrue(app.staticTexts["term-title"].waitForExistence(timeout: uiTimeout))
+        capture("用語の画面を覚えた後に開く", style: style, in: app)
+
+        app.tab("記事").tap()
+        XCTAssertTrue(app.buttons["article-search"].waitForExistence(timeout: uiTimeout))
+        app.drag(from: 0.8, to: 0.2)
+        capture("記事の一覧の途中", style: style, in: app)
+
+        app.tab("今日").tap()
+        XCTAssertTrue(app.reveal(app.buttons["start-review"]))
+        app.buttons["start-review"].tap()
+        for number in 1...5 {
+            XCTAssertTrue(app.buttons["めくる"].waitForExistence(timeout: uiTimeout))
+            // 押し間違いを防ぐ時間が過ぎるのを待つ
+            app.wait(seconds: 1)
+            app.buttons["めくる"].tap()
+            XCTAssertTrue(app.staticTexts["review-short"].waitForExistence(timeout: uiTimeout))
+            // 1枚目は絵だけ、2枚目は表がある
+            if number <= 2 { capture("復習の裏\(number)", style: style, in: app) } else { app.wait(seconds: 1) }
+            app.buttons["覚えた"].tap()
+        }
+        XCTAssertTrue(app.staticTexts["今日の復習は終わりました"].waitForExistence(timeout: uiTimeout))
+        capture("復習の終わり", style: style, in: app)
+    }
 
     @MainActor
     private func captureAll(style: String, textSize: String? = nil, isDark: Bool = false) {

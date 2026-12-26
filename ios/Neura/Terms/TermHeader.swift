@@ -19,7 +19,7 @@ struct TermPictureHeader: View {
             scene: picture?.scene, emblem: field.glyph, tone: PictureTone(field),
             place: captions.isEmpty ? 0.4 : 0.15, isVertical: true)
             // 文字が大きいときは、絵を低くして用語名を画面に残す
-            .aspectRatio(368 / (typeSize.isAccessibilitySize ? 150 : captions.isEmpty ? 246 : 262), contentMode: .fit)
+            .aspectRatio(368 / (typeSize.isAccessibilitySize ? 150 : captions.isEmpty ? 246 : 240), contentMode: .fit)
             .overlay(alignment: .bottom) {
                 if !captions.isEmpty, !typeSize.isAccessibilitySize {
                     HStack(spacing: 0) {

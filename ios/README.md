@@ -62,7 +62,7 @@ Xcode の ▶ と、iPhone の上でのデバッグは使えない見込み。�
 
 ## 用語が出ないとき
 
-`docs/data/terms.json` が `main` に入るまで、用語と復習は空になる。その前に画面を試すには、シミュレーターを選び、Xcode の Product → Scheme → Edit Scheme → Run → Arguments に `-uiTesting standard` または `-uiTesting review` を加える。本物の記録とは別のデータで動く。試した後は外す。
+`docs/data/terms.json` が `main` に入るまで、用語と復習は空になる。その前に画面を試すには、シミュレーターを選び、Xcode の Product → Scheme → Edit Scheme → Run → Arguments に `-uiTesting standard`、`-uiTesting review`、`-uiTesting collection`（公開中の59語がそろった場面）のどれかを加える。本物の記録とは別のデータで動く。試した後は外す。
 
 ## テスト
 

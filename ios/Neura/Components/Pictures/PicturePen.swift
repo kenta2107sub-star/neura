@@ -18,13 +18,13 @@ struct PicturePen {
 
     /// 輪郭の線。
     var ink: Color {
-        if isShadow { return shadow(0.62) }
+        if isShadow { return shadowInk }
         return style == .night ? .white : Color(rgb: tone.dark)
     }
 
     /// つながりや矢印の線。
     var wire: Color {
-        if isShadow { return shadow(0.62) }
+        if isShadow { return shadowInk }
         return style == .night ? Color(rgb: blend(tone.fill, tone.light, 0.75)) : Color(rgb: tone.light)
     }
 
@@ -37,6 +37,11 @@ struct PicturePen {
         case (.side, .book): Color(rgb: tone.light)
         case (.side, .night): Color(rgb: tone.dark)
         }
+    }
+
+    /// 影の絵の線。小さなカードでも、何の絵か分かる濃さにする。
+    private var shadowInk: Color {
+        style == .night ? shadow(0.95) : Color(rgb: blend(tone.light, tone.fill, 0.22))
     }
 
     private func shadow(_ amount: Double) -> Color {
@@ -56,7 +61,13 @@ struct PicturePen {
     private static let lineArt: Set = ["scissors", "chart-scatter", "chart-line", "text-search", "waves-horizontal"]
 
     /// 細い線が目立つ絵。黄色にするときは、ライトでも縁を付ける。
-    private static let thinArt: Set = ["forklift", "waypoints"]
+    private static let thinArt: Set = ["forklift", "waypoints", "microscope"]
+
+    /// 開いた曲線が、面の縁ではなく棒を表す絵。塗ると別の形に見える。
+    private static let curvedBars: Set = ["lock", "microscope"]
+
+    /// 開いた形は始点と終点を直線で結んで塗るので、そこに残る隙間。
+    private static let gaps = ["newspaper": CGRect(x: 4, y: 9, width: 2.5, height: 13)]
 
     func glyph(_ glyph: Glyph, _ x: CGFloat, _ y: CGFloat, _ side: CGFloat, _ role: Role = .body, turn: Double = 0) {
         let c = placed(x, y, side, turn: turn), parts = GlyphPath.parts(of: glyph)
@@ -76,10 +87,12 @@ struct PicturePen {
             stroke(face, weight + 0.2)
             return
         }
-        // 黄色の部品の濃い線が地に沈むときは、黄色で縁を付ける
-        if role == .key, !isShadow, style == .night || Self.thinArt.contains(glyph.name) { stroke(face, weight + 2.6) }
-        // 錠前のつるは、曲がっていても塗らない
-        for part in parts where part.hasFace && (part.isClosed || glyph.name != "lock") {
+        // 部品の濃い線が地に沈むときは、面の色で縁を付ける。顕微鏡は面が小さいので、黄色でなくても付ける
+        let sinks = role == .key
+            ? style == .night || Self.thinArt.contains(glyph.name) : style == .book && glyph.name == "microscope"
+        if sinks, !isShadow { stroke(face, weight + 2.6) }
+        if let gap = Self.gaps[glyph.name] { c.fill(Path(gap), with: .color(face)) }
+        for part in parts where part.hasFace && (part.isClosed || !Self.curvedBars.contains(glyph.name)) {
             c.fill(part.path, with: .color(face))
         }
         stroke(ink, weight)
