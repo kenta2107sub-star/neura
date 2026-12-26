@@ -27,7 +27,7 @@ struct ReviewFinishedView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 18)
             if case .finished(let next?) = model.reviewSummary {
-                Text("次の復習：\(next)").foregroundStyle(Palette.note)
+                Label("次の復習：\(next)", systemImage: "calendar").foregroundStyle(Palette.note)
             }
             Button("「今日」に戻る") { dismiss() }
                 .buttonStyle(PillButtonStyle(.primary))
@@ -39,26 +39,58 @@ struct ReviewFinishedView: View {
     }
 }
 
-/// 重なった3枚のカードの絵。
+/// 今日復習したカードを、扇形に広げる。最大5枚で、残りは数で示す。
 @MainActor
 private struct FinishedCards: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isOpen = false
+
+    private static let limit = 5
+
     var body: some View {
+        let terms = model.reviewedToday, shown = Array(terms.prefix(Self.limit))
         ZStack {
-            card(.data).rotationEffect(.degrees(-10)).offset(x: -52, y: 4)
-            card(.agents).rotationEffect(.degrees(10)).offset(x: 52, y: 4)
-            card(.basics).offset(y: -22)
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, term in
+                let place = CGFloat(index) - CGFloat(shown.count - 1) / 2
+                card(term)
+                    .rotationEffect(.degrees(isOpen ? Double(place) * 13 : 0), anchor: UnitPoint(x: 0.5, y: 1.7))
+            }
         }
-        .frame(width: 300, height: 250)
+        .frame(width: 320, height: 230)
+        .overlay(alignment: .bottom) {
+            if terms.count > shown.count {
+                Text(verbatim: "+\(terms.count - shown.count)")
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(Palette.onPrimary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Palette.primary, in: Capsule())
+            }
+        }
         .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.25)) { isOpen = true }
+        }
     }
 
-    private func card(_ field: TermField) -> some View {
-        TermCardFrame {
-            FieldArt(field: field)
-                .frame(height: 120)
-                .clipShape(RoundedRectangle(cornerRadius: TermArt.cardRadius))
-                .padding(.bottom, 30)
+    private func card(_ term: Term) -> some View {
+        VStack(spacing: 6) {
+            TermArt(term: term)
+                .aspectRatio(TermArt.ratio, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+            Text(term.name)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(1)
+                .padding(.horizontal, 4)
         }
-        .frame(width: 196)
+        .padding(7)
+        .frame(width: 142)
+        .background {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Palette.card)
+                .shadow(color: Palette.shadow.opacity(0.24), radius: 8, y: 5)
+        }
     }
 }

@@ -2,77 +2,72 @@ import NeuraCore
 import SwiftUI
 
 /// 小さな用語のカード。`appDestinations()` を付けた画面で使い、押すと用語の画面を開く。
-/// 高さは、同じ行のカードにそろうように広がる。
+/// 状態は、文字の代わりに影と印で示し、読み上げでは言葉で伝える。
 @MainActor
 struct MiniTermCard: View {
     let term: Term
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .footnote) private var minHeight: CGFloat = 158
 
     var body: some View {
         let status = model.status(of: term.id)
         NavigationLink(value: AppRoute.term(term.id)) {
-            VStack(alignment: .leading, spacing: 0) {
-                picture(status)
+            VStack(spacing: 6) {
+                MiniTermPicture(term: term, status: status)
+                    // 文字が大きいときはカードの幅も広い。絵まで大きくすると、名前が画面の外に出る
+                    .frame(maxHeight: typeSize.isAccessibilitySize ? 120 : nil)
                 Text(term.name)
-                    .font(.footnote)
-                    .bold()
-                    .foregroundStyle(Palette.ink)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
-                    .minimumScaleFactor(0.7)
-                    .padding(.top, 6)
-                    .padding(.horizontal, 4)
-                Spacer(minLength: 4)
-                Text(status.title)
-                    .font(.caption)
-                    .foregroundStyle(Palette.note)
-                    .padding(.horizontal, 4)
-                    .padding(.bottom, 2)
+                    .font(.caption.bold())
+                    .foregroundStyle(status == .unlearned ? Palette.note : Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    .frame(maxWidth: .infinity)
             }
-            .padding(5)
-            .frame(minHeight: minHeight, alignment: .top)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background { MiniCardFace(field: field, isCollected: status != .unlearned) }
+            .frame(maxWidth: .infinity, alignment: .top)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(term.name)、\(status.title)")
         .accessibilityIdentifier("term-\(term.id)")
     }
-
-    private var field: TermField { TermField(field: term.field) }
-
-    private func picture(_ status: TermStatus) -> some View {
-        let palette = FieldPalette(field)
-        return TermArt(term: term, isShadow: status == .unlearned)
-            .aspectRatio(TermArt.ratio, contentMode: .fit)
-            // 文字が大きいときはカードの幅も広い。絵柄まで大きくすると、名前が画面の外に出る
-            .frame(height: typeSize.isAccessibilitySize ? 120 : nil)
-            .frame(maxWidth: .infinity)
-            .background(status == .unlearned ? palette.tint : palette.fill)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .fixedSize(horizontal: false, vertical: true)
-    }
 }
 
-/// 覚え始めた用語は影のある面、未学習は破線の枠。
+/// 集めた用語は色付き、未学習は破線の枠と影。
 @MainActor
-private struct MiniCardFace: View {
-    let field: TermField
-    let isCollected: Bool
+private struct MiniTermPicture: View {
+    let term: Term
+    let status: TermStatus
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14)
-        if isCollected {
-            shape.fill(Palette.card)
-                .shadow(color: Palette.shadow.opacity(0.26), radius: 5, y: 3)
-        } else {
-            shape.fill(Palette.card)
-                .overlay {
+        let shape = RoundedRectangle(cornerRadius: 12), isCollected = status != .unlearned
+        TermArt(term: term, isShadow: !isCollected)
+            .aspectRatio(TermArt.ratio, contentMode: .fit)
+            .clipShape(shape)
+            .overlay {
+                if !isCollected {
                     shape.strokeBorder(
-                        FieldPalette(field).light, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        FieldPalette(TermField(field: term.field)).light,
+                        style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if let symbol = Self.symbol(for: status) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundStyle(.black)
+                        .frame(width: 18, height: 18)
+                        .background(.white, in: Circle())
+                        .padding(4)
+                }
+            }
+            .shadow(color: Palette.shadow.opacity(isCollected ? 0.2 : 0), radius: 3, y: 2)
+    }
+
+    private static func symbol(for status: TermStatus) -> String? {
+        switch status {
+        case .unlearned: nil
+        case .reviewing: "arrow.triangle.2.circlepath"
+        case .known: "checkmark"
         }
     }
 }
@@ -81,7 +76,7 @@ private struct MiniCardFace: View {
 @MainActor
 struct MiniTermCardRow: View {
     let terms: [Term]
-    @ScaledMetric(relativeTo: .footnote) private var width: CGFloat = 124
+    @ScaledMetric(relativeTo: .caption) private var width: CGFloat = 124
 
     /// 大きな文字でも、1枚が一番狭い iPhone の画面（320 pt）に収まるようにする。
     private static let maxWidth: CGFloat = 280
@@ -91,8 +86,6 @@ struct MiniTermCardRow: View {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(terms) { MiniTermCard(term: $0).frame(width: min(width, Self.maxWidth)) }
             }
-            // 一番高いカードに、ほかのカードの高さをそろえる
-            .fixedSize(horizontal: false, vertical: true)
         }
         // 影と、続きのカードを、画面の端まで見せる
         .scrollClipDisabled()

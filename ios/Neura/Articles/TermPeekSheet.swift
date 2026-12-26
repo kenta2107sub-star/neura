@@ -16,7 +16,7 @@ struct TermPeekSheet: View {
                 TermCardFrame {
                     TermPeekHeader(term: term)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(term.short).font(.body.weight(.semibold)).lineSpacing(4)
+                        Text(term.brief).font(.body.weight(.semibold)).lineSpacing(4)
                         AINote()
                         Button { openExplanation() } label: { ExplanationLabel(term: term) }
                             .buttonStyle(.plain)

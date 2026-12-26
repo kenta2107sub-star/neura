@@ -15,13 +15,17 @@ extension PicturePen {
         case .call(let hero, let tools, let key): call(hero, tools, key: key)
         case .relations(let glyphs): relations(glyphs)
         case .mass(let many, let one): mass(many, one)
-        case .versus(let left, let right, let key): versus(left, right, key: key)
+        case .versus(let left, let right): versus(left, right)
+        case .blueprints: blueprints()
         case .pair(let main, let mark): pair(main, mark)
-        case .stack(let glyphs, let key): stack(glyphs, key: key)
-        case .cards(let glyphs, let key): cards(glyphs, key: key)
+        case .stack(let glyphs): stack(glyphs, narrowing: 0)
+        case .pyramid(let glyphs): stack(glyphs, narrowing: 44)
+        case .cards(let glyphs): cards(glyphs)
         case .twin(let glyph): twin(glyph)
         case .lakehouse(let glyph): lakehouse(glyph)
-        case .sealed(let lock, let talk): sealed(lock: lock, talk: talk)
+        case .sealed(let model, let lock, let talk): sealed(model, lock: lock, talk: talk)
+        case .release(let screen, let hero): release(screen, hero)
+        case .team(let goal, let member, let roles): team(goal, member, roles)
         case .split(let tool): split(tool)
         case .splitWays: splitWays()
         case .rank(let mark): rank(mark)
@@ -78,18 +82,24 @@ private extension PicturePen {
     }
 
     func stateFlow(_ glyphs: [Glyph]) {
-        let spots = [at(56, 115), at(184, 52), at(184, 178), at(312, 115)]
-        line([spots[0], spots[1], spots[3]])
-        line([spots[0], spots[2], spots[3]])
-        chevron(114, 87, turn: -26, size: 10)
-        chevron(254, 87, turn: 26, size: 10)
-        chevron(254, 143, turn: -26, size: 10)
+        let start = at(56, 84), here = at(184, 84), check = at(184, 188), goal = at(312, 84)
+        line([start, goal])
+        chevron(112, 84, size: 10)
+        chevron(256, 84, size: 10)
         // 人が確かめて、前の段に戻る
-        chevron(114, 143, turn: 206, size: 10)
-        for (index, glyph) in glyphs.enumerated() {
-            let isHere = index == 1
-            dot(spots[index].x, spots[index].y, isHere ? 46 : 37, isHere ? .key : .side)
-            self.glyph(glyph, spots[index].x, spots[index].y, isHere ? 56 : 46)
+        line([here, check])
+        chevron(184, 143, turn: 90, size: 10)
+        stroke(Path {
+            $0.move(to: check)
+            $0.addLine(to: at(86, 188))
+            $0.addQuadCurve(to: at(56, 158), control: at(56, 188))
+            $0.addLine(to: start)
+        })
+        chevron(56, 134, turn: -90, size: 10)
+        for (glyph, spot) in zip(glyphs, [start, here, check, goal]) {
+            let isHere = spot == here
+            dot(spot.x, spot.y, isHere ? 48 : 37, isHere ? .key : .side)
+            self.glyph(glyph, spot.x, spot.y, isHere ? 60 : 46)
         }
     }
 
@@ -120,19 +130,32 @@ private extension PicturePen {
     func fan(_ hero: Glyph, _ others: [Glyph], heroX: CGFloat, sideX: CGFloat) {
         let ys: [CGFloat] = others.count == 2 ? [62, 168] : [40, 115, 190]
         for y in ys { line([at(heroX, 115), at(sideX, y)]) }
-        for (glyph, y) in zip(others, ys) { self.glyph(glyph, sideX, y, others.count == 2 ? 84 : 64) }
+        for (glyph, y) in zip(others, ys) { self.glyph(glyph, sideX, y, others.count == 2 ? 96 : 68) }
         glyph(hero, heroX, 115, 134, .key)
     }
 
     func call(_ hero: Glyph, _ tools: [Glyph], key: Int) {
-        arrow(from: 150, to: 226, y: 115)
-        glyph(hero, 84, 115, 118)
+        arrow(from: 142, to: 216, y: 115)
+        glyph(hero, 78, 115, 118)
         for (index, glyph) in tools.enumerated() {
-            let y = 43 + CGFloat(index) * 72, isCalled = index == key
-            panel(isCalled ? 248 : 262, y - (isCalled ? 36 : 27), isCalled ? 92 : 64, isCalled ? 72 : 54,
-                  isCalled ? .key : .side, radius: 14)
-            self.glyph(glyph, 294, y, isCalled ? 54 : 38)
+            let y = 38 + CGFloat(index) * 77, isCalled = index == key
+            let width: CGFloat = isCalled ? 112 : 88, height: CGFloat = isCalled ? 80 : 60
+            panel(294 - width / 2, y - height / 2, width, height, isCalled ? .key : .side, radius: 14)
+            self.glyph(glyph, 294, y, isCalled ? 66 : 50)
         }
+    }
+
+    func team(_ goal: Glyph, _ member: Glyph, _ roles: [Glyph]) {
+        let spots = [at(58, 56), at(310, 56), at(58, 172), at(310, 172)]
+        for spot in spots { line([at(184, 115), spot]) }
+        for (role, spot) in zip(roles, spots) {
+            glyph(member, spot.x, spot.y, 76)
+            let x = spot.x < 184 ? spot.x + 40 : spot.x - 40
+            dot(x, spot.y + 24, 22, .side)
+            glyph(role, x, spot.y + 24, 28)
+        }
+        dot(184, 115, 52, .side)
+        glyph(goal, 184, 115, 74, .key)
     }
 
     func relations(_ glyphs: [Glyph]) {
@@ -161,15 +184,15 @@ private extension PicturePen {
 // MARK: - 比べる、重ねる
 
 private extension PicturePen {
-    func versus(_ left: Glyph, _ right: Glyph, key: Int) {
+    func versus(_ left: Glyph, _ right: Glyph) {
         // 枠が縦や横に長いときも、端まで塗る
         let half = Path {
             $0.addLines([at(274, -230), at(900, -230), at(900, 460), at(94, 460)])
             $0.closeSubpath()
         }
         context.fill(half, with: .color(isShadow ? face(.side) : Color(rgb: style == .night ? tone.dark : tone.deep)))
-        glyph(left, 90, 115, 122, key == 0 ? .key : .body)
-        glyph(right, 278, 115, 122, key == 1 ? .key : .body)
+        glyph(left, 90, 115, 122, .key)
+        glyph(right, 278, 115, 122, .key)
     }
 
     func pair(_ main: Glyph, _ mark: Glyph) {
@@ -178,28 +201,36 @@ private extension PicturePen {
         glyph(mark, 262, 160, 66, .key)
     }
 
-    func stack(_ glyphs: [Glyph], key: Int) {
+    /// `narrowing` は、1段上がるごとに両端が狭くなる幅。
+    func stack(_ glyphs: [Glyph], narrowing: CGFloat) {
         for (index, glyph) in glyphs.enumerated() {
-            let y = 172 - CGFloat(index) * 62
-            func plate(_ drop: CGFloat) -> Path {
-                Path {
-                    $0.addLines([at(184, y - 34 + drop), at(340, y + drop), at(184, y + 34 + drop), at(28, y + drop)])
-                    $0.closeSubpath()
-                }
-            }
-            context.fill(plate(9), with: .color(ink))
-            context.fill(plate(0), with: .color(face(index == key ? .key : index == 2 ? .body : .side)))
-            stroke(plate(0), ink, width: 5)
-            // 上の板に隠れない、手前の角に置く
-            self.glyph(glyph, 184, y + 7, 46, index == 2 ? .side : .body)
+            let inset = 34 + CGFloat(index) * narrowing, y = 156 - CGFloat(index) * 68
+            panel(inset, y, 368 - inset * 2, 60, index == 1 ? .body : .side, radius: 14)
+            self.glyph(glyph, narrowing > 0 ? 184 : 76, y + 30, 54, .key)
+            if narrowing == 0 { text(122, y + 18, [184, 128], on: index == 1 ? .body : .side) }
         }
     }
 
-    func cards(_ glyphs: [Glyph], key: Int) {
+    func blueprints() {
+        for (x, isFine) in [(CGFloat(22), false), (202, true)] {
+            panel(x, 30, 144, 170, .side, radius: 14)
+            for (dx, dy, width, height) in [
+                (CGFloat(14), CGFloat(16), CGFloat(116), CGFloat(44)), (14, 72, 52, 82), (78, 72, 52, 82),
+            ] {
+                panel(x + dx, 30 + dy, width, height, isFine ? .key : .body, radius: 6)
+                guard isFine else { continue }
+                let lines = Array(repeating: width - 22, count: height > 60 ? 4 : 2)
+                text(x + dx + 11, 30 + dy + 10, lines, gap: 17, on: .key)
+            }
+        }
+        chevron(184, 115, size: 12)
+    }
+
+    func cards(_ glyphs: [Glyph]) {
         for (index, glyph) in glyphs.enumerated() {
             let x = 98 + CGFloat(index % 2) * 172, y = 62 + CGFloat(index / 2) * 106
-            panel(x - 76, y - 44, 152, 88, index == key ? .key : .side, radius: 18)
-            self.glyph(glyph, x, y, 66)
+            panel(x - 76, y - 44, 152, 88, .side, radius: 18)
+            self.glyph(glyph, x, y, 70, .key)
         }
     }
 
@@ -228,12 +259,20 @@ private extension PicturePen {
         stroke(path, isShadow || style == .night ? wire : Color(rgb: tone.deep), width: 6)
     }
 
-    func sealed(lock: Glyph, talk: Glyph) {
-        arrow(from: 126, to: 168, y: 94)
-        arrow(from: 168, to: 126, y: 138)
-        glyph(talk, 70, 115, 96)
-        panel(188, 30, 156, 170, .side, radius: 20)
-        glyph(lock, 266, 112, 112, .key)
+    func sealed(_ model: Glyph, lock: Glyph, talk: Glyph) {
+        arrow(from: 120, to: 162, y: 94)
+        arrow(from: 162, to: 120, y: 138)
+        glyph(talk, 66, 115, 92)
+        panel(182, 18, 166, 194, .side, radius: 20)
+        glyph(model, 265, 90, 124)
+        glyph(lock, 265, 158, 92, .key)
+    }
+
+    func release(_ screen: Glyph, _ hero: Glyph) {
+        glyph(screen, 102, 118, 170)
+        ghost(hero, 102, 98, 72)
+        chevron(200, 115, size: 15)
+        glyph(hero, 288, 111, 134, .key)
     }
 }
 
@@ -254,10 +293,14 @@ private extension PicturePen {
     func splitWays() {
         let ways: [[CGFloat]] = [[34, 34, 34, 34], [68, 34, 34], [50, 86], [24, 56, 56]]
         for (column, heights) in ways.enumerated() {
+            let x = 26 + CGFloat(column) * 82
             var y: CGFloat = 32
             for (index, height) in heights.enumerated() {
-                let role: Role = column == 2 && index == 0 ? .key : index % 2 == 0 || column == 2 ? .body : .side
-                panel(26 + CGFloat(column) * 82, y, 68, height, role, radius: 7)
+                // 1つの文書から分けた、最初の1つ
+                let role: Role = index == 0 ? .key : .body, count = max(1, Int(height / 17) - (height > 60 ? 1 : 0))
+                panel(x, y, 68, height, role, radius: 7)
+                let top = y + (height - CGFloat(count - 1) * 15 - 7) / 2
+                text(x + 11, top, Array(repeating: 46, count: count), gap: 15, on: role)
                 y += height + 10
             }
         }
@@ -301,12 +344,12 @@ private extension PicturePen {
     }
 
     func talk(_ person: Glyph) {
-        panel(108, 28, 176, 74, radius: 26)
-        text(134, 52, [124, 84])
-        panel(84, 126, 178, 76, .key, radius: 26)
-        text(110, 150, [124, 90], on: .key)
-        glyph(person, 58, 66, 76)
-        glyph(person, 312, 164, 76)
+        panel(104, 28, 206, 74, radius: 26)
+        word("こんにちは", 207, 65, 30, on: .body)
+        panel(58, 126, 206, 76, .key, radius: 26)
+        word("Hello", 161, 164, 38, on: .key)
+        glyph(person, 54, 66, 76)
+        glyph(person, 314, 164, 76)
     }
 
     func falseTalk(_ ghost: Glyph) {
@@ -363,13 +406,13 @@ private extension PicturePen {
 
     func plan(_ glyph: Glyph) {
         for index in 0..<9 {
-            let x = 92 + CGFloat(index % 3) * 92, y = 42 + CGFloat(index / 3) * 73, isTried = [0, 4, 8].contains(index)
+            let x = 92 + CGFloat(index % 3) * 92, y = 42 + CGFloat(index / 3) * 73, isTried = index % 2 == 0
             panel(x - 40, y - 31, 80, 62, isTried ? .body : .side)
             if isTried { self.glyph(glyph, x, y, 52, .key) }
         }
     }
 
-    func nextTrial(_ flag: Glyph) {
+    func nextTrial(_ tool: Glyph) {
         // 試した点では幅が狭く、離れるほど広がる予想
         let band = Path {
             $0.move(to: at(24, 150))
@@ -396,7 +439,7 @@ private extension PicturePen {
         for spot in [at(74, 164), at(142, 124), at(312, 158)] { dot(spot.x, spot.y, 13) }
         line([at(226, 110), at(226, 206)], ink, width: 5, dash: [2, 11])
         line([at(24, 208), at(344, 208)], width: 6)
-        glyph(flag, 226 + 26, 104 - 32, 78, .key)
+        glyph(tool, 226, 62, 88, .key)
     }
 
     func scan(_ glyph: Glyph) {
@@ -413,11 +456,12 @@ private extension PicturePen {
     }
 
     func signal(_ bell: Glyph) {
-        panel(26, 34, 316, 162, .side, radius: 16)
-        // ほとんど平らな線の、小さな乱れ
-        line([at(48, 148), at(150, 148), at(164, 136), at(178, 160), at(192, 142), at(204, 148), at(318, 148)], ink, width: 8)
-        ring(178, 148, 32, color: ink, width: 5)
-        glyph(bell, 262, 84, 100, .key, turn: 8)
+        panel(26, 26, 316, 178, .side, radius: 16)
+        // ほとんど平らな線の小さな乱れと、このままだと起こる故障
+        line([at(48, 164), at(88, 164), at(102, 152), at(116, 176), at(130, 158), at(142, 164), at(186, 164)], ink, width: 8)
+        line([at(204, 162), at(248, 150), at(286, 108), at(314, 52)], ink, width: 7, dash: [2, 14])
+        ring(116, 164, 30, color: ink, width: 5)
+        glyph(bell, 128, 84, 92, .key, turn: 8)
     }
 
     func repair(machine: Glyph, tool: Glyph) {

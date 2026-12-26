@@ -67,6 +67,8 @@ private struct AboutSection: View {
             LabeledContent("アプリの版") { Text(version).foregroundStyle(Palette.note) }
             Text("記事は、Neura が毎日集めて GitHub で公開しているデータから取得します。")
             Text("用語の解説は、AIが出典をもとに作成しています。")
+            NavigationLink("絵の著作権（Lucide、Feather）") { LicenseView() }
+                .accessibilityIdentifier("open-license")
         }
     }
 

@@ -32,14 +32,13 @@ private struct TermDetailContent: View {
     /// この用語が出た記事。調べ終わるまで `nil`。
     @State private var articles: [LibraryArticle]?
     @State private var page: WebPage?
+    @Environment(\.pictureStyle) private var style
 
     var body: some View {
-        let ground = FieldPalette(TermField(field: term.field)).ground
+        let ground = TermPictureHeader.ground(TermField(field: term.field), style)
         ScrollView {
             VStack(spacing: 0) {
-                TermHeader(term: term)
-                    .padding(EdgeInsets(top: 6, leading: 20, bottom: 28, trailing: 20))
-                    .background { ground }
+                TermPictureHeader(term: term)
                 sections
                     .padding(EdgeInsets(top: 18, leading: 20, bottom: 30, trailing: 20))
                     .background { Palette.page }
@@ -47,6 +46,9 @@ private struct TermDetailContent: View {
         }
         .groundBackdrop(ground)
         .groundBars(ground)
+        // 上のバーは、ライトでも濃い色なので、時刻と題名を白くする
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .whiteBackButton()
         .navigationTitle(term.name)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $page) { SafariView(url: $0.url).ignoresSafeArea() }
@@ -55,6 +57,9 @@ private struct TermDetailContent: View {
 
     private var sections: some View {
         VStack(alignment: .leading, spacing: 18) {
+            TermTitle(term: term)
+            TermReviewSection(termID: term.id)
+            TermUseCases(term: term)
             TermExplanation(term: term)
             TermRelatedSection(terms: model.relatedTerms(to: term))
             TermArticleSection(articles: articles)
@@ -62,7 +67,6 @@ private struct TermDetailContent: View {
             if term.origin == .article, let url = term.sourceArticleURL {
                 TermOriginSection(url: url) { page = WebPage(url: $0) }
             }
-            TermReviewSection(termID: term.id)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

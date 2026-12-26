@@ -33,14 +33,14 @@ struct PillButtonStyle: ButtonStyle {
     }
 
     private func textColor(for role: ButtonRole?) -> Color {
-        // `ink` の地では、取り消せない操作の色が読みにくい
-        if kind == .primary { return Palette.onInk }
+        // `primary` の地では、取り消せない操作の色が読みにくい
+        if kind == .primary { return Palette.onPrimary }
         return role == .destructive ? Palette.destructive : Palette.ink
     }
 
     private var ground: Color {
         switch kind {
-        case .primary: Palette.ink
+        case .primary: Palette.primary
         case .secondary: Palette.card
         case .plain: Palette.box
         }

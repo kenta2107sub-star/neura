@@ -16,7 +16,7 @@ public struct DailyPick: Codable, Sendable, Equatable {
     public let day: DayKey
     public let termID: String
     public let origin: TermOrigin
-    /// 「覚える」か「もう知っている」を押したか。
+    /// 「覚える」か「知ってる」を押したか。
     public let isResolved: Bool
 
     public init(day: DayKey, termID: String, origin: TermOrigin, isResolved: Bool) {

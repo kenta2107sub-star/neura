@@ -8,34 +8,31 @@ struct TermReviewSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        TermDetailSection("復習") {
-            // 上のカードは画面の外にあるので、押した結果をここにも出す
-            TermStatusLabel(status: model.status(of: termID))
-            Group {
-                switch model.status(of: termID) {
-                case .unlearned:
-                    // 文字が大きいときは縦に並べる
-                    ViewThatFits(in: .horizontal) {
-                        // 横に並べるときは、言葉の途中で改行しない
-                        HStack(spacing: 10) { unlearnedButtons }.lineLimit(1)
-                        VStack(spacing: 10) { unlearnedButtons }
-                    }
-                case .reviewing:
-                    if let day = model.nextReviewText(of: termID) { Text("次の復習：") + Text(day).bold() }
-                    RemoveFromReviewButton(termID: termID)
-                case .known:
-                    AddToReviewButton(termID: termID)
+        VStack(alignment: .leading, spacing: 10) {
+            switch model.status(of: termID) {
+            case .unlearned:
+                // 文字が大きいときは縦に並べる
+                ViewThatFits(in: .horizontal) {
+                    // 横に並べるときは、言葉の途中で改行しない
+                    HStack(spacing: 10) { unlearnedButtons }.lineLimit(1)
+                    VStack(spacing: 10) { unlearnedButtons }
                 }
+            case .reviewing:
+                if let day = model.nextReviewText(of: termID) { Text("次の復習：") + Text(day).bold() }
+                RemoveFromReviewButton(termID: termID)
+            case .known:
+                AddToReviewButton(termID: termID, title: "復習に加える")
             }
-            .padding(.top, 4)
         }
     }
 
     @ViewBuilder private var unlearnedButtons: some View {
-        AddToReviewButton(termID: termID)
-        Button { model.markKnown(termID) } label: { Text("もう知っている").frame(maxWidth: .infinity) }
-            .buttonStyle(PillButtonStyle(.plain))
-            .accessibilityIdentifier("mark-known")
+        AddToReviewButton(termID: termID, title: "覚える")
+        Button { model.markKnown(termID) } label: {
+            Label("知ってる", systemImage: "checkmark").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PillButtonStyle(.plain))
+        .accessibilityIdentifier("mark-known")
     }
 }
 
@@ -46,8 +43,6 @@ struct TermStatusLabel: View {
 
     var body: some View {
         Label(status.title, systemImage: symbol)
-            .font(.subheadline)
-            .foregroundStyle(Palette.note)
     }
 
     private var symbol: String {
@@ -62,10 +57,11 @@ struct TermStatusLabel: View {
 @MainActor
 private struct AddToReviewButton: View {
     let termID: String
+    let title: String
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Button { model.addToReview(termID) } label: { Text("復習に加える").frame(maxWidth: .infinity) }
+        Button { model.addToReview(termID) } label: { Label(title, systemImage: "plus").frame(maxWidth: .infinity) }
             .buttonStyle(PillButtonStyle(.primary))
             .accessibilityIdentifier("add-to-review")
     }

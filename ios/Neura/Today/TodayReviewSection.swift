@@ -1,7 +1,7 @@
 import NeuraCore
 import SwiftUI
 
-/// 今日の復習の残り。
+/// 今日の復習の残り。終わった日は、次に出るカードの影と日付。
 @MainActor
 struct TodayReviewSection: View {
     @Environment(AppModel.self) private var model
@@ -9,70 +9,76 @@ struct TodayReviewSection: View {
     var body: some View {
         switch model.reviewSummary {
         case .due(let count):
-            NavigationLink(value: TodayRoute.review) { TodayReviewLabel(count: count) }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("start-review")
-        case .finished(let next):
-            HStack(spacing: 14) {
-                Image(systemName: "checkmark").font(.title3.bold()).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("今日の復習は終わりました").bold()
-                    if let next {
-                        Text("次の復習：\(next)").font(.subheadline).foregroundStyle(Palette.note)
-                    }
-                }
+            NavigationLink(value: TodayRoute.review) {
+                TodayReviewRow(terms: model.reviewQueue, title: "復習", detail: "\(count)語", hasStart: true)
             }
-            .reviewBox()
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(count)語を復習")
+            .accessibilityIdentifier("start-review")
+        case .finished(let next):
+            TodayReviewRow(
+                terms: model.upcomingReviewTerms, isShadow: true, title: next == nil ? "復習" : "次の復習",
+                detail: next ?? "終わりました")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    "今日の復習は終わりました" + (next.map { "。次の復習：\($0)" } ?? ""))
+                .accessibilityIdentifier("review-finished")
         case .nothingAdded:
-            Text("復習する用語はまだありません").foregroundStyle(Palette.note).reviewBox()
+            Label("復習する用語はまだありません", systemImage: "rectangle.stack")
+                .foregroundStyle(Palette.note)
+                .reviewBox()
         }
+    }
+}
+
+@MainActor
+private struct TodayReviewRow: View {
+    let terms: [Term]
+    var isShadow = false
+    let title: String
+    let detail: String
+    var hasStart = false
+
+    var body: some View {
+        // 文字が大きいときは、絵を省く
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                if !terms.isEmpty { CardPile(terms: terms, isShadow: isShadow) }
+                texts
+                Spacer(minLength: 0)
+                if hasStart { start }
+            }
+            .lineLimit(1)
+            HStack(spacing: 14) {
+                texts
+                Spacer(minLength: 0)
+                if hasStart { start }
+            }
+        }
+        .reviewBox()
+        .contentShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.footnote.bold()).foregroundStyle(Palette.note)
+            Text(detail).font(.title2.weight(.black)).foregroundStyle(Palette.ink)
+        }
+    }
+
+    private var start: some View {
+        Image(systemName: "play.fill")
+            .font(.system(size: 18))
+            .foregroundStyle(Palette.onPrimary)
+            .frame(width: 46, height: 46)
+            .background(Palette.primary, in: Circle())
     }
 }
 
 private extension View {
     @MainActor func reviewBox() -> some View {
-        padding(EdgeInsets(top: 14, leading: 18, bottom: 14, trailing: 18))
+        padding(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
             .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
             .background(Palette.box, in: RoundedRectangle(cornerRadius: 20))
-    }
-}
-
-@MainActor
-private struct TodayReviewLabel: View {
-    let count: Int
-
-    var body: some View {
-        // 文字が大きいときは、絵柄を省いて縦に並べる
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) {
-                FieldArt(field: .basics).frame(width: 84, height: 58)
-                title
-                Spacer(minLength: 0)
-                start
-            }
-            .lineLimit(1)
-            VStack(alignment: .leading, spacing: 8) {
-                title
-                start
-            }
-            .padding(.leading, 8)
-        }
-        .foregroundStyle(.white)
-        .padding(EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 16))
-        .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
-        .background(FieldPalette(.basics).fill, in: RoundedRectangle(cornerRadius: 20))
-        .contentShape(RoundedRectangle(cornerRadius: 20))
-    }
-
-    private var title: some View {
-        Text("\(count)語を復習").font(.title3).bold()
-    }
-
-    private var start: some View {
-        HStack(spacing: 10) {
-            Text("始める")
-            Image(systemName: "chevron.right").accessibilityHidden(true)
-        }
-        .font(.body.bold())
     }
 }

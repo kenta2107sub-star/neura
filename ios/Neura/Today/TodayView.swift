@@ -7,14 +7,22 @@ struct TodayView: View {
     @Environment(AppModel.self) private var model
     @State private var screens = ScreenPath()
     @State private var showsSettings = false
+    /// 「覚える」を押した用語。カードが棚に収まる動きを出している間だけ入る。
+    @State private var learned: Term?
 
     var body: some View {
         NavigationStack(path: $screens.path) {
-            TodayContent(ground: ground)
+            TodayContent(ground: ground) { learned = $0 }
                 .contentTint()
                 .refreshable { await model.refresh(force: true) }
-                .navigationTitle("今日の学習")
+                .navigationTitle("今日")
                 .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Text(model.today.displayText(today: model.today))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Palette.ink)
+                            .fixedSize()
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("設定", systemImage: "slider.horizontal.3") { showsSettings = true }
                     }
@@ -29,11 +37,18 @@ struct TodayView: View {
         }
         .tint(screens.backTint)
         .environment(screens)
+        .overlay {
+            if let learned {
+                LearnedMoment(term: learned) { self.learned = nil }.transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: learned?.id)
         .sheet(isPresented: $showsSettings) { SettingsView() }
     }
 
     private var ground: Color {
-        FieldPalette(model.todayPick.map { TermField(field: $0.term.field) } ?? .basics).ground
+        let term = model.todayPick?.term ?? model.showcaseTerm
+        return FieldPalette(term.map { TermField(field: $0.field) } ?? .basics).ground
     }
 }
 
@@ -45,24 +60,25 @@ enum TodayRoute: Hashable {
 @MainActor
 private struct TodayContent: View {
     let ground: Color
+    let onLearn: (Term) -> Void
     @Environment(AppModel.self) private var model
 
     var body: some View {
         ScrollView {
             if model.hasContent {
                 VStack(spacing: 0) {
-                    VStack(spacing: 18) {
+                    VStack(spacing: 16) {
                         TodayUpdateFailure()
-                        TodayTermSection()
+                        TodayTermSection(onLearn: onLearn)
                     }
-                    .padding(EdgeInsets(top: 8, leading: 20, bottom: 28, trailing: 20))
+                    .padding(EdgeInsets(top: 8, leading: 20, bottom: 24, trailing: 20))
                     .frame(maxWidth: .infinity)
                     .background { ground }
                     VStack(spacing: 20) {
-                        TodayReviewSection()
-                        TodayArticleSection()
+                        TodayReviewSection().padding(.horizontal, 20)
+                        TodayNewsSection()
                     }
-                    .padding(20)
+                    .padding(.vertical, 20)
                     // 内容が少なくても、画面の真ん中より下まで届かせて、`groundBackdrop` の境目を隠す
                     .frame(maxWidth: .infinity, minHeight: 320, alignment: .top)
                     .background { Palette.page }

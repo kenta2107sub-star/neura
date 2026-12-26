@@ -6,7 +6,7 @@ enum ReviewFocus {
     case name, answer
 }
 
-/// カードの表。絵柄と用語名だけ。
+/// カードの表。分野の印と用語名だけ。用語の絵は答えの手がかりになるので出さない。
 @MainActor
 struct ReviewCardFront: View {
     let term: Term
@@ -18,9 +18,9 @@ struct ReviewCardFront: View {
         let field = TermField(field: term.field)
         TermCardFrame {
             VStack(spacing: 0) {
-                FieldArt(field: field)
-                    // 文字が大きいときは、絵柄を低くして用語名を画面に残す
-                    .aspectRatio(typeSize.isAccessibilitySize ? 368 / 120 : FieldArt.ratio, contentMode: .fit)
+                FieldEmblem(field: field)
+                    // 文字が大きいときは、絵を低くして用語名を画面に残す
+                    .aspectRatio(typeSize.isAccessibilitySize ? 368 / 120 : TermArt.ratio, contentMode: .fit)
                     .fixedSize(horizontal: false, vertical: true)
                     .clipShape(RoundedRectangle(cornerRadius: TermArt.cardRadius))
                 Spacer(minLength: 16)
@@ -42,19 +42,33 @@ struct ReviewCardFront: View {
     }
 }
 
-/// カードの裏。一言の説明と表。
+/// カードの裏。用語の絵、短い説明、表。
 @MainActor
 struct ReviewCardBack: View {
     let term: Term
     let minHeight: CGFloat
     let focus: AccessibilityFocusState<ReviewFocus?>.Binding
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         TermCardFrame {
             VStack(alignment: .leading, spacing: 0) {
-                ReviewNameBand(term: term)
+                if term.table == nil, !typeSize.isAccessibilitySize {
+                    TermArt(term: term)
+                        .aspectRatio(TermArt.ratio, contentMode: .fit)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .clipShape(RoundedRectangle(cornerRadius: TermArt.cardRadius))
+                    TermNameText(name: term.name)
+                        .foregroundStyle(FieldPalette(TermField(field: term.field)).title)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("review-term")
+                        .padding(EdgeInsets(top: 12, leading: 12, bottom: 0, trailing: 12))
+                } else {
+                    // 表に高さを残す
+                    ReviewNameBand(term: term)
+                }
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(term.short)
+                    Text(term.brief)
                         .font(.title3)
                         .bold()
                         .foregroundStyle(Palette.ink)
@@ -69,7 +83,7 @@ struct ReviewCardBack: View {
                     }
                     AINote()
                 }
-                .padding(EdgeInsets(top: 16, leading: 12, bottom: 4, trailing: 12))
+                .padding(EdgeInsets(top: 12, leading: 12, bottom: 4, trailing: 12))
                 Spacer(minLength: 0)
                 ExplanationLink(term: term)
                     .accessibilityIdentifier("review-term-detail")
@@ -80,7 +94,7 @@ struct ReviewCardBack: View {
     }
 }
 
-/// 裏の一番上の、用語名と小さな絵柄の帯。
+/// 裏の一番上の、用語名と小さな絵の帯。
 @MainActor
 private struct ReviewNameBand: View {
     let term: Term
@@ -99,7 +113,7 @@ private struct ReviewNameBand: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             // 文字が大きいときは、用語名に幅を使う
             if !typeSize.isAccessibilitySize {
-                TermArt(term: term).frame(width: 136, height: 96)
+                TermArt(term: term).frame(width: 154, height: 96)
             }
         }
         .frame(minHeight: 96)

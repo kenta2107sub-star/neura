@@ -71,6 +71,9 @@ private struct ChapterBand: View {
                 .lineSpacing(4)
                 .foregroundStyle(Palette.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let symbol = Self.symbol(for: title) {
+                Image(systemName: symbol).font(.title2.weight(.semibold)).foregroundStyle(.tint)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
@@ -79,6 +82,22 @@ private struct ChapterBand: View {
         .accessibilityLabel("\(number)章、\(InlineText.plain(title))")
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("chapter-\(number)")
+    }
+
+    /// 決まった語を含む題名に添える記号。先にあるものを優先する。
+    private static let symbols: [(words: [String], symbol: String)] = [
+        (["まとめ", "結論", "おわりに", "終わりに"], "flag.checkered"),
+        (["はじめに", "背景", "概要"], "book"),
+        (["課題", "問題"], "exclamationmark.triangle"),
+        (["注意", "リスク"], "exclamationmark.shield"),
+        (["結果", "成果", "効果"], "chart.bar"),
+        (["方法", "手順", "使い方", "やり方"], "list.number"),
+        (["仕組み", "構成"], "gearshape.2"),
+        (["今後", "展望"], "arrow.up.forward.circle"),
+    ]
+
+    private static func symbol(for title: String) -> String? {
+        symbols.first { $0.words.contains { title.contains($0) } }?.symbol
     }
 }
 

@@ -21,6 +21,7 @@ struct RootView: View {
             ArticleListView().tabItem { TabLabel(title: "記事", symbol: "newspaper") }.tag(AppTab.articles)
             TermListView().tabItem { TabLabel(title: "用語", symbol: "book.closed") }.tag(AppTab.terms)
         }
+        .tint(Palette.tab)
         .task { await notice.check() }
         .task {
             await model.load()

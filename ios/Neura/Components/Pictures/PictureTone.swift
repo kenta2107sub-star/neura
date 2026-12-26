@@ -37,6 +37,14 @@ struct PictureTone {
         }
     }
 
+    /// 絵の地の、始まりと終わりの色。
+    func ground(_ style: PictureStyle) -> (start: UInt32, end: UInt32) {
+        switch style {
+        case .book: (fill, fill)
+        case .night: (blend(0x0B0F1C, fill, 0.75), blend(0x0B0F1C, dark, 0.7))
+        }
+    }
+
     private init(_ fill: UInt32, _ light: UInt32, _ deep: UInt32, _ pale: UInt32, _ dark: UInt32) {
         self.fill = fill
         self.light = light

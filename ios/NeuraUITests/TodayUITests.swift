@@ -15,12 +15,11 @@ final class TodayUITests: XCTestCase {
     func testLearnTodaysTermThenReviewNextDay() {
         var app = openToday(scene: "standard")
         XCTAssertTrue(app.staticTexts[nothingAdded].exists)
-        XCTAssertTrue(app.staticTexts["AIが出典をもとに作成"].exists)
-        app.buttons["覚える"].tap()
-        XCTAssertTrue(app.staticTexts["明日から復習に出ます"].waitForExistence(timeout: uiTimeout))
-        XCTAssertFalse(app.buttons["もう知っている"].exists)
-        XCTAssertTrue(app.staticTexts[finished].exists)
-        XCTAssertTrue(app.staticTexts["次の復習：12月24日(木)"].exists)
+        XCTAssertTrue(app.buttons["today-term-detail"].label.contains("AIが出典をもとに作成"))
+        app.learnTodaysTerm()
+        XCTAssertFalse(app.buttons["知ってる"].exists)
+        XCTAssertTrue(app.reviewFinished.label.contains(finished))
+        XCTAssertTrue(app.reviewFinished.label.contains("次の復習：12月24日(木)"))
 
         app = XCUIApplication.launch(scene: "standard", daysLater: 1, keepsData: true)
         let start = app.buttons["start-review"]
@@ -35,7 +34,7 @@ final class TodayUITests: XCTestCase {
     @MainActor
     func testKnownTermIsNotReviewed() {
         var app = openToday(scene: "standard")
-        app.buttons["もう知っている"].tap()
+        app.buttons["知ってる"].tap()
         XCTAssertTrue(app.staticTexts["復習には出しません"].waitForExistence(timeout: uiTimeout))
         XCTAssertFalse(app.buttons["覚える"].exists)
 
@@ -47,11 +46,22 @@ final class TodayUITests: XCTestCase {
     @MainActor
     func testExplanationOpensAfterChoosing() {
         let app = openToday(scene: "standard")
-        app.buttons["覚える"].tap()
-        XCTAssertTrue(app.staticTexts["明日から復習に出ます"].waitForExistence(timeout: uiTimeout))
+        app.learnTodaysTerm()
         app.buttons["today-term-detail"].tap()
         XCTAssertTrue(app.staticTexts["term-title"].waitForExistence(timeout: uiTimeout))
         XCTAssertEqual(app.staticTexts["term-title"].label, "RAG")
+    }
+
+    /// 動きの途中で押すと、すぐに閉じる。記録は残る。
+    @MainActor
+    func testLearnedMomentClosesWhenTapped() {
+        let app = openToday(scene: "standard")
+        app.buttons["覚える"].tap()
+        let moment = app.descendants(matching: .any)["learned-moment"].firstMatch
+        if moment.waitForExistence(timeout: 1) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        XCTAssertTrue(app.waitUntilGone(moment))
+        XCTAssertTrue(app.staticTexts["明日、復習に出ます"].waitForExistence(timeout: uiTimeout))
+        XCTAssertFalse(app.buttons["覚える"].exists)
     }
 
     // MARK: - 記事と更新

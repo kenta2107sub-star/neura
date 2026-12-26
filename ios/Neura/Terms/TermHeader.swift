@@ -1,58 +1,79 @@
 import NeuraCore
 import SwiftUI
 
-/// 用語の画面の一番上のカード。
+/// 用語の画面の一番上の絵。上のバーと同じ色から始め、つながって見えるようにする。
 @MainActor
-struct TermHeader: View {
+struct TermPictureHeader: View {
     let term: Term
-    @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// 上のバーと、引き下げたときに見える所の色。
+    static func ground(_ field: TermField, _ style: PictureStyle) -> Color {
+        Color(rgb: PictureTone(field).ground(style).start)
+    }
+
     var body: some View {
-        TermCardFrame {
-            TermArt(term: term)
-                // 文字が大きいときは、絵柄を低くして用語名を画面に残す
-                .aspectRatio(368 / (typeSize.isAccessibilitySize ? 120 : 230), contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: TermArt.cardRadius))
-            VStack(alignment: .leading, spacing: 8) {
-                TermNameText(name: term.name, isProminent: true)
-                    .foregroundStyle(FieldPalette(field).title)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("term-title")
-                if let fullName = term.fullName, !fullName.isEmpty {
-                    Text(fullName).foregroundStyle(Palette.ink).textSelection(.enabled)
+        let field = TermField(field: term.field), picture = TermPicture.of(term.id)
+        let captions = picture?.captions ?? []
+        PictureCanvas(
+            scene: picture?.scene, emblem: field.glyph, tone: PictureTone(field),
+            place: captions.isEmpty ? 0.4 : 0.15, isVertical: true)
+            // 文字が大きいときは、絵を低くして用語名を画面に残す
+            .aspectRatio(368 / (typeSize.isAccessibilitySize ? 150 : captions.isEmpty ? 246 : 262), contentMode: .fit)
+            .overlay(alignment: .bottom) {
+                if !captions.isEmpty, !typeSize.isAccessibilitySize {
+                    HStack(spacing: 0) {
+                        ForEach(captions, id: \.self) { caption in
+                            Text(caption)
+                                .font(.subheadline.weight(.heavy))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, 18)
                 }
-                fieldAndStatus
             }
-            .padding(EdgeInsets(top: 16, leading: 12, bottom: 10, trailing: 12))
+    }
+}
+
+/// 用語名、正式名、短い説明、分野と状態。
+@MainActor
+struct TermTitle: View {
+    let term: Term
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let field = TermField(field: term.field)
+        VStack(alignment: .leading, spacing: 8) {
+            TermNameText(name: term.name)
+                .foregroundStyle(FieldPalette(field).title)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("term-title")
+            if let fullName = term.fullName, !fullName.isEmpty {
+                Text(fullName).font(.footnote.weight(.semibold)).foregroundStyle(Palette.note)
+                    .textSelection(.enabled)
+            }
+            Text(term.brief)
+                .font(.title3.bold())
+                .foregroundStyle(Palette.ink)
+                .textSelection(.enabled)
+                .accessibilityIdentifier("term-brief")
+            // 文字が大きいときは縦に並べる
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { labels }.lineLimit(1)
+                VStack(alignment: .leading, spacing: 4) { labels }
+            }
+            .font(.footnote)
+            .foregroundStyle(Palette.note)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var field: TermField { TermField(field: term.field) }
-    private var status: TermStatus { model.status(of: term.id) }
-
-    private var fieldAndStatus: some View {
-        // 文字が大きいときは縦に並べる
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                fieldName
-                Spacer(minLength: 0)
-                statusName
-            }
-            .lineLimit(1)
-            VStack(alignment: .leading, spacing: 4) {
-                fieldName
-                statusName
-            }
-        }
-        .font(.footnote)
-    }
-
-    private var fieldName: some View {
-        Text(term.field).foregroundStyle(Palette.note)
-    }
-
-    private var statusName: some View {
-        Text(status.title).bold().foregroundStyle(Palette.ink)
+    @ViewBuilder private var labels: some View {
+        TermStatusLabel(status: model.status(of: term.id))
+        Text(term.field)
     }
 }

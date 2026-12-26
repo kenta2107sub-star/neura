@@ -37,6 +37,11 @@ enum Palette {
     static let ink = Color(light: 0x0C1020, dark: 0xFFFFFF)
     /// `ink` の地に置く文字。
     static let onInk = Color(light: 0xFFFFFF, dark: 0x0C1020)
+    /// 一番すすめるボタンの地。ダークは絵と同じ黄色。
+    static let primary = Color(light: 0x0C1020, dark: PictureTone.key)
+    static let onPrimary = Color(light: 0xFFFFFF, dark: 0x0C1020)
+    /// 選んでいるタブ。ダークは黄色（設計書 8-8）。
+    static let tab = Color(light: 0x1F5FBF, dark: PictureTone.key)
     /// 補足の文字。
     static let note = Color(light: 0x5A6172, dark: 0xAEB6CA)
     /// 記事の一覧と記事の画面の地。ライトでも変えない。

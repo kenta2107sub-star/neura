@@ -9,8 +9,11 @@ struct TermSourceSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if !sources.isEmpty {
+        if sources.isEmpty {
+            AINote()
+        } else {
             TermDetailSection("出典") {
+                AINote()
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(sources.indices, id: \.self) { index in
                         let source = sources[index]

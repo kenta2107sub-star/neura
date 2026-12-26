@@ -4,6 +4,6 @@ import SwiftUI
 @MainActor
 struct AINote: View {
     var body: some View {
-        Text("AIが出典をもとに作成").font(.caption).foregroundStyle(Palette.note)
+        Label("AIが出典をもとに作成", systemImage: "sparkles").font(.caption).foregroundStyle(Palette.note)
     }
 }

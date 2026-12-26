@@ -48,11 +48,12 @@ private let articleScenes: [PictureScene] = categories.flatMap { ArticlePictures
 @Test func keysAndCaptionsMatchTheParts() {
     for picture in TermPicture.all {
         switch picture.scene {
-        case .flow(let all, let key), .trial(let all, let key), .stack(let all, let key):
+        case .flow(let all, let key), .trial(let all, let key):
             #expect(all.count == 3 && all.indices.contains(key), "\(picture.id)")
             #expect([0, 3].contains(picture.captions.count), "\(picture.id)")
-        case .cards(let all, let key):
-            #expect(all.count == 4 && all.indices.contains(key), "\(picture.id)")
+        case .stack(let all), .pyramid(let all): #expect(all.count == 3, "\(picture.id)")
+        case .cards(let all): #expect(all.count == 4, "\(picture.id)")
+        case .team(_, _, let roles): #expect(roles.count == 4, "\(picture.id)")
         case .call(_, let all, let key):
             #expect(all.indices.contains(key), "\(picture.id)")
         case .tokens(let words, let key):

@@ -13,7 +13,8 @@ struct ArticleIntro: View {
             ArticleHeader(article: article, topInset: topInset)
             VStack(alignment: .leading, spacing: 24) {
                 if !article.article.keyPoints.isEmpty { ArticleKeyPoints(article: article.article) }
-                ArticleSummaryText(summary: article.article.summary)
+                ArticleSummaryText(
+                    summary: article.article.summary, isFolded: !article.article.keyPoints.isEmpty)
                 if let guide = article.article.oss { OSSGuideView(guide: guide) }
             }
             .padding(EdgeInsets(top: 4, leading: 20, bottom: 12, trailing: 20))
@@ -103,15 +104,27 @@ private struct ArticleKeyPoints: View {
 @MainActor
 private struct ArticleSummaryText: View {
     let summary: String
+    /// 要点がある記事では、内容が重なるのでたたむ。
+    let isFolded: Bool
 
     var body: some View {
-        let paragraphs = SentenceSplitter.paragraphs(summary)
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("要約")
+            if isFolded {
+                ReadMore("要約を読む") { text }
+            } else {
+                SectionTitle("要約")
+                text
+            }
+            Label("要約と本文はAIが作成", systemImage: "sparkles").font(.caption).foregroundStyle(Palette.note)
+        }
+    }
+
+    private var text: some View {
+        let paragraphs = SentenceSplitter.paragraphs(summary)
+        return VStack(alignment: .leading, spacing: 12) {
             ForEach(paragraphs.indices, id: \.self) { index in
                 Text(paragraphs[index]).lineSpacing(8).textSelection(.enabled)
             }
-            Text("要約と本文はAIが作成").font(.caption).foregroundStyle(Palette.note)
         }
     }
 }

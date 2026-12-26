@@ -9,13 +9,14 @@ final class TermsUITests: XCTestCase {
     @MainActor
     func testSearchByAliasFindsTerm() {
         let app = openTerms()
+        XCTAssertEqual(collected(in: app), "集まったカード 0枚 / 3枚")
+        app.buttons["term-search"].tap()
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: uiTimeout))
         field.tap()
         field.typeText("検索拡張生成")
         XCTAssertTrue(app.waitUntilGone(app.buttons["term-moe"]))
         XCTAssertTrue(app.buttons["term-rag"].exists)
-        XCTAssertFalse(app.staticTexts[collected(0)].exists)
         field.typeText("zzzz")
         XCTAssertTrue(app.staticTexts["見つかりませんでした"].waitForExistence(timeout: uiTimeout))
     }
@@ -27,7 +28,7 @@ final class TermsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["AIが出典をもとに作成"].exists)
         var previous: XCUIElement?
         // 下にだけ動かして探すので、前の見出しより上にあるものは見つからない
-        for title in ["一言で", "もう少し詳しく", "使われる場面", "AIが考えた例", "関連する用語", "この用語が出た記事", "出典", "復習"] {
+        for title in ["使われる場面", "AIが考えた例", "関連する用語", "この用語が出た記事", "出典"] {
             let element = app.staticTexts[title]
             XCTAssertTrue(app.reveal(element), title)
             if let previous, previous.exists {
@@ -35,6 +36,28 @@ final class TermsUITests: XCTestCase {
             }
             previous = element
         }
+    }
+
+    /// 解説は、たたんだ中ですべて読める。
+    @MainActor
+    func testReadMoreOpensExplanation() {
+        let app = openTerms()
+        open("rag", in: app)
+        XCTAssertTrue(app.staticTexts["term-brief"].exists)
+        let more = app.buttons["read-more"]
+        XCTAssertTrue(app.reveal(more))
+        XCTAssertEqual(more.value as? String, "閉じています")
+        more.tap()
+        XCTAssertTrue(app.waitUntil { more.value as? String == "開いています" })
+    }
+
+    @MainActor
+    func testFieldRingMovesToItsCards() {
+        let app = openTerms()
+        let ring = app.buttons["field-基礎"]
+        XCTAssertEqual(ring.label, "AIの基礎、2枚のうち0枚")
+        ring.tap()
+        XCTAssertTrue(app.buttons["term-llm-slm"].isHittable)
     }
 
     @MainActor
@@ -53,7 +76,7 @@ final class TermsUITests: XCTestCase {
         let app = openTerms()
         let row = app.buttons["term-rag"]
         XCTAssertTrue(row.label.contains("未学習"))
-        XCTAssertTrue(app.staticTexts[collected(0)].exists)
+        XCTAssertEqual(collected(in: app), "集まったカード 0枚 / 3枚")
         open("rag", in: app)
         let add = app.buttons["add-to-review"]
         XCTAssertTrue(app.reveal(add))
@@ -63,7 +86,7 @@ final class TermsUITests: XCTestCase {
         app.goBack()
         XCTAssertTrue(row.waitForExistence(timeout: uiTimeout))
         XCTAssertTrue(app.waitUntil { row.label.contains("復習中") })
-        XCTAssertTrue(app.staticTexts[collected(1)].exists)
+        XCTAssertEqual(collected(in: app), "集まったカード 1枚 / 3枚")
 
         open("rag", in: app)
         let remove = app.buttons["remove-from-review"]
@@ -77,7 +100,7 @@ final class TermsUITests: XCTestCase {
         app.goBack()
         XCTAssertTrue(row.waitForExistence(timeout: uiTimeout))
         XCTAssertTrue(app.waitUntil { row.label.contains("未学習") })
-        XCTAssertTrue(app.staticTexts[collected(0)].exists)
+        XCTAssertEqual(collected(in: app), "集まったカード 0枚 / 3枚")
     }
 
     @MainActor
@@ -127,7 +150,10 @@ final class TermsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["再試行"].exists)
     }
 
-    private func collected(_ count: Int) -> String { "集まったカード \(count)枚 / 3枚" }
+    @MainActor
+    private func collected(in app: XCUIApplication) -> String {
+        app.descendants(matching: .any)["collected-count"].firstMatch.label
+    }
 
     @MainActor
     private func openTerms() -> XCUIApplication {

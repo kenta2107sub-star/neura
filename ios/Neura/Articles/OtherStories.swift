@@ -5,6 +5,8 @@ import SwiftUI
 @MainActor
 struct OtherStories: View {
     let articles: [LibraryArticle]
+    /// いつも黒い地の画面か。「今日」では、iPhone の設定に合わせた文字の色にする。
+    var isOnNight = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -12,13 +14,13 @@ struct OtherStories: View {
             EmptyView()
         } else if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 20) {
-                ForEach(articles) { StoryRow(article: $0) }
+                ForEach(articles) { StoryRow(article: $0, isOnNight: isOnNight) }
             }
             .padding(.horizontal, 20)
         } else {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 14) {
-                    ForEach(articles) { StoryTile(article: $0) }
+                    ForEach(articles) { StoryTile(article: $0, isOnNight: isOnNight) }
                 }
                 .padding(.horizontal, 20)
             }
@@ -30,6 +32,7 @@ struct OtherStories: View {
 @MainActor
 private struct StoryTile: View {
     let article: LibraryArticle
+    let isOnNight: Bool
     @Environment(AppModel.self) private var model
     @ScaledMetric(relativeTo: .subheadline) private var width: CGFloat = 172
 
@@ -40,7 +43,7 @@ private struct StoryTile: View {
                     .frame(height: width * 0.62)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .padding(.bottom, 2)
-                StoryCaption(article: article)
+                StoryCaption(article: article, isOnNight: isOnNight)
             }
             .frame(width: width, alignment: .topLeading)
             .contentShape(Rectangle())
@@ -54,6 +57,7 @@ private struct StoryTile: View {
 @MainActor
 struct StoryRow: View {
     let article: LibraryArticle
+    var isOnNight = true
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -66,7 +70,7 @@ struct StoryRow: View {
                         .frame(width: 92, height: 72)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
-                StoryCaption(article: article).frame(maxWidth: .infinity, alignment: .leading)
+                StoryCaption(article: article, isOnNight: isOnNight).frame(maxWidth: .infinity, alignment: .leading)
             }
             .contentShape(Rectangle())
         }
@@ -79,21 +83,27 @@ struct StoryRow: View {
 @MainActor
 private struct StoryCaption: View {
     let article: LibraryArticle
+    let isOnNight: Bool
     @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
                 if let category = article.article.category {
-                    Text(category.rawValue).font(.footnote.bold()).foregroundStyle(CategoryTone(category).color)
+                    // 分類の色は、白い地では読めない
+                    CategoryLabel(category: category)
+                        .font(.caption.bold())
+                        .foregroundStyle(isOnNight ? CategoryTone(category).color : Palette.note)
                 }
-                StoryMarks(articleID: article.id)
+                StoryMarks(articleID: article.id, color: isOnNight ? .white.opacity(0.8) : Palette.note)
             }
             Text(article.article.title)
                 .font(.subheadline.bold())
                 .lineSpacing(3)
-                .foregroundStyle(.white.opacity(model.readArticles.contains(article.id) ? 0.65 : 1))
+                .foregroundStyle((isOnNight ? .white : Palette.ink).opacity(isRead ? 0.65 : 1))
         }
         .multilineTextAlignment(.leading)
     }
+
+    private var isRead: Bool { model.readArticles.contains(article.id) }
 }

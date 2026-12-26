@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// 今日覚える用語と、「覚える」か「もう知っている」を押したか。
+/// 今日覚える用語と、「覚える」か「知ってる」を押したか。
 public struct TodayPick: Sendable, Equatable {
     public let term: Term
     public let isResolved: Bool
@@ -38,7 +38,8 @@ public struct TodayPick: Sendable, Equatable {
     private var statuses: [String: TermStatus] = [:]
     private var pick: DailyPick?
     private var termsByID: [String: Term] = [:]
-    private var today: DayKey
+    /// 端末の今日。用語と復習に使う。
+    public private(set) var today: DayKey
     /// 日本の今日。記事の日付と比べるために使う。
     public private(set) var todayJST: DayKey
     private var updating: Task<Void, Never>?
@@ -99,7 +100,7 @@ public struct TodayPick: Sendable, Equatable {
         return TodayPick(term: term, isResolved: pick.isResolved)
     }
 
-    /// 今日の用語に「覚える」か「もう知っている」を押した後の文面。押す前は `nil`。
+    /// 今日の用語に「覚える」か「知ってる」を押した後の文面。押す前は `nil`。
     public var todayResultText: String? {
         guard let todayPick, todayPick.isResolved else { return nil }
         return status(of: todayPick.term.id) == .reviewing ? "明日、復習に出ます" : "復習には出しません"
@@ -297,7 +298,7 @@ public struct TodayPick: Sendable, Equatable {
         addToReview(todayPick.term.id)
     }
 
-    /// 今日の用語の「もう知っている」。
+    /// 今日の用語の「知ってる」。
     public func knowToday() {
         guard let todayPick, !todayPick.isResolved else { return }
         markKnown(todayPick.term.id)

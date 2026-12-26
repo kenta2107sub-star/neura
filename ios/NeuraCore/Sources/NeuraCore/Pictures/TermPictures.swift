@@ -64,10 +64,11 @@ private let basics: [TermPicture] = [
         .spread(g("wand-sparkles"), gs("image", "file-text", "audio-lines"))),
     TermPicture("token", "AIが文章や画像を扱うときの最小単位", .tokens(["今日", "は", "晴れ", "です"], key: 2)),
     TermPicture(
-        "fine-tuning", "学習済みのモデルを、新しいデータで鍛え直す", .pair(g("brain"), g("book-plus"))),
+        "fine-tuning", "学習済みのモデルを、新しいデータで鍛え直す", 
+        .flow(gs("brain", "book-open", "brain"), key: 2), captions: ["学習済み", "新しいデータ", "鍛え直す"]),
     TermPicture(
         "closed-ai-model", "中身を公開していないAIモデル",
-        .sealed(lock: g("lock"), talk: g("message-square-text"))),
+        .sealed(model: g("brain"), lock: g("lock"), talk: g("message-square-text"))),
     TermPicture(
         "open-ai-model", "学習済みの中身が公開されているAIモデル",
         .spread(g("brain"), gs("download", "download", "download"))),
@@ -87,20 +88,20 @@ private let data: [TermPicture] = [
     TermPicture("chunking-methods", "文書を分ける、4つのやり方", .splitWays),
     TermPicture(
         "database-types", "用途とデータの形で使い分ける4種類",
-        .cards(gs("share-2", "chart-scatter", "table", "boxes"), key: 1)),
+        .cards(gs("waypoints", "chart-scatter", "table", "boxes"))),
     TermPicture("embedding", "言葉や画像の意味を、数字の並びで表す", .cluster(g("cat"))),
     TermPicture(
         "knowledge-graph", "ものごとと、その関係をつないだデータ",
         .relations(gs("user", "building", "map-pin", "book-open", "calendar"))),
     TermPicture(
         "data-lake-vs-warehouse", "生のまま貯める湖と、整えて分析する倉庫",
-        .versus(g("waves-horizontal"), g("warehouse"), key: 1)),
+        .versus(g("waves-horizontal"), g("warehouse"))),
     TermPicture(
         "etl-vs-elt", "データの変換を、いつどこで行うかが違う",
         .twoFlows(gs("database", "funnel", "warehouse"), gs("database", "warehouse", "funnel"), keys: [1, 2])),
     TermPicture(
         "graph-rag", "文書を知識グラフにして、全体への質問に答える",
-        .flow(gs("search", "share-2", "message-square-text"), key: 1),
+        .flow(gs("search", "waypoints", "message-square-text"), key: 1),
         captions: ["探す", "つながりを渡す", "答える"]),
     TermPicture(
         "hybrid-search", "キーワードと意味の、両方で探す",
@@ -116,7 +117,7 @@ private let agents: [TermPicture] = [
         .flow(gs("message-square-text", "link", "wrench"), key: 1), captions: ["LLM", "つなぐ", "道具"]),
     TermPicture(
         "langgraph", "状態を持つAIエージェントの流れを組む枠組み",
-        .stateFlow(gs("bot", "search", "user", "circle-check"))),
+        .stateFlow(gs("bot", "list-checks", "user", "circle-check"))),
     TermPicture(
         "mastra", "TypeScriptでAIアプリを作る枠組み", .flow(gs("code", "blocks", "bot"), key: 1),
         captions: ["コード", "組み立てる", "エージェント"]),
@@ -135,29 +136,30 @@ private let agents: [TermPicture] = [
         .flow(gs("message-square-text", "pencil-line", "gem"), key: 1), captions: ["頼む", "整える", "よい答え"]),
     TermPicture(
         "multi-agent", "複数のAIが分担し、1つの目標を達成する",
-        .hub(g("target"), gs("bot", "bot", "bot", "bot"))),
+        .team(
+            goal: g("target"), member: g("bot"), roles: gs("search", "pencil-line", "code", "circle-check"))),
     TermPicture("guardrails", "AIの出力を安全に保つための決まりと監視", .rails(g("bot"))),
 ]
 
 private let design: [TermPicture] = [
     TermPicture(
         "ai-driven-and-spec-driven", "AIを中心に、仕様や対話をもとに開発する",
-        .twoFlows(gs("bot", "users", "code"), gs("clipboard-list", "bot", "code"), keys: [0, 0])),
+        .twoFlows(gs("users", "bot", "code"), gs("clipboard-list", "bot", "code"), keys: [1, 0])),
     TermPicture(
         "system-architecture-design", "システム全体の構成と方式を最初に決める",
-        .stack(gs("server", "panel-top", "smartphone"), key: 1)),
+        .stack(gs("server", "panel-top", "smartphone"))),
     TermPicture(
         "requirements-definition", "必要な機能や性能を、はっきりさせる作業",
         .flow(gs("message-circle", "list-checks", "file-check"), key: 1), captions: ["聞く", "整理する", "決める"]),
     TermPicture(
         "basic-and-detailed-design", "要件を実装につなぐ、2段階の設計",
-        .versus(g("layout-template"), g("ruler"), key: 1)),
+        .blueprints),
     TermPicture(
         "poc", "作り始める前に、実現できるかを確かめる",
-        .trial(gs("lightbulb", "test-tube", "hammer"), key: 1), captions: ["アイデア", "小さく試す", "作る"]),
+        .trial(gs("lightbulb", "test-tube", "rocket"), key: 1), captions: ["アイデア", "小さく試す", "作る"]),
     TermPicture(
         "non-functional-requirements", "機能のほかに、システムに求める性質",
-        .cards(gs("gauge", "shield-check", "clock", "users"), key: 1)),
+        .cards(gs("gauge", "shield-check", "clock", "users"))),
     TermPicture(
         "mlops", "機械学習の開発と運用をつなぎ、確実に回す",
         .cycle(g("brain"), gs("database", "rocket", "activity"))),
@@ -167,7 +169,7 @@ private let materials: [TermPicture] = [
     TermPicture("digital-twin", "現実の双子を仮想空間に作って試す", .twin(g("factory"))),
     TermPicture(
         "plc-scada-mes", "工場の制御・監視・生産管理の3つの仕組み",
-        .stack(gs("cpu", "monitor", "clipboard-list"), key: 1)),
+        .pyramid(gs("cpu", "monitor", "clipboard-list"))),
     TermPicture("visual-inspection", "製品の表面の傷や欠陥を見つける", .scan(g("package"))),
     TermPicture(
         "design-of-experiments", "効率よい実験を設計し、結果を正しく解析する", .plan(g("flask-conical"))),
@@ -179,15 +181,17 @@ private let materials: [TermPicture] = [
         .hub(g("atom"), gs("flask-conical", "chart-line", "database", "gem"))),
     TermPicture(
         "process-informatics", "データ科学で、材料の作り方を最適にする",
-        .flow(gs("flask-conical", "thermometer", "gem"), key: 1), captions: ["原料", "作り方", "材料"]),
+        .flow(gs("database", "thermometer", "gem"), key: 1), captions: ["データ", "作り方を決める", "材料"]),
     TermPicture(
         "smart-factory", "データでつなぎ、全体を最適にする工場",
         .hub(g("factory"), gs("wifi", "truck", "chart-line", "thermometer"))),
     TermPicture(
-        "bayesian-optimization", "確率をもとに1つずつ試し、最もよい条件を探す", .nextTrial(g("flag"))),
+        "bayesian-optimization", "確率をもとに1つずつ試し、最もよい条件を探す", .nextTrial(g("flask-conical"))),
     TermPicture(
         "surrogate-model", "重い実験や計算をまねる、近似の数学モデル",
-        .flow(gs("flask-conical", "zap", "chart-line"), key: 1), captions: ["重い実験", "まねる", "予測"]),
+        .twoFlows(
+            gs("flask-conical", "hourglass", "chart-line"), gs("flask-conical", "square-function", "chart-line"),
+            keys: [-1, 1])),
     TermPicture("anomaly-sign-detection", "機械を見守り、故障の前ぶれを見つける", .signal(g("bell-ring"))),
     TermPicture(
         "predictive-maintenance", "故障の兆しを予測し、ちょうどよい時に直す",
@@ -206,9 +210,9 @@ private let robotics: [TermPicture] = [
     TermPicture("slam", "地図を作りながら、自分の位置も知る", .explore(g("bot"))),
     TermPicture(
         "reinforcement-learning", "試行錯誤で、報酬が増える行動を学ぶ",
-        .cycle(g("bot"), gs("gamepad-2", "trophy", "rotate-ccw"))),
+        .cycle(g("trophy"), gs("bot", "gamepad-2", "rotate-ccw"))),
     TermPicture(
         "sim2real", "仮想空間で学んだ動きを、現実のロボットへ移す",
-        .flow(gs("monitor", "arrow-big-right", "bot"), key: 1), captions: ["仮想で学ぶ", "移す", "現実で動く"]),
-    TermPicture("edge-ai", "手元の機器の中で、AIを動かす", .pair(g("camera"), g("cpu"))),
+        .release(screen: g("monitor"), hero: g("bot"))),
+    TermPicture("edge-ai", "手元の機器の中で、AIを動かす", .pair(g("camera"), g("brain"))),
 ]

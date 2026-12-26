@@ -59,9 +59,6 @@ private struct CoverText: View {
             Text(article.article.title)
                 .font(.system(size: isLarge ? largeSize : smallSize, weight: .heavy))
                 .lineSpacing(3)
-            if let point = article.article.keyPoints.first {
-                Text(point).font(.callout.weight(.medium)).lineSpacing(4).foregroundStyle(.white.opacity(0.85))
-            }
         }
         .foregroundStyle(.white)
         .multilineTextAlignment(.leading)
@@ -90,6 +87,7 @@ struct CategoryChip: View {
 @MainActor
 struct StoryMarks: View {
     let articleID: String
+    var color = Color.white.opacity(0.8)
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -98,7 +96,7 @@ struct StoryMarks: View {
             if model.readArticles.contains(articleID) { Text("既読") }
         }
         .font(.footnote.weight(.semibold))
-        .foregroundStyle(.white.opacity(0.8))
+        .foregroundStyle(color)
     }
 }
 

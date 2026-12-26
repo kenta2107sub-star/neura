@@ -93,8 +93,8 @@ final class ReviewUITests: XCTestCase {
         // 「あいまい」と答えた用語が、一番早く出る
         XCTAssertTrue(app.staticTexts["次の復習：12月24日(木)"].exists)
         app.buttons["「今日」に戻る"].tap()
-        XCTAssertTrue(app.navigationBars["今日の学習"].waitForExistence(timeout: uiTimeout))
-        XCTAssertTrue(app.staticTexts[finished].exists)
+        XCTAssertTrue(app.navigationBars["今日"].waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(app.waitUntil { app.reviewFinished.label.contains(self.finished) })
         XCTAssertFalse(app.buttons["start-review"].exists)
     }
 

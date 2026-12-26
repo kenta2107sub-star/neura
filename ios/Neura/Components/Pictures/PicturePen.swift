@@ -55,6 +55,9 @@ struct PicturePen {
     /// 線だけで形が決まる絵。面を塗ると形が崩れる。
     private static let lineArt: Set = ["scissors", "chart-scatter", "chart-line", "text-search", "waves-horizontal"]
 
+    /// 細い線が目立つ絵。黄色にするときは、ライトでも縁を付ける。
+    private static let thinArt: Set = ["forklift", "waypoints"]
+
     func glyph(_ glyph: Glyph, _ x: CGFloat, _ y: CGFloat, _ side: CGFloat, _ role: Role = .body, turn: Double = 0) {
         let c = placed(x, y, side, turn: turn), parts = GlyphPath.parts(of: glyph)
         // 小さな部品でも、大きな部品でも、線の太さが離れすぎないようにする
@@ -73,8 +76,8 @@ struct PicturePen {
             stroke(face, weight + 0.2)
             return
         }
-        // 暗い地では、黄色の部品の濃い線が見えないので、黄色で縁を付ける
-        if role == .key, style == .night, !isShadow { stroke(face, weight + 2.6) }
+        // 黄色の部品の濃い線が地に沈むときは、黄色で縁を付ける
+        if role == .key, !isShadow, style == .night || Self.thinArt.contains(glyph.name) { stroke(face, weight + 2.6) }
         for part in parts where part.hasFace { c.fill(part.path, with: .color(face)) }
         stroke(ink, weight)
     }

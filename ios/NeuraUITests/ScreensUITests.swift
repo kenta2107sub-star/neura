@@ -38,8 +38,7 @@ final class ScreensUITests: XCTestCase {
         let style = "最大の文字と長い用語名"
         var app = XCUIApplication.launch(scene: "longName", textSize: largestText)
         captureToday(in: app, style: style)
-        app.buttons["覚える"].tap()
-        XCTAssertTrue(app.staticTexts["明日から復習に出ます"].waitForExistence(timeout: uiTimeout))
+        app.learnTodaysTerm()
         captureTerms(in: app, style: style)
 
         app = XCUIApplication.launch(scene: "longName", daysLater: 1, keepsData: true, textSize: largestText)

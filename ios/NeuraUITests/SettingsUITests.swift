@@ -35,6 +35,15 @@ final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
+    func testLicenseIsShown() {
+        let app = openSettings(XCUIApplication.launch(scene: "standard"))
+        let link = app.buttons["open-license"]
+        XCTAssertTrue(app.reveal(link))
+        link.tap()
+        XCTAssertTrue(app.navigationBars["絵の著作権"].waitForExistence(timeout: uiTimeout))
+    }
+
+    @MainActor
     func testUpdateNowShowsItsResult() {
         var app = openSettings(XCUIApplication.launch(scene: "standard"))
         app.buttons["今すぐ更新"].tap()

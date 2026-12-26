@@ -26,6 +26,18 @@ extension XCUIApplication {
         return inTabBar.exists ? inTabBar : buttons[name].firstMatch
     }
 
+    /// 「今日」の、復習が終わった後の行。
+    @MainActor
+    var reviewFinished: XCUIElement { descendants(matching: .any)["review-finished"].firstMatch }
+
+    /// 「覚える」を押し、カードが棚に収まる動きが閉じるまで待つ。
+    @MainActor
+    func learnTodaysTerm() {
+        buttons["覚える"].tap()
+        XCTAssertTrue(staticTexts["明日、復習に出ます"].waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(waitUntilGone(descendants(matching: .any)["learned-moment"].firstMatch))
+    }
+
     @MainActor
     func goBack() {
         navigationBars.firstMatch.buttons.element(boundBy: 0).tap()

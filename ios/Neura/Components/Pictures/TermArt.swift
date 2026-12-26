@@ -43,12 +43,15 @@ struct PictureCanvas: View {
     let tone: PictureTone
     var isShadow = false
     var place: CGFloat = 0.5
+    /// 地の色を、上から下へ変える。上のバーの色とつなげるとき。
+    var isVertical = false
     @Environment(\.pictureStyle) private var style
 
     var body: some View {
         let (scene, emblem, tone, isShadow, place, style) = (scene, emblem, tone, isShadow, place, style)
+        let end = isVertical ? UnitPoint(x: 0, y: 1) : UnitPoint(x: 1, y: 1)
         Canvas { context, size in
-            Self.paintGround(context, size, tone: tone, style: style, isShadow: isShadow)
+            Self.paintGround(context, size, tone: tone, style: style, isShadow: isShadow, end: end)
             let art = PicturePen.size, scale = min(size.width / art.width, size.height / art.height)
             context.translateBy(
                 x: (size.width - art.width * scale) / 2, y: (size.height - art.height * scale) * place)
@@ -60,18 +63,17 @@ struct PictureCanvas: View {
     }
 
     nonisolated private static func paintGround(
-        _ context: GraphicsContext, _ size: CGSize, tone: PictureTone, style: PictureStyle, isShadow: Bool
+        _ context: GraphicsContext, _ size: CGSize, tone: PictureTone, style: PictureStyle, isShadow: Bool,
+        end: UnitPoint
     ) {
         let frame = Path(CGRect(origin: .zero, size: size))
-        switch (style, isShadow) {
-        case (.book, false): context.fill(frame, with: .color(Color(rgb: tone.fill)))
-        case (.book, true): context.fill(frame, with: .color(Color(rgb: tone.pale)))
-        case (.night, true): context.fill(frame, with: .color(Color(rgb: blend(0x0C1020, tone.dark, 0.55))))
-        case (.night, false):
-            let colors = [blend(0x0B0F1C, tone.fill, 0.75), blend(0x0B0F1C, tone.dark, 0.7)]
-            context.fill(frame, with: .linearGradient(
-                Gradient(colors: colors.map { Color(rgb: $0) }),
-                startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
+        guard !isShadow else {
+            let color = style == .night ? blend(0x0C1020, tone.dark, 0.55) : tone.pale
+            return context.fill(frame, with: .color(Color(rgb: color)))
         }
+        let ground = tone.ground(style)
+        context.fill(frame, with: .linearGradient(
+            Gradient(colors: [Color(rgb: ground.start), Color(rgb: ground.end)]),
+            startPoint: .zero, endPoint: CGPoint(x: size.width * end.x, y: size.height * end.y)))
     }
 }
