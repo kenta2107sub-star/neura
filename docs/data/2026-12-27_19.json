@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-27",
+  "time": "19:00",
+  "generated_at": "2026-12-27T10:01:36Z",
+  "articles": [
+    {
+      "url": "https://zenn.dev/karamage/articles/0ef44d8437e7b7",
+      "title_ja": "Claude Projectsで開発スタイルが激変",
+      "headline_ja": "Claude Projectsで開発が変わる",
+      "summary_ja": "ターミナルでの個別指示から、クラウド上で並列エージェントを束ねるプロジェクトマネジメント型への開発移行を解説。判断原則をドキュメント化し、AIに自律作業を任せる手法を紹介します。",
+      "key_points": [
+        "個別のCLI操作からクラウド上でのプロジェクト統括へ移行",
+        "判断基準を定義したドキュメントを同梱して自律性を高める",
+        "例外対応とテスト済みPRのレビューに人間が集中する運用"
+      ],
+      "translation_ja": "## はじめに\n\nターミナルでCLIを通じてClaude Codeに指示を出すスタイルから、クラウド上のClaude Projectsを活用するスタイルへの移行が話題になっています。\n\n## PROJECTSがクラウド進行管理基盤へ進化\n\nProjectsは単なる静的なファイル置き場から、Claude Codeのクラウド実行基盤と統合された別物へ作り直されました。\n\n- Coordinator（project chat）が全体調整や指示管理に徹する\n- 実作業を行うスレッドがリポジトリのcloneを持って調査・実装・テスト・PR作成を担う\n\n各スレッドは隔離された環境で動作し、人間のコピペ作業が不要になります。\n\n## 「手順の指示」から「ゴール・原則」へ\n\n細かい手順を縛るのではなく、ゴールと判断原則、そして自己検証の手段（Quality Gate）を渡すことが重要です。\n\n- `CLAUDE.md`: ビルド・テスト手順やコーディング規約\n- `docs/PRODUCT.md`: プロダクト原則\n- `docs/DESIGN.md`: デザイン原則\n- `docs/SECURITY.md`: セキュリティ要件\n\nこれらを同梱することで、AIがチームの基準に沿って自律判断できるようになります。\n\n## 窓口＋クラウド並列稼働への収束\n\n人間が直接セッションを切り替える運用から、単一の窓口エージェントが裏の並列ワーカーを束ねる構造へシフトしています。抽象レベルを上げてプロジェクトのマネージャーに徹する時代が来ています。",
+      "category": "活用事例",
+      "importance": 5,
+      "source": "HatenaBookmark",
+      "published_at": "2026-12-26T10:29:39Z"
+    },
+    {
+      "url": "https://gori.me/macbookair/174212",
+      "title_ja": "19.5GBのAIが4.8GBで動くNeutrino-2",
+      "headline_ja": "MacBook Airで動く超軽量AIモデル",
+      "summary_ja": "Fermion Researchが公開した「Neutrino-2」は、本来19.5GBあるAIモデルを4.8GBまで圧縮し、ファンレスのMacBook Airでも高速に動作するローカル推論モデルです。",
+      "key_points": [
+        "19.5GBのモデルを4.8GBに圧縮しながら高い精度を維持",
+        "メモリ16GBのMacBook Airでも毎秒100トークン超で動作",
+        "個人や小規模企業なら無料で導入可能"
+      ],
+      "translation_ja": "## 概要\n\nFermion Researchが公開した「Neutrino-2」は、本来19.5GBある推論モデルを4.8GBまで圧縮し、メモリ16GBのM5 MacBook Airで毎秒最大102.1トークンで動作するとされるローカルAIモデルです。\n\n## 特徴と性能\n\n公式版の98.8%のベンチマーク精度を維持しており、数学やプログラミングの分野で高い性能を発揮します。また、長文を扱う際のメモリ消費を抑える「Fermion KV」により、長大なコンテキストでも少ないメモリで動作します。\n\n## 導入と利用環境\n\n`pip install -U fermion-research` の1行で導入でき、個人や研究、小規模企業なら無料で利用可能です。M3以降のMacやNVIDIA GPUを搭載した環境に最適化されています。",
+      "category": "ツール",
+      "importance": 5,
+      "source": "HatenaBookmark",
+      "published_at": "2026-12-26T02:14:05Z"
+    },
+    {
+      "url": "https://www.talpkeyboard.com/entry/meta-muse-gadgets-open-source-esp32-raspberry-pi-ai",
+      "title_ja": "Meta Muse GadgetsでAIデバイス自作",
+      "headline_ja": "AIデバイスをESP32等で自作するSDK",
+      "summary_ja": "MetaのパーソナルAIエージェント「Muse」と連携するハードウェアを自作できるオープンソースプロジェクト。ESP32やRaspberry Piを使い、音声対話やディスプレイ表示を持つAI端末を構築できます。",
+      "key_points": [
+        "ESP32やRaspberry PiでAIエージェント端末を自作可能",
+        "M5Stackなどの開発ボードを利用した製作例を公開",
+        "個人・非商用向けにSDKやファームウェアをGitHubで提供"
+      ],
+      "translation_ja": "## 概要\n\nMetaがパーソナルAIエージェント「Muse」と連携するデバイスを自作するためのプロジェクト「Muse Gadgets」を公開しました。ESP32搭載ボードやRaspberry Piを利用し、AIデバイスを製作するためのSDKとファームウェアが提供されています。\n\n## ESP32やRaspberry Piとの接続\n\nMuse Gadgetsは既存の開発ボードをMetaのAIエージェントに接続するための仕組みです。\n\n- **ESP32 Device SDK**: ディスプレイへの情報表示や音声対話を実現\n- **Linux Device SDK**: Linux上のコマンド実行やファイルの読み書きが可能\n\n## 製作例と機能\n\nM5StackやWaveshare、Seeed Studioなどの開発ボードを利用した製作例が紹介されています。また、家庭内ネットワーク機器とMuseを接続する小型デバイス「Muse Home Link」も用意されています。\n\n## 利用条件\n\nSDKはApache License 2.0で公開されていますが、Museサービスへ接続するためのSDKトークンは原則として個人・非商用目的での利用に限定されています。",
+      "category": "ツール",
+      "importance": 4,
+      "source": "HatenaBookmark",
+      "published_at": "2026-12-26T03:39:32Z"
+    },
+    {
+      "url": "https://zenn.dev/aiboss88/articles/fafcb1e748dd27",
+      "title_ja": "2026年LLM API料金とローカルVRAM試算",
+      "headline_ja": "LLM API料金とローカルVRAM試算",
+      "summary_ja": "2026年最新のLLM API料金比較と、ローカルLLM実行時のVRAM予算を正確に見積もるための計算手法や計算式を解説。実務で役立つJSONデータセットやシミュレーターも紹介されています。",
+      "key_points": [
+        "API料金の計算における割引の適用ルールと注意点を整理",
+        "モデル重みだけでなくKVキャッシュを含めたVRAM試算式",
+        "Apple Siliconの75%上限を考慮したハードウェア適合判定"
+      ],
+      "translation_ja": "## はじめに\n\nLLM基盤の見積もりにおいて、API側の割引適用の誤りや、ローカルLLM側のKVキャッシュ・ハードウェア上限の見落としを防ぐための試算手法とデータセットを整理しました。\n\n## LLM API予算の計算ルール\n\n過小見積もりを防ぐため、以下の原則を適用しています。\n\n- `null`の割引率は自動的に割引扱いとしない\n- Prompt CachingとBatch API割引を自動重複させない\n- 経路や時間帯ごとに異なる単価を正確に比較する\n\n## ローカルLLMのVRAM予算\n\nローカル推論では、モデル重みだけでなくKVキャッシュやランタイム確保分を合算する必要があります。\n\nApple Silicon搭載Macでは、OSと共有するため有効VRAM上限（75%）を考慮した判定が必要です。",
+      "category": "ツール",
+      "importance": 4,
+      "source": "Zenn",
+      "published_at": "2026-12-27T05:16:39Z"
+    },
+    {
+      "url": "https://zenn.dev/annrie/articles/nuxt-webmcp-tool",
+      "title_ja": "Nuxt 4.7の@toolで画面ボタンをAI操作",
+      "headline_ja": "Nuxt 4.7でボタンをAIに操作させる",
+      "summary_ja": "Nuxt 4.7で導入されたWebMCP機能を使い、画面上のボタンやフォーム送信関数をAIエージェントにツールとして認識・操作させる仕組みと、守られる制限・守られない制限を解説します。",
+      "key_points": [
+        "関数に `@tool` と記述するだけでAIエージェント用のツールを作成",
+        "エージェントは画面に存在しないデータや押せないボタンを操作できない",
+        "スクリプト経由での入力では `maxlength` などの一部制限がバイパスされる点に注意"
+      ],
+      "translation_ja": "## はじめに\n\nブラウザの新しい仕組み「WebMCP」をNuxt 4.7の設定で手軽に試せるようになりました。関数のコメントに `@tool` と書くだけで、AIエージェントがその機能を呼び出せるようになります。\n\n## 使い方と仕組み\n\nボタンのクリックイベントに関数を直接指定すると、名前と説明から自動的にツールが生成されます。例えば、リストへの追加やフォームの送信処理をエージェントに実行させることができます。\n\n## 守られる制限と守られない制限\n\n- **守られる制限**: エージェントは画面に無い項目を指定できず、無効化されたボタンは押せません。\n- **守られない制限**: `maxlength` などの文字数上限は、スクリプト経由の値に対しては適用されない場合があります。",
+      "category": "活用事例",
+      "importance": 4,
+      "source": "Zenn",
+      "published_at": "2026-12-27T05:11:39Z"
+    }
+  ]
+}
