@@ -81,7 +81,22 @@
       "category": "活用事例",
       "importance": 4,
       "source": "Zenn",
-      "published_at": "2026-12-27T05:11:39Z"
+      "published_at": "2026-12-27T05:11:39Z",
+      "oss": {
+        "repo": "nuxt/nuxt",
+        "what": "Nuxtは、Vue.jsベースの直感的で拡張性の高いフルスタックWebアプリケーションやWebサイトを作成できる、無料のオープンソースフレームワークです。SSRやSSG、自動ルーティング、TypeScript対応などを提供します。",
+        "install": [
+          "npm create nuxt@latest <my-project>"
+        ],
+        "examples": [
+          {
+            "description": "app.vueの記述例",
+            "code": "<script setup lang=\"ts\">\nuseSeoMeta({\n  title: 'Meet Nuxt',\n  description: 'The Intuitive Vue Framework.',\n})\n</script>\n\n<template>\n  <div id=\"app\">\n    <AppHeader />\n    <NuxtPage />\n    <AppFooter />\n  </div>\n</template>\n\n<style scoped>\n#app {\n  background-color: #020420;\n  color: #00DC82;\n}\n</style>"
+          }
+        ],
+        "license": "MIT",
+        "source_url": "https://github.com/nuxt/nuxt"
+      }
     }
   ]
 }

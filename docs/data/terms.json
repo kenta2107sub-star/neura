@@ -2424,7 +2424,34 @@
         }
       ],
       "added_at": "2026-12-26"
+    },
+    {
+      "id": "term-86a97f14ef",
+      "name": "KVキャッシュ",
+      "full_name": null,
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "article",
+      "order": null,
+      "short": "ローカルLLM実行時のVRAM見積もりにおいて、モデル重みと同時に合算が必要となる、コンテキスト長や同時実行数に応じて増加するキャッシュ領域。",
+      "detail": "ローカル推論のVRAM見積もりを行う際、モデルのパラメータ数に基づく重みだけでなく、コンテキスト長や同時実行数に応じて増加するKVキャッシュの容量を合算する必要があります。資料中の計算式では、レイヤー数、KVヘッド数、ヘッド次元、KVバイト数、コンテキスト長、同時実行数を用いて「kvCacheGB = (2 * layers * kvHeads * headDim * kvBytes * contextLen * concurrency) / 1e9」として算出されます。例えば、32Bモデルでコンテキストを8Kから32Kへ拡張するとKVキャッシュが大幅に増加し、VRAMの制限に大きな影響を与えるため、Q8/FP8などのKV量子化を用いて削減することが検討されます。",
+      "use_cases": [
+        "ローカルLLMサーバーのハードウェア調達やVRAM容量を見積もる場面",
+        "コンテキスト長を拡張した際のVRAM不足やオーバーフローを防ぐ設計を行う場面"
+      ],
+      "table": null,
+      "related_ids": [],
+      "source_article_url": "https://zenn.dev/aiboss88/articles/fafcb1e748dd27",
+      "sources": [
+        {
+          "title": "2026年LLM API料金比較とローカルVRAM予算ガイド（MIT JSON付）",
+          "url": "https://zenn.dev/aiboss88/articles/fafcb1e748dd27",
+          "retrieved_at": "2026-12-27"
+        }
+      ],
+      "added_at": "2026-12-27"
     }
   ],
-  "updated_at": "2026-12-25T15:44:08Z"
+  "updated_at": "2026-12-27T10:01:56Z"
 }
