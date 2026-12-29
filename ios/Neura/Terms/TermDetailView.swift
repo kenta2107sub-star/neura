@@ -35,7 +35,7 @@ private struct TermDetailContent: View {
     @Environment(\.pictureStyle) private var style
 
     var body: some View {
-        let ground = TermPictureHeader.ground(TermField(field: term.field), style)
+        let ground = Color(rgb: TermPictureHeader.top(TermField(field: term.field), style))
         ScrollView {
             VStack(spacing: 0) {
                 TermPictureHeader(term: term)

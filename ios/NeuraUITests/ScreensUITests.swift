@@ -53,15 +53,16 @@ final class ScreensUITests: XCTestCase {
     @MainActor
     func testCollectionInDarkMode() {
         XCUIDevice.shared.appearance = .dark
-        captureCollection(style: "ダーク59語")
+        captureCollection(style: "ダーク59語", isDark: true)
     }
 
     // MARK: - 画面ごとの操作
 
     /// 59語がそろった場面。用語の画面は、開き方で時刻の色が変わらないかを見るため、2回撮る。
     @MainActor
-    private func captureCollection(style: String) {
+    private func captureCollection(style: String, isDark: Bool = false) {
         let app = XCUIApplication.launch(scene: "collection")
+        if isDark { waitForDarkScreen(in: app) }
         XCTAssertTrue(app.buttons["覚える"].waitForExistence(timeout: uiTimeout))
         capture("今日", style: style, in: app)
 
@@ -123,6 +124,11 @@ final class ScreensUITests: XCTestCase {
     @MainActor
     private func waitForDarkScreen(in app: XCUIApplication) {
         XCTAssertTrue(app.buttons["覚える"].waitForExistence(timeout: uiTimeout))
+        if app.waitUntil(timeout: 10, { app.isScreenDark }) { return }
+        // 直前のテストがライトに戻した直後だと、切り替えが抜けることがある
+        XCUIDevice.shared.appearance = .light
+        app.wait(seconds: 2)
+        XCUIDevice.shared.appearance = .dark
         XCTAssertTrue(app.waitUntil { app.isScreenDark }, "画面がダークにならない")
     }
 

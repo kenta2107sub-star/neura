@@ -75,14 +75,43 @@ extension XCUIApplication {
         return rgba[0..<3].reduce(0) { $0 + Int($1) } < 300
     }
 
+    /// 左上の時刻が白いか。濃い地の画面で使う。
+    @MainActor
+    var isClockWhite: Bool {
+        let dots = clockDots
+        return dots.white > dots.black
+    }
+
+    /// 左上の時刻のまわりの、白い点と黒い点の数。
+    @MainActor
+    var clockDots: (white: Int, black: Int) {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return (0, 0) }
+        let scale = CGFloat(image.width) / frame.width
+        let area = CGRect(x: 40 * scale, y: 12 * scale, width: 90 * scale, height: 38 * scale)
+        guard let clock = image.cropping(to: area) else { return (0, 0) }
+        let (width, height) = (clock.width, clock.height)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+            .draw(clock, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var white = 0, black = 0
+        for start in stride(from: 0, to: pixels.count, by: 4) {
+            let color = pixels[start..<start + 3]
+            if color.allSatisfy({ $0 > 230 }) { white += 1 }
+            if color.allSatisfy({ $0 < 30 }) { black += 1 }
+        }
+        return (white, black)
+    }
+
     @MainActor
     func wait(seconds: TimeInterval) {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
 
     @MainActor
-    func waitUntil(_ condition: () -> Bool) -> Bool {
-        let limit = Date().addingTimeInterval(uiTimeout)
+    func waitUntil(timeout: TimeInterval = uiTimeout, _ condition: () -> Bool) -> Bool {
+        let limit = Date().addingTimeInterval(timeout)
         while Date() < limit {
             if condition() { return true }
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))

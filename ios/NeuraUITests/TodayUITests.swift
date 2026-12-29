@@ -58,7 +58,8 @@ final class TodayUITests: XCTestCase {
         let app = openToday(scene: "standard")
         app.buttons["覚える"].tap()
         let moment = app.descendants(matching: .any)["learned-moment"].firstMatch
-        if moment.waitForExistence(timeout: 1) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        // 遅い環境では、押す前に自動で閉じることがある。そのときに下のカードを開かないように、題名の所を押す
+        if moment.waitForExistence(timeout: 1) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.13)).tap() }
         XCTAssertTrue(app.waitUntilGone(moment))
         XCTAssertTrue(app.staticTexts["明日、復習に出ます"].waitForExistence(timeout: uiTimeout))
         XCTAssertFalse(app.buttons["覚える"].exists)

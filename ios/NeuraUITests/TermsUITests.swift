@@ -51,6 +51,22 @@ final class TermsUITests: XCTestCase {
         XCTAssertTrue(app.waitUntil { more.value as? String == "開いています" })
     }
 
+    /// 時刻の色は、iOS が後ろの明るさを見て決める。明るい「今日」の後に開いても、白で出る。
+    @MainActor
+    func testClockIsWhiteOnThePicture() {
+        let app = XCUIApplication.launch(scene: "standard")
+        XCTAssertTrue(app.buttons["覚える"].waitForExistence(timeout: uiTimeout))
+        for id in ["rag", "llm-slm"] {
+            app.tab("今日").tap()
+            app.wait(seconds: 1)
+            app.tab("用語").tap()
+            open(id, in: app)
+            XCTAssertTrue(app.waitUntil { app.isClockWhite }, id)
+            app.goBack()
+            XCTAssertTrue(app.waitUntilGone(app.staticTexts["term-title"]))
+        }
+    }
+
     @MainActor
     func testFieldRingMovesToItsCards() {
         let app = openTerms()

@@ -56,17 +56,16 @@ struct PictureCanvas: View {
     var place: CGFloat = 0.5
     var shift: CGFloat = 0
     var zoom: CGFloat = 1
-    /// 地の色を、上から下へ変える。上のバーの色とつなげるとき。
-    var isVertical = false
+    /// 地の一番上の色。決めると、地の色を上から下へ変える。上のバーの色とつなげるとき。
+    var top: UInt32?
     var hasGround = true
     @Environment(\.pictureStyle) private var style
 
     var body: some View {
         let (scene, emblem, tone, isShadow, style) = (scene, emblem, tone, isShadow, style)
-        let (place, shift, zoom, hasGround) = (place, shift, zoom, hasGround)
-        let end = isVertical ? UnitPoint(x: 0, y: 1) : UnitPoint(x: 1, y: 1)
+        let (place, shift, zoom, top, hasGround) = (place, shift, zoom, top, hasGround)
         Canvas { context, size in
-            if hasGround { Self.paintGround(context, size, tone: tone, style: style, isShadow: isShadow, end: end) }
+            if hasGround { Self.paintGround(context, size, tone: tone, style: style, isShadow: isShadow, top: top) }
             let art = PicturePen.size, scale = min(size.width / art.width, size.height / art.height) * zoom
             context.translateBy(
                 x: (size.width - art.width * scale) / 2, y: (size.height - art.height * scale) * place + shift)
@@ -79,7 +78,7 @@ struct PictureCanvas: View {
 
     nonisolated private static func paintGround(
         _ context: GraphicsContext, _ size: CGSize, tone: PictureTone, style: PictureStyle, isShadow: Bool,
-        end: UnitPoint
+        top: UInt32?
     ) {
         let frame = Path(CGRect(origin: .zero, size: size))
         guard !isShadow else {
@@ -88,7 +87,7 @@ struct PictureCanvas: View {
         }
         let ground = tone.ground(style)
         context.fill(frame, with: .linearGradient(
-            Gradient(colors: [Color(rgb: ground.start), Color(rgb: ground.end)]),
-            startPoint: .zero, endPoint: CGPoint(x: size.width * end.x, y: size.height * end.y)))
+            Gradient(colors: [Color(rgb: top ?? ground.start), Color(rgb: ground.end)]),
+            startPoint: .zero, endPoint: CGPoint(x: top == nil ? size.width : 0, y: size.height)))
     }
 }

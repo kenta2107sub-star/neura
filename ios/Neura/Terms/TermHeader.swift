@@ -6,10 +6,15 @@ import SwiftUI
 struct TermPictureHeader: View {
     let term: Term
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.pictureStyle) private var style
 
-    /// 上のバーと、引き下げたときに見える所の色。
-    static func ground(_ field: TermField, _ style: PictureStyle) -> Color {
-        Color(rgb: PictureTone(field).ground(style).start)
+    /// 上のバーと、引き下げたときに見える所の色。絵の地も、この色から始める。
+    ///
+    /// 時刻の色は、iOS が後ろの明るさを見て決める。ライトの絵の地は中間の明るさなので、
+    /// そのままでは、明るい画面の後に開くと黒くなって読みにくい。濃くすると、いつも白になる（iOS 17.2 で確認）。
+    static func top(_ field: TermField, _ style: PictureStyle) -> UInt32 {
+        let start = PictureTone(field).ground(style).start
+        return style == .book ? blend(start, 0x000000, 0.45) : start
     }
 
     var body: some View {
@@ -17,7 +22,7 @@ struct TermPictureHeader: View {
         let captions = picture?.captions ?? []
         PictureCanvas(
             scene: picture?.scene, emblem: field.glyph, tone: PictureTone(field),
-            place: captions.isEmpty ? 0.4 : 0.15, isVertical: true)
+            place: captions.isEmpty ? 0.4 : 0.15, top: Self.top(field, style))
             // 文字が大きいときは、絵を低くして用語名を画面に残す
             .aspectRatio(368 / (typeSize.isAccessibilitySize ? 150 : captions.isEmpty ? 246 : 240), contentMode: .fit)
             .overlay(alignment: .bottom) {
