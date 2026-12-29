@@ -156,8 +156,9 @@ private struct LightRays: View {
                 let x = CGFloat(cos(angle)), y = CGFloat(sin(angle)), isLong = index % 2 == 0
                 let from: CGFloat = isLong ? 0.98 : 1.04, to: CGFloat = from + (isLong ? 0.14 : 0.07)
                 func point(_ scale: CGFloat) -> CGPoint {
-                    CGPoint(x: size.width / 2 + x * size.width * 0.52 * scale,
-                            y: size.height / 2 + y * size.height * 0.46 * scale)
+                    // 斜めの線がカードに隠れず、一番長い線が枠に収まって、下の数字に届かない大きさ
+                    CGPoint(x: size.width / 2 + x * size.width * 0.435 * scale,
+                            y: size.height / 2 + y * size.height * 0.395 * scale)
                 }
                 var ray = Path()
                 ray.move(to: point(from))
@@ -168,7 +169,8 @@ private struct LightRays: View {
             }
         }
         // 線は枠の外まで伸びるので、切れないように広げておく
-        .padding(-40)
+        .padding(.horizontal, -72)
+        .padding(.vertical, -40)
         .accessibilityHidden(true)
     }
 }
