@@ -17,19 +17,19 @@ final class ScreensUITests: XCTestCase {
     }
 
     @MainActor
-    func testScreensInLightMode() {
-        captureAll(style: "ライト")
+    func testScreensInLightMode() throws {
+        try captureAll(style: "ライト")
     }
 
     @MainActor
-    func testScreensInDarkMode() {
+    func testScreensInDarkMode() throws {
         XCUIDevice.shared.appearance = .dark
-        captureAll(style: "ダーク", isDark: true)
+        try captureAll(style: "ダーク", isDark: true)
     }
 
     @MainActor
-    func testScreensWithLargestText() {
-        captureAll(style: "最大の文字", textSize: largestText)
+    func testScreensWithLargestText() throws {
+        try captureAll(style: "最大の文字", textSize: largestText)
     }
 
     /// 長い用語名を、今日の用語、復習、用語の画面に出す。
@@ -46,23 +46,23 @@ final class ScreensUITests: XCTestCase {
     }
 
     @MainActor
-    func testCollectionInLightMode() {
-        captureCollection(style: "ライト59語")
+    func testCollectionInLightMode() throws {
+        try captureCollection(style: "ライト59語")
     }
 
     @MainActor
-    func testCollectionInDarkMode() {
+    func testCollectionInDarkMode() throws {
         XCUIDevice.shared.appearance = .dark
-        captureCollection(style: "ダーク59語", isDark: true)
+        try captureCollection(style: "ダーク59語", isDark: true)
     }
 
     // MARK: - 画面ごとの操作
 
     /// 59語がそろった場面。用語の画面は、開き方で時刻の色が変わらないかを見るため、2回撮る。
     @MainActor
-    private func captureCollection(style: String, isDark: Bool = false) {
+    private func captureCollection(style: String, isDark: Bool = false) throws {
         let app = XCUIApplication.launch(scene: "collection")
-        if isDark { waitForDarkScreen(in: app) }
+        if isDark { try waitForDarkScreen(in: app) }
         XCTAssertTrue(app.buttons["覚える"].waitForExistence(timeout: uiTimeout))
         capture("今日", style: style, in: app)
 
@@ -108,9 +108,9 @@ final class ScreensUITests: XCTestCase {
     }
 
     @MainActor
-    private func captureAll(style: String, textSize: String? = nil, isDark: Bool = false) {
+    private func captureAll(style: String, textSize: String? = nil, isDark: Bool = false) throws {
         var app = XCUIApplication.launch(scene: "standard", textSize: textSize)
-        if isDark { waitForDarkScreen(in: app) }
+        if isDark { try waitForDarkScreen(in: app) }
         captureToday(in: app, style: style)
         captureSettings(in: app, style: style)
         captureArticles(in: app, style: style)
@@ -122,14 +122,18 @@ final class ScreensUITests: XCTestCase {
 
     /// 切り替えが効かないと、ライトの画像のまま成功してしまうので、画面の色で確かめる。
     @MainActor
-    private func waitForDarkScreen(in app: XCUIApplication) {
+    private func waitForDarkScreen(in app: XCUIApplication) throws {
         XCTAssertTrue(app.buttons["覚える"].waitForExistence(timeout: uiTimeout))
         if app.waitUntil(timeout: 10, { app.isScreenDark }) { return }
-        // 直前のテストがライトに戻した直後だと、切り替えが抜けることがある
-        XCUIDevice.shared.appearance = .light
-        app.wait(seconds: 2)
-        XCUIDevice.shared.appearance = .dark
-        XCTAssertTrue(app.waitUntil { app.isScreenDark }, "画面がダークにならない")
+        // GitHub Actions の iOS 26 のシミュレーターは、ダークに切り替わらなかった。
+        // アプリの不具合と分けるため、標準の「設定」アプリも明るいままかを見る
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        let isSystemDark = settings.waitUntil(timeout: 10) { settings.isScreenDark }
+        settings.terminate()
+        if !isSystemDark { throw XCTSkip("シミュレーターがダークに切り替わらない（「設定」アプリも明るいまま）") }
+        app.activate()
+        XCTAssertTrue(app.waitUntil { app.isScreenDark }, "「設定」アプリはダークなのに、画面がダークにならない")
     }
 
     @MainActor
