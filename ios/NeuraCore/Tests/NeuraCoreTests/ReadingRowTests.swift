@@ -206,7 +206,8 @@ func listItemWithoutATitleKeepsItsText(source: String) {
 @Test func progressStartsAtZeroAndGrows() {
     let progress = Reading(body: "## A\nあああ。\n\n---\n\n## B\nああああああ。").rows.map(\.progress)
     // 文字数は 1、4、（区切り線は1と数える）1、1、7
-    #expect(progress == [0, 1.0 / 14, 5.0 / 14, 6.0 / 14, 7.0 / 14])
+    let expected: [Double] = [0, 1, 5, 6, 7].map { $0 / 14 }
+    #expect(progress == expected)
 }
 
 // MARK: - 実データ
