@@ -270,8 +270,12 @@ extension URL {
     }
 }
 
+/// 外から来る URL の長さの上限（バイト）。配信した記事で一番長いものは197バイト（2026-12-30）。
+private let maxURLLength = 2048
+
 private func webURL(_ text: String) -> URL? {
-    URL(string: text).flatMap { $0.isWeb ? $0 : nil }
+    guard text.utf8.count <= maxURLLength else { return nil }
+    return URL(string: text).flatMap { $0.isWeb ? $0 : nil }
 }
 
 private func parseTimestamp(_ text: String) -> Date? {

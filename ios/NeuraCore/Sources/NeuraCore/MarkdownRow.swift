@@ -103,11 +103,12 @@ public enum CodeLayout {
     private static let maxLines = 200
 
     /// 長い行を折り返し、縦に長いコードを分ける。改行で全部をつなぐと、折り返したコードになる。
+    /// 見えない文字は、折り返す前に見える形に直す（後で直すと、行が長くなりすぎて描けないことがある）。
     public static func parts(of code: String) -> [String] {
         var parts: [String] = []
         var lines: [Substring] = []
         var count = 0
-        for line in code.split(separator: "\n", omittingEmptySubsequences: false).flatMap(wrapped) {
+        for line in HiddenCharacters.revealed(code).split(separator: "\n", omittingEmptySubsequences: false).flatMap(wrapped) {
             // 改行も1文字と数える
             if lines.count == maxLines || count + line.count + 1 > MarkdownRow.textLimit {
                 parts.append(lines.joined(separator: "\n"))

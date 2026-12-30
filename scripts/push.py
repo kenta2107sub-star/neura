@@ -21,6 +21,8 @@ INPUT_PATH = "/tmp/neura_summarized.json"
 HOST = "https://api.sandbox.push.apple.com"
 SETTINGS = ("APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "APNS_TOPIC", "APNS_DEVICE_TOKEN")
 PAYLOAD_LIMIT = 4096
+# 1件の長い見出しで、ほかの記事の見出しが消えないようにする
+HEADLINE_LIMIT = 60
 EXPIRES_AFTER = 6 * 60 * 60
 # notify.py と同じ絵文字
 CATEGORY_EMOJI = {"ニュース": "🗞️", "研究": "🔬", "活用事例": "💡", "ツール": "🛠️"}
@@ -41,7 +43,10 @@ def load_json(path: str):
 def _line(article: dict) -> str:
     """分野の絵文字と見出し。1行に収まりやすいように、短い見出しと記事のタイトルの短いほうを使う。"""
     texts = [" ".join(str(article.get(name) or "").split()) for name in ("headline_ja", "title_ja")]
-    return f"{CATEGORY_EMOJI.get(article.get('category', ''), '📄')} {min(filter(None, texts), key=len, default='')}"
+    text = min(filter(None, texts), key=len, default="")
+    if len(text) > HEADLINE_LIMIT:
+        text = text[:HEADLINE_LIMIT - 1] + "…"
+    return f"{CATEGORY_EMOJI.get(article.get('category', ''), '📄')} {text}"
 
 
 def build_payload(articles: list[dict]) -> bytes:

@@ -81,6 +81,14 @@ func skipsArticlesWithoutWebURL(url: String) throws {
     #expect(try ContentDecoder.digest(digestJSON(json)).articles.isEmpty)
 }
 
+@Test(arguments: [(2048, 1), (2049, 0)])
+func skipsArticlesWithTooLongURL(length: Int, count: Int) throws {
+    let start = "https://example.com/"
+    let url = start + String(repeating: "a", count: length - start.utf8.count)
+    let json = String(decoding: try articleJSON(["url": url]), as: UTF8.self)
+    #expect(try ContentDecoder.digest(digestJSON(json)).articles.count == count)
+}
+
 @Test func unknownCategoryAndMissingKeyPointsAreAccepted() throws {
     let article = try decodeArticle(["category": "その他", "key_points": nil])
     #expect(article.category == nil && article.keyPoints.isEmpty)

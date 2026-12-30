@@ -1190,7 +1190,7 @@ def build_discord_payload(articles: list[dict], start_date: str, end_date: str) 
 ```
 環境変数5つがそろっているか確かめる（欠けていれば正常終了）
   → build_payload：重要度の高い順（同じなら元の順）に「分野の絵文字＋見出し」を並べ、4,096バイトに収める
-     見出しは headline_ja と title_ja の短いほう
+     見出しは headline_ja と title_ja の短いほう。60文字（HEADLINE_LIMIT）を超えたら縮める
   → make_token：{"alg":"ES256","kid":鍵の番号} と {"iss":チームID,"iat":今} を openssl で署名する
      openssl の署名（DER）を、r と s を32バイトずつ並べた形に直す
   → send_once：curl の HTTP/2 で送る。失敗の種類により、5秒後と20秒後に送り直す
