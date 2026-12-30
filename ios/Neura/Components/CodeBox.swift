@@ -1,3 +1,4 @@
+import NeuraCore
 import SwiftUI
 import UIKit
 
