@@ -2511,7 +2511,34 @@
         }
       ],
       "added_at": "2026-12-29"
+    },
+    {
+      "id": "kanti-tts",
+      "name": "Kanti TTS",
+      "full_name": null,
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "article",
+      "order": null,
+      "short": "Kanti TTSは、CPUだけで動作する254KBの超軽量なオープンソース音声合成モデルです。",
+      "detail": "Kanti TTSは、CPUだけで動作するわずか254KBのオープンソース音声合成モデルです。ESP32やRaspberry Pi Picoなどの小型マイコンで動作し、ハードウェアの制限がある環境でも音声出力を行うことができます。ESP32-S3やESP32-P4などのボードにおいて動作検証が行われており、環境やプロセッサのコア数に応じて音声の生成速度やパフォーマンスが異なります。メモリ要件として約0.5 MBのRAMを必要とする場合があり、対応するボードの仕様に応じたビルドやPSRAMの有無による動作の確認がされています。",
+      "use_cases": [
+        "小型マイコンやIoTデバイスに音声出力機能を組み込む開発",
+        "ハードウェアのメモリやリソースが制限された環境での音声合成の検証"
+      ],
+      "table": null,
+      "related_ids": [],
+      "source_article_url": "https://kantiai.com/",
+      "sources": [
+        {
+          "title": "Show HN: Kanti TTS – 254KB CPU-Only, Open-Source Neural TTS Model",
+          "url": "https://kantiai.com/",
+          "retrieved_at": "2026-12-30"
+        }
+      ],
+      "added_at": "2026-12-30"
     }
   ],
-  "updated_at": "2026-12-29T10:19:24Z"
+  "updated_at": "2026-12-30T10:03:11Z"
 }
