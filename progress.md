@@ -18,7 +18,7 @@ Phase 8以降：iOSアプリの見た目の作り直し（枝 codex/ios-visual�
 最終更新：2026-12-30
 ```
 
-2026-12-30：`security-audit-skill` でアプリ（`ios/`、`383ac85`）と `scripts/push.py` を監査した。確認された指摘は4件で、すべて深刻度「低」。`claude/ios-security-audit` ブランチで修正した（未push）。
+2026-12-30：`security-audit-skill` でアプリ（`ios/`、`383ac85`）と `scripts/push.py` を監査した。確認された指摘は4件で、すべて深刻度「低」。`claude/ios-security-audit` ブランチで修正した。設計書3件への追記はユーザーが承認し、このブランチを push した（PR は未作成）。
 
 - コード欄：見えない文字と並び順を変える文字を `<U+202E>` の形で出し、コピーのボタンを出さない（2件分）
 - 記事の URL：末尾の `/` を一度に除く。2,048バイトを超える URL の記事は読み込まない
@@ -209,7 +209,7 @@ READMEドリフト検出：`有効`
 
 | 日付 | 発生元 | 内容 | 状態 |
 |---|---|---|---|
-| 2026-12-30 | アプリの監査後の修正 | 設計書3件（`neura_ios_design.md` 7-12・8章・9章、`neura_requirements.md` FR-13、`neura_detailed_design.md` 2-16）への追記を承認するか | 未回答 |
+| 2026-12-30 | アプリの監査後の修正 | 設計書3件（`neura_ios_design.md` 7-12・8章・9章、`neura_requirements.md` FR-13、`neura_detailed_design.md` 2-16）への追記を承認するか | 承認済み |
 | 2026-08-18 | Codex運用導入 | `codex/*`への継続PushとPR作成を事前許可するか | 未回答 |
 | 2026-12-23 | iOSアプリ設計 | `design/neura_ios_design.md` を承認するか | 承認済み |
 | 2026-12-23 | iOSアプリ実装計画 | `design/plans/` の2件を承認するか | 承認済み（作業ごとに確認して進める） |
