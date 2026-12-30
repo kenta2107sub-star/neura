@@ -34,7 +34,7 @@ public struct Article: Codable, Sendable, Equatable {
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         url = try values.decodeWebURL(forKey: .url)
-        title = try values.decode(String.self, forKey: .title)
+        title = shortened(try values.decode(String.self, forKey: .title))
         summary = try values.decode(String.self, forKey: .summary)
         keyPoints = try values.decodeIfPresent([String].self, forKey: .keyPoints) ?? []
         let text = try values.decodeIfPresent(String.self, forKey: .body)
@@ -172,7 +172,7 @@ public struct TermSource: Decodable, Sendable, Equatable {
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        title = try values.decode(String.self, forKey: .title)
+        title = shortened(try values.decode(String.self, forKey: .title))
         url = try values.decodeWebURL(forKey: .url)
         retrievedAt = try values.decode(DayKey.self, forKey: .retrievedAt)
     }
@@ -275,7 +275,22 @@ private let maxURLLength = 2048
 
 private func webURL(_ text: String) -> URL? {
     guard text.utf8.count <= maxURLLength else { return nil }
-    return URL(string: text).flatMap { $0.isWeb ? $0 : nil }
+    guard let url = URL(string: text), url.isWeb else { return nil }
+    // `HTTPS://` のままでは、アプリの中のブラウザが受け付けないことがある
+    guard let scheme = url.scheme, scheme != scheme.lowercased() else { return url }
+    var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+    parts?.scheme = scheme.lowercased()
+    return parts?.url
+}
+
+/// 外から来る題名の長さの上限。公開中で一番長いものは、記事が44文字、出典が108文字（2026-12-30）。
+private let maxTitleLength = 200
+
+/// 長すぎる題名を縮める。1文字に重ねた記号も数えるため、`Character` ではなく Unicode の符号で数える。
+private func shortened(_ title: String) -> String {
+    let scalars = title.unicodeScalars
+    guard scalars.count > maxTitleLength else { return title }
+    return String(String.UnicodeScalarView(scalars.prefix(maxTitleLength - 1))) + "…"
 }
 
 private func parseTimestamp(_ text: String) -> Date? {

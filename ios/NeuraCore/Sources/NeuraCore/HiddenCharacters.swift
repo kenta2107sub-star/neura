@@ -1,4 +1,4 @@
-/// 画面に出ない文字と、並び順を変える文字。コードに混ざると、見たものと違う内容がコピーされる。
+/// 画面に出ない文字と、並び順を変える文字。コードや本文に混ざると、見たものと違う内容がコピーされる。
 public enum HiddenCharacters {
     public static func contained(in text: String) -> Bool {
         let scalars = text.unicodeScalars
@@ -39,8 +39,22 @@ public enum HiddenCharacters {
         case .control, .format, .lineSeparator, .paragraphSeparator: return true
         default: break
         }
-        // 異体字セレクタは、絵文字と漢字の形を選ぶ普通の文字
-        return scalar.properties.isDefaultIgnorableCodePoint && !scalar.properties.isVariationSelector
+        if scalar.properties.isVariationSelector { return !selectsForm(at: index, in: scalars) }
+        // 点字の空白は、記号に分類されるが何も見えない
+        return scalar.properties.isDefaultIgnorableCodePoint || scalar.value == 0x2800
+    }
+
+    /// 異体字セレクタが、絵文字か漢字の形を選んでいるか。ほかの文字の後では、何も変わらず見えない。
+    private static func selectsForm(at index: String.Index, in scalars: String.UnicodeScalarView) -> Bool {
+        guard index != scalars.startIndex else { return false }
+        let base = scalars[scalars.index(before: index)]
+        if base.isASCII {
+            // 1️⃣ のような、囲みの付いた数字と記号
+            let next = scalars.index(after: index)
+            return "0123456789#*".unicodeScalars.contains(base) && next != scalars.endIndex
+                && scalars[next].value == 0x20E3
+        }
+        return base.properties.isEmoji || base.properties.isIdeographic
     }
 
     private static func joinsEmoji(at index: String.Index, in scalars: String.UnicodeScalarView) -> Bool {

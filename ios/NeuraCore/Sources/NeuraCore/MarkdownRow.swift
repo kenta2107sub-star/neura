@@ -25,16 +25,24 @@ public struct MarkdownRow: Identifiable, Sendable, Equatable {
     private typealias Part = (block: MarkdownBlock, copyText: String?)
 
     private static func divided(_ block: MarkdownBlock) -> [Part] {
+        // 見えない文字は、分ける前に見える形に直す（直すと長くなるため）
+        let revealed = HiddenCharacters.revealed
         switch block {
-        case .heading, .paragraph, .divider:
-            // 長さの上限は `MarkdownParser` が守る
+        case .divider:
             return [(block, nil)]
+        case .heading(let level, let text):
+            // 長さの上限は `MarkdownParser` が守る
+            return [(.heading(level: level, text: revealed(text)), nil)]
+        case .paragraph(let text):
+            let shown = revealed(text)
+            return shown == text ? [(block, nil)] : MarkdownParser.split(shown).map { (.paragraph($0), nil) }
         case .quote(let text):
-            return MarkdownParser.split(text).map { (.quote($0), nil) }
+            return MarkdownParser.split(revealed(text)).map { (.quote($0), nil) }
         case .list(let items):
-            return dividedList(items).map { ($0, nil) }
+            let shown = items.map { MarkdownListItem(indent: $0.indent, number: $0.number, text: revealed($0.text)) }
+            return dividedList(shown).map { ($0, nil) }
         case .table(let header, let rows):
-            return dividedTable(header, rows).map { ($0, nil) }
+            return dividedTable(header.map(revealed), rows.map { $0.map(revealed) }).map { ($0, nil) }
         case .code(let language, let text):
             return CodeLayout.parts(of: text).enumerated().map { index, part in
                 (.code(language: language, text: part), index == 0 ? text : nil)
