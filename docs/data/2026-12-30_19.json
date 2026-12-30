@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-30",
+  "time": "19:00",
+  "generated_at": "2026-12-30T10:03:05Z",
+  "articles": [
+    {
+      "url": "https://qiita.com/Nobuo/items/056c92f7a31828f3b7c2",
+      "title_ja": "スマホでつぶやくだけで開発から本番リリースまで！最近のAI活用フローが便利すぎる話",
+      "headline_ja": "スマホだけで開発からリリースまで",
+      "summary_ja": "スマホからAIに指示を出すだけで、画面の修正からコードの実装、本番環境へのデプロイまでを完全に自動化する開発フローが紹介されています。PCを開かずにスクショ送信やセキュリティ対応ができる手軽さが魅力です。",
+      "key_points": [
+        "スマホのスクショや指示だけで修正から本番デプロイまで完結",
+        "GitHubの依存関係アップデートやセキュリティ対応も丸投げ可能",
+        "PCの前に座らずにいつでもどこでも開発作業が進められる"
+      ],
+      "translation_ja": "## スマホでつぶやくだけで開発から本番リリースまで！最近のAI活用フローが便利すぎる話\n\nAIの進化により開発スタイルが大きく変わり、PCの前に座らなくてもスマホからの指示だけで修正から本番デプロイ、セキュリティ対応まで完結できるようになりました。\n\n### 全体の構成\n\n開発フローの全体像は以下の通りです。\n- ソースコードは **GitHub** で管理\n- ローカルの **MacBook Air** に **Orca** を入れて稼働\n- **Tailscale** 越しに **Muse** から指示を送信\n- **Muse** から **Orca** 上の **Antigravity** に指示が飛び、**Neon** が実装からリリースまで対応\n- ホスティングは **Cloudflare** を使用し、本番反映も **Muse** への入力だけで完結\n\n一度この仕組みを構築すれば、**「スマホひとつで何でもできる」** 状態を実現できます。\n\n### 実際に使っていて便利な場面\n\n#### ① スマホのスクショを送るだけで修正＆デプロイ\nスマホでサービス画面を確認中、「ここを直したい」と思ったら、画面のスクショを撮って **Muse** に送信し指示を出すだけで、裏側で修正が走り **Cloudflare** へのデプロイまで自動で行われます。\n\n#### ② Dependabotの対応もひとこと言うだけ\n**GitHub** の **Dependabot** からアップデート通知が来た際も、**Muse** に「対応して」と伝えるだけで、手間のかかる依存関係の更新をサクッと完了してくれます。\n\n#### ③ Xで見つけたセキュリティ記事を投げてチェック＆対応\n**X（旧Twitter）** で見つけた気になるセキュリティ関連の記事のリンクを **Muse** に送ると、**Neon** 経由で内容を確認し、プロジェクトに影響がある場合は必要な対応まで自動で行ってくれます。",
+      "category": "活用事例",
+      "importance": 5,
+      "source": "Zenn",
+      "published_at": "2026-12-30T09:52:33Z"
+    },
+    {
+      "url": "https://kantiai.com/",
+      "title_ja": "Kanti TTS：254KBの超軽量音声合成モデル",
+      "headline_ja": "254KBの超軽量音声合成",
+      "summary_ja": "CPUだけで動作するわずか254KBのオープンソース音声合成モデル「Kanti TTS」が登場しました。ESP32やRaspberry Pi Picoなどの小型マイコンでも動作し、ハードウェアの制限がある環境でも音声出力が可能になります。",
+      "key_points": [
+        "わずか254KBの超軽量なオープンソース音声合成モデル",
+        "CPUのみで動作しマイコンや小型ボードに対応",
+        "ESP32-S3やRaspberry Pi Picoなど多様なデバイスで検証済み"
+      ],
+      "translation_ja": "## Kanti TTS：254KBのCPU専用オープンソースニューラル音声合成モデル\n\n**Kanti Tiny**は、さまざまなマイクロコントローラーやマイコンボードでの動作検証が行われている軽量なニューラル音声合成（TTS）モデルです。リポジトリ内のコードは約**0.5MBのRAM**を必要とします。\n\n### 動作実績のある主なボード\n\n- **ESP32-S3 N16R8 / Arduino Nano ESP32**: 2コアで音声生成に追従可能。1秒の音声に対して約0.56〜0.97秒の処理。PSRAM 8MBのエミュレータでデスクトップビルドと一致。\n- **ESP32-S3 N8R2**: 2コアで短いバッファが必要な場合がある。1秒の音声に対して約0.60〜1.09秒の処理。\n- **ESP32-P4 (PSRAM搭載)**: ベクトルユニットと2コアを使用し、1秒の音声に対して0.50秒で処理してリアルタイムに追従。\n- **ESP32 (PSRAM搭載 / WROVER)**: 各行の生成前に一時停止が発生。1秒の音声に対して約5.0〜23秒の処理。\n- **ESP32-C3**: 実機での動作を確認。「Hello, I am Kanti.」の生成に9.96秒を要し、各行の生成前に一時停止が発生（PSRAM不要の専用ビルドを使用）。\n- **ESP32-S3 (PSRAMなし / N8)**: フラッシュからテーブルを読み込むことで動作可能。\n- **Raspberry Pi Pico 2 (Armコア / RISC-Vコア)**: エミュレータによる検証で、各行の生成前に一時停止が発生。\n- **Teensy 4.1 / NUCLEO-H743ZI2**: プロセッサのエミュレーションにおいて動作を確認。\n\n### メモリ不足により動作しないボード\n\n約0.5MBのRAM要件を満たさないため、以下のボードでは追加のメモリが必要となります。\n\n- **ESP32 (PSRAMなし / WROOM)**\n- **ESP32-C6**\n- **ESP8266 NodeMCU**\n- **Raspberry Pi Pico / Pico W**\n- **STM32F407 Discovery**\n- **nRF52840 DK**\n- **Arduino Uno R4 Minima**",
+      "category": "ツール",
+      "importance": 4,
+      "source": "HackerNews",
+      "published_at": "2026-12-29T14:34:56Z"
+    },
+    {
+      "url": "https://qiita.com/czmilo/items/cc03683bf4b98d47de6b",
+      "title_ja": "Seed Audio 1.5とQwen-Audio-4のAPI仕様・料金まとめ",
+      "headline_ja": "最新音声AIのAPI仕様と料金比較",
+      "summary_ja": "ByteDanceの「Seed Audio 1.5」とAlibabaの「Qwen-Audio-4」という最新音声AIの機能や料金を比較。リアルタイム対話や音楽・効果音を含めた音声生成をプロダクトに導入するためのポイントが網羅されています。",
+      "key_points": [
+        "Seed Audio 1.5は対話や環境音を組み合わせた全シーン音声生成に対応",
+        "Qwen-Audio-4はリアルタイム全二重対話や多言語TTSに強い",
+        "用途ごとの料金試算や公平な評価を行うための手順を解説"
+      ],
+      "translation_ja": "## 結論とクイックリファレンス\n\n2026年12月30日時点で、ByteDanceの**Seed Audio 1.5**とAlibabaの**Qwen-Audio-4**をプロダクトへ組み込む際の要点は以下の通りです。\n\n- **Seed Audio 1.5**：非ストリーミングの全シーン音声生成（対話、SFX、環境音、BGM、最大6分、ステム分離対応）。映像、ポッドキャスト、ポストプロダクション向け。\n- **Qwen-Audio-4**：リアルタイム全二重対話（`Live`）、138言語・24方言TTS・音声クローン（`TTS`）、153言語ASR・話者分離（`ASR`）の3モデル構成。音声エージェント・多言語発話基盤向け。\n\n## 実装時に押さえるリクエスト形式\n\n### Seed Audio 1.5 のタイムラインスクリプト例\n\nSeed Audio 1.5は「Simple Description」「Sound Script」「Timeline Sound Script」の3粒度をサポートします。秒数指定で会話と環境音を同時制御する記述例です。\n\n```text\n[00:00 - 00:04] Quiet rainy Tokyo cafe ambience, soft ceramic cup clink.\n[00:04 - 00:10] Speaker A (calm female, close mic): \"雨の日は、ここがいちばん落ち着くね。\"\n[00:10 - 00:15] Subtle acoustic piano fade-in, Speaker B (warm male): \"次の企画、ここでまとめよう。\"\n```\n\n### Qwen-Audio-4-Live の全二重セッション設定例\n\nWebSocket接続後に送信する `session.update` の設定イメージです。`turn_detection.type` に `",
+      "category": "ニュース",
+      "importance": 4,
+      "source": "Zenn",
+      "published_at": "2026-12-30T09:43:36Z"
+    },
+    {
+      "url": "https://zenn.dev/yushiyamamoto/articles/inquiry-escalation-design-2026-11",
+      "title_ja": "問い合わせ自動化入門：AIから人に引き継ぐ線をどう決めるか",
+      "headline_ja": "AIの自動回答と人への引き継ぎ線",
+      "summary_ja": "カスタマーサポートの問い合わせ対応をAIで自動化する際、「どこまでをAIが答え、どこから人間が対応すべきか」の境界線の引き方を解説。返金や個別対応などリスクの高い処理でトラブルを防ぐための設計思想が学べます。",
+      "key_points": [
+        "回答の生成と自動送信は別物として切り分けて考える",
+        "返金や契約変更などの高リスクな処理は必ず人間の承認を通す",
+        "担当者が不在の場合のリカバリーやテストケースの重要性"
+      ],
+      "translation_ja": "## 問い合わせ自動化入門：AIから人に引き継ぐ線をどう決めるか\n\n問い合わせ対応に**AI**を導入する際、「どこまでを自動化し、どこから人を介在させるべきか」という境界線の設定は極めて重要です。回答を生成できることと、それをそのまま自動送信してよいことは明確に区別する必要があります。本稿では、架空の店舗を例に、自動回答・人による確認・処理の停止を適切に切り分けるための設計案について解説します。\n\n### 受付窓口の分担と判定の基本プロセス\n\n現実の窓口業務と同様に、AIを活用する場合も明確な役割分担が必要です。判定を行う際は、モデルの「自信度」を過信せず、**影響の大きさ**を優先して確認します。推奨される判定の順番は以下の通りです。\n\n- **最初に禁止・要確認の条件を見る**: 返金、契約変更、個人情報の開示などは、本人確認や人の承認なしに進めません。\n- **参照した情報を確かめる**: 質問に合致する公式な資料か、日付や有効期間が適切かを確認します。\n- **回答候補を検査する**: 根拠のない条件や金額の追加がないか、回答漏れがないかを精査します。\n- **不明な点は人へ渡す**: 検索順位やAIの自信の数値だけを正しさの証明とせず、少しでも疑義があれば人に引き継ぎます。\n\n機密情報の保護やセキュリティ面においては、プロンプトでの指示だけに頼らず、アプリケーション側で参照先や実行権限を厳格に制限することが不可欠です。OWASPも最小権限の原則と高リスク操作における人による承認の重要性を指摘しています。\n\n### 人へ引き継ぐ際のデータと運用上の注意点\n\n人への引き継ぎとは、単にAIが「分かりません」と返すことではなく、受付記録を残し、担当者が迅速に対応できる状態にすることを指します。引き継ぎ時には、担当者がゼロから調べ直さなくても済むよう、以下の情報を一緒に残します。\n\nただし、問い合わせ本文や個人情報を通知・ログに無条件で複製することは避け、アクセス権限や保存期間を適切に管理する必要があります。また、担当者が不在の場合や、通知の送信でタイムアウトが発生した場合のフロー（確認期限、通知先、再送前の送信記録照合など）も事前に定めておくことが重要です。\n\n### 運用前のテストとまとめ\n\n実装後は実際の画面・記録・権限を確認し、小さなテストケースから検証を始めます。自動で答えられた件数だけでなく、本来人に渡すべきものを誤って自動送信していないか、未割当の案件が滞留していないかも継続的に確認します。\n\n- 回答の生成と自動送信は別物であり、影響の大きさと権限を最優先で確認する。\n- 根拠の不足や矛盾がある場合は必ず人へ引き継ぐ。\n- 引き継ぎには、理由、根拠、未送信の回答候補、現在の状態、次の担当者を必ず添える。\n- 担当者の不在時や送信結果が不明確な場合の例外処理をあらかじめ決めておく。\n- 架空のテストケースから検証を始め、実際の業務に合わせた上で自動回答の範囲を段階的に広げる。",
+      "category": "活用事例",
+      "importance": 4,
+      "source": "Zenn",
+      "published_at": "2026-12-30T01:58:27Z"
+    },
+    {
+      "url": "https://zenn.dev/modelflare_dev/articles/df35b88f4d173c",
+      "title_ja": "Kimi K3.2 Flash API 正式公開｜使い方と料金対策",
+      "headline_ja": "Kimi K3.2 FlashのAPI活用法",
+      "summary_ja": "Moonshotの高速モデル「Kimi K3.2 Flash」のAPIの使い方や料金、エラー対策を解説。Pythonを使ったOpenAI互換SDKでの実装例や、コストを抑えながら構造化データを取得するテクニックがわかります。",
+      "key_points": [
+        "Kimi K3.2 Flash APIの基本的な接続方法とPythonでの実装例",
+        "JSONスキーマを使った厳密な構造化データの受け取り方",
+        "推論強度の設定やコスト効率よく運用するためのポイント"
+      ],
+      "translation_ja": "## Kimi K3.2 Flash API 正式公開｜Python での使い方・料金・エラー対策\n\nMoonshot の公式 API で **Kimi K3.2 Flash** が利用可能になりました。モデル ID は `kimi-k3.2-flash` で、送信先は `POST /v1/chat/completions` です。初期設定の推論強度は `max` になっています。\n\n## 1. API キーの取得先とベース URL\n\n開発者コンソールでキーを作成し、サーバーの `MOONSHOT_API_KEY` に設定します。中国本土版と国際版のモデル ID は同じですが、キーとホストは共用できません。SDK は自動で `/chat/completions` を付与するため、ベース URL は `/v1` までを指定します。\n\nモデル一覧を取得して `data[].id` に正確な名前があるか確認します。\n\n```bash\ncurl -sS https://api.moonshot.ai/v1/models \\\n-H \"Authorization: Bearer ${MOONSHOT_API_KEY}\"\n```\n\n## 2. 正解を確認できる最小の cURL リクエスト\n\nデータの整合性を確認するため、最小限のリクエストを実行します。\n\n```bash\ncurl -sS https://api.moonshot.ai/v1/chat/completions \\\n-H \"Authorization: Bearer ${MOONSHOT_API_KEY}\" \\\n-H \"Content-Type: application/json\" \\\n--data-binary @- <<'JSON'\n{\n\"model\": \"kimi-k3.2-flash\",\n\"reasoning_effort\": \"medium\",\n\"messages\": [\n{\n\"role\": \"user\",\n\"content\": \"D-17 は 09:40 に P4 バースの予定。D-17 ののみ訂正し、10:20 に P7 とする。D-18 は 09:40 に P4 のまま。現在の D-17 のバース番号と時刻だけを返す。時刻は HH:MM 形式。\"\n}\n],\n\"stream\": false\n}\nJSON\n```\n\n`choices[0].message.content` から結果を確認します。\n\n## 3. Python と OpenAI SDK で厳密な JSON を受け取る\n\n新しいバージョンの `openai` パッケージを使用します。自動再試行を無効にして初回の請求を把握しやすくします。\n\n```python\nimport json\nimport os\nfrom openai import OpenAI\n\nclient = OpenAI(\n    api_key=os.environ[\"MOONSHOT_API_KEY\"],\n    base_url=\"https://api.moonshot.ai/v1\",\n    max_retries=0,\n)\n\nresult = client.chat.completions.create(\n    model=\"kimi-k3.2-flash\",\n    reasoning_effort=\"medium\",\n    messages=[{\"role\": \"user\", \"content\": \"D-17 は 09:40 に P4 バースの予定。D-17 のみ訂正し、10:20 に P7 とする。D-18 は 09:40 に P4 のまま。現在の D-17 のバース番号と時刻だけを返す。時刻は HH:MM 形式。\"}],\n    response_format={\n        \"type\": \"json_schema\",\n        \"json_schema\": {\n            \"name\": \"dock_slot\",\n            \"strict\": True,\n            \"schema\": {\n                \"type\": \"object\",\n                \"properties\": {\n                    \"dock\": {\"type\": \"string\"},\n                    \"time\": {\"type\": \"string\"},\n                },\n                \"required\": [\"dock\", \"time\"],\n                \"additionalProperties\": False,\n            },\n        },\n    },\n)\n\nchoice = result.choices[0]\nif choice.finish_reason != \"stop\" or not choice.message.content:\n    raise ValueError(choice.finish_reason)\n\nslot = json.loads(choice.message.content)\nprint(slot[\"dock\"], slot[\"time\"])\nprint(result.usage)\n```\n\n## 4. 5 段階の推論をどう選ぶか\n\n思考プロセスは常に有効であり、`reasoning_effort` をリクエストの最上位に指定します。`temperature` は `1.0`、`top_p` は `0.95`、`n` は `1` に固定されています。Flash では `medium` や `xhigh` などの強度が選択可能です。\n\n## 5. 入荷票 1000 件の API 料金はいくらか\n\n100 万トークンあたりの料金は、国際版が通常入力 0.30 米ドル、キャッシュ読み込み 0.006 米ドル、出力 1.20 米ドルです。中国本土版は順に 2 元、0.04 元、8 元です。コンテキスト枠は `1,048,576` トークンとなっています。\n\n## 6. ストリームが空に見えるときやツールの次の呼び出しが失敗するとき\n\n最初に `delta.reasoning_content` が届く場合があるため、表示する本文は `delta.content` から取得します。ツール呼び出しでは、推論と呼び出しのフィールドを含むアシスタントのメッセージ全体を次の要求に含め、結果は `tool_call_id` に結び付けます。\n\n## 7. 400・401・403・404・429 の切り分け\n\n再試行する前に `error.type` と本文を確認します。タイムアウトが発生した場合は、取得済みのリクエスト ID を保管し、再送前に利用量を確認してください。\n\n## 8. K3.1 Pro を全面的に置き換えるべきか\n\n定型的な処理は Flash に任せ、複数文書で矛盾が生じる場合は Kimi K3.1 Pro との比較や人の判断を組み合わせます。正確な評価を行うためには、通常、訂正、矛盾を含んだテストケースを用いて比較検証を行うことが重要です。",
+      "category": "ツール",
+      "importance": 4,
+      "source": "Zenn",
+      "published_at": "2026-12-30T01:43:58Z"
+    }
+  ]
+}
