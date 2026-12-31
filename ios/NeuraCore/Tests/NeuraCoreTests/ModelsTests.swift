@@ -81,6 +81,31 @@ func skipsArticlesWithoutWebURL(url: String) throws {
     #expect(try ContentDecoder.digest(digestJSON(json)).articles.isEmpty)
 }
 
+@Test(arguments: [(2048, 1), (2049, 0)])
+func skipsArticlesWithTooLongURL(length: Int, count: Int) throws {
+    let start = "https://example.com/"
+    let url = start + String(repeating: "a", count: length - start.utf8.count)
+    let json = String(decoding: try articleJSON(["url": url]), as: UTF8.self)
+    #expect(try ContentDecoder.digest(digestJSON(json)).articles.count == count)
+}
+
+@Test(arguments: [("HTTPS://Example.com/A?q=B", "https://Example.com/A?q=B"), ("Http://example.com", "http://example.com")])
+func schemeBecomesLowercase(url: String, expected: String) throws {
+    #expect(try decodeArticle(["url": url]).url.absoluteString == expected)
+}
+
+@Test(arguments: [
+    (String(repeating: "題", count: 200), String(repeating: "題", count: 200)),
+    (String(repeating: "題", count: 201), String(repeating: "題", count: 199) + "…"),
+    // 1文字に重ねた記号も数える
+    ("e" + String(repeating: "\u{301}", count: 5000), "e" + String(repeating: "\u{301}", count: 198) + "…"),
+])
+func longTitlesAreShortened(title: String, expected: String) throws {
+    #expect(try decodeArticle(["title_ja": title]).title == expected)
+    let json = validTerm.replacingOccurrences(of: "出典名", with: title)
+    #expect(try #require(ContentDecoder.terms(termsJSON(json)).first).sources.map(\.title) == [expected])
+}
+
 @Test func unknownCategoryAndMissingKeyPointsAreAccepted() throws {
     let article = try decodeArticle(["category": "その他", "key_points": nil])
     #expect(article.category == nil && article.keyPoints.isEmpty)

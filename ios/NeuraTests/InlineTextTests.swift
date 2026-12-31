@@ -9,7 +9,8 @@ final class InlineTextTests: XCTestCase {
     }
 
     func testHTMLIsShownAsText() {
-        for source in ["<script>alert(1)</script>", "前<b>太字</b>後"] {
+        // 最後は、見えない文字を見える形に直したもの
+        for source in ["<script>alert(1)</script>", "前<b>太字</b>後", "前<U+202E>後"] {
             XCTAssertEqual(String(InlineText.attributed(source).characters), source)
         }
     }

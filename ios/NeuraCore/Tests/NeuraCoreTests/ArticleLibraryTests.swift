@@ -47,12 +47,25 @@ private func titles(_ articles: [LibraryArticle]) -> [String] { articles.map(\.a
 @Test(arguments: [
     ("https://example.com/a/", "https://example.com/a"),
     ("https://example.com/", "https://example.com"),
+    ("https://example.com/a///", "https://example.com/a"),
+    ("https://example.com//", "https://example.com"),
+    ("https://example.com/a//b%2F/", "https://example.com/a//b%2F"),
     ("https://example.com/a/?q=1", "https://example.com/a?q=1"),
     ("https://example.com/item?id=1", "https://example.com/item?id=1"),
     ("https://example.com/a?next=/b/", "https://example.com/a?next=/b/"),
 ])
 func keyDropsOnlyTheTrailingSlashOfThePath(url: String, key: String) {
     #expect(ArticleLibrary.key(for: URL(string: url)!) == key)
+}
+
+/// 1文字ずつ書き戻すと、長さの2乗の時間がかかる。
+@Test(.timeLimit(.minutes(1))) func keyOfManyTrailingSlashesIsFast() throws {
+    let url = try #require(URL(string: "https://example.com/a" + String(repeating: "/", count: 300_000)))
+    let clock = ContinuousClock()
+    var key = ""
+    let time = clock.measure { key = ArticleLibrary.key(for: url) }
+    #expect(key == "https://example.com/a")
+    #expect(time < .seconds(2))
 }
 
 // MARK: - 今日の記事

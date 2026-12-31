@@ -88,8 +88,10 @@ public struct ArticleLibrary: Sendable {
     /// パスの末尾の `/` だけが違う URL を、同じ記事とする。クエリは残す。
     public static func key(for url: URL) -> String {
         guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url.absoluteString }
-        while parts.percentEncodedPath.hasSuffix("/") {
-            parts.percentEncodedPath.removeLast()
+        // 1文字ずつ書き戻すと、`/` が大量に続く URL で止まる
+        let path = parts.percentEncodedPath
+        if path.hasSuffix("/") {
+            parts.percentEncodedPath = path.lastIndex { $0 != "/" }.map { String(path[...$0]) } ?? ""
         }
         return parts.string ?? url.absoluteString
     }

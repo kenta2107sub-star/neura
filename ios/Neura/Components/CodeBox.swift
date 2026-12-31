@@ -1,3 +1,4 @@
+import NeuraCore
 import SwiftUI
 import UIKit
 
@@ -18,7 +19,14 @@ struct CodeBox: View {
                 HStack {
                     if let language { Text(verbatim: language).font(.caption).foregroundStyle(Palette.note) }
                     Spacer()
-                    CopyButton(text: copyText).accessibilityIdentifier(copyID)
+                    if HiddenCharacters.contained(in: copyText) {
+                        Text("見えない文字を含むため、コピーできません")
+                            .font(.caption)
+                            .foregroundStyle(Palette.note)
+                            .frame(minHeight: 44)
+                    } else {
+                        CopyButton(text: copyText).accessibilityIdentifier(copyID)
+                    }
                 }
             }
             ScrollView(.horizontal) {
