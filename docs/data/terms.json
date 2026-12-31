@@ -2538,7 +2538,34 @@
         }
       ],
       "added_at": "2026-12-30"
+    },
+    {
+      "id": "bigram-language-model",
+      "name": "ビッグラム言語モデル",
+      "full_name": "bigram language model",
+      "aliases": [],
+      "field": "AIの基礎",
+      "kind": "term",
+      "origin": "article",
+      "order": null,
+      "short": "現在の単語をもとに、次に続く単語の確率を予測・生成するシンプルな言語モデル。",
+      "detail": "ビッグラム言語モデルは、次に続く単語を予測するための最もシンプルなモデルの一つです。現在の単語に対して、次に来る単語の確率を記録したテーブルを構築して動作します。インターネットなどの大量のテキストから、特定の単語の次に来る単語の出現頻度をカウントし、それを確率に変換して作成されます。しかし、直前の1単語しか文脈として考慮しないため、文脈が変わっても同じ確率で予測してしまう点や、文脈を長くするとテーブルが指数関数的に巨大化するなどの課題があります。",
+      "use_cases": [
+        "AIモデルの基礎学習における、テキスト生成の仕組みの検証",
+        "シンプルな確率に基づいた次単語予測プロトタイプの開発"
+      ],
+      "table": null,
+      "related_ids": [],
+      "source_article_url": "https://www.jonathanlhuang.com/llms/",
+      "sources": [
+        {
+          "title": "How LLMs work, an intuitive and visual guide",
+          "url": "https://www.jonathanlhuang.com/llms/",
+          "retrieved_at": "2026-12-31"
+        }
+      ],
+      "added_at": "2026-12-31"
     }
   ],
-  "updated_at": "2026-12-30T10:03:11Z"
+  "updated_at": "2026-12-31T10:09:44Z"
 }
