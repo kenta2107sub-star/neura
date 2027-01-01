@@ -42,15 +42,12 @@
         ├──→ Hacker News Firebase API
         │     https://hacker-news.firebaseio.com/v0/topstories.json
         │
-        ├──→ Reddit RSS × 2（.json はBotブロックのためRSS）
-        │     https://www.reddit.com/r/artificial/top/.rss?t=day
-        │     https://www.reddit.com/r/MachineLearning/top/.rss?t=day
+        ├──→ RSS（feedparser）× 5
+        │     TechCrunch AI / MIT Tech Review AI / Google AI Blog / MIT News AI / ITmedia AI+
         │
-        ├──→ RSS（feedparser）× 3
-        │     TechCrunch AI / MIT Tech Review AI / VentureBeat AI
-        │
-        ├──→ Zenn RSS（feedparser）
+        ├──→ Zenn・Qiita RSS（feedparser）
         │     https://zenn.dev/topics/ai/feed
+        │     https://qiita.com/tags/ai/feed
         │
         └──→ はてなブックマーク hotentry RSS（feedparser・.json は302のためRSS）
               https://b.hatena.ne.jp/hotentry/it.rss
@@ -122,7 +119,6 @@ key_points含む・6000字超過時は     docs/data/index.json 更新
 | 処理 | 使用API / ライブラリ | 認証方式 |
 |---|---|---|
 | HN記事取得 | Firebase REST API（`GET topstories.json` → 各 `GET {id}.json`） | 不要 |
-| Reddit記事取得 | Reddit RSS（`GET /r/{sub}/top/.rss?t=day` → feedparser） | 不要（browser風User-Agent必須。.jsonはBotブロック） |
 | RSS取得 | `feedparser.parse(url)` | 不要 |
 | Zenn RSS取得 | `feedparser.parse(url)` | 不要 |
 | はてブ取得 | `GET https://b.hatena.ne.jp/hotentry/it.rss`（feedparser・hatena:bookmarkcount） | 不要 |

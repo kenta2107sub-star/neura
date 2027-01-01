@@ -18,6 +18,17 @@ Phase 8以降：iOSアプリの見た目の作り直し（枝 codex/ios-visual�
 最終更新：2027-01-01
 ```
 
+2027-01-01：取得できない収集元3件（Reddit 2件、VentureBeat AI）を外し、Google AI Blog と MIT News AI を足した（枝 `claude/remove-dead-sources`）。収集元は9件。案はユーザーが選んだ。
+
+- 原因：Reddit は 2026年11月に RSS の提供を終えた（複数の報道。Reddit の発表の原文は閲覧を断られ、読めていない）。VentureBeat は、機械での読み取りをボット確認の画面で止めている（Mac で確認。GitHub Actions の 429 も同じ理由かは推測）
+- 過去175回の配信に載ったのは、Reddit が3件、VentureBeat が0件
+- 選び方：日付順の6件のうち最大3件を、24時間以内のニュースに割り当てる。投稿の多い Qiita と Zenn だけで埋まり、足した2件が候補に入らないため
+- User-Agent の連絡先を、仮の値からこのリポジトリの URL に直した。`fetch_public_bytes` の安全検査は変えていない
+- Python 752件、Node.js 13件のテストに成功。実際のフィードを使った過去7日の試算で、Google か MIT News が候補に入ったのは2日（年末で記事が少ない時期）
+- 未確認：GitHub Actions からの取得（`main` に反映した後の19時の配信で確かめる）。足した2件は、AI で要約して載せることを規約で明示的には認めていない
+- 残る判断：MIT Technology Review の規約は自動での抜き出しを禁じ、TechCrunch の規約は二次的な著作物を禁じている。続けるかは決めていない
+- README は、収集元の一覧と件数を直した
+
 2026-12-30：`security-audit-skill` でアプリ（`ios/`、`383ac85`）と `scripts/push.py` を監査した。確認された指摘は4件で、すべて深刻度「低」。`claude/ios-security-audit` ブランチで修正した。設計書3件への追記はユーザーが承認した。[neura#14](https://github.com/kenta2107sub-star/neura/pull/14) で `codex/ios-visual` に取り込んだ（2027-01-01、`15ff850`）。iPhone には未反映。
 
 - コード欄：見えない文字と並び順を変える文字を `<U+202E>` の形で出し、コピーのボタンを出さない（2件分）

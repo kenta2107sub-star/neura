@@ -121,7 +121,7 @@
 
 **`category` の許容値**：`"ニュース"` / `"研究"` / `"活用事例"` / `"ツール"`
 
-**`source` の許容値**：`"HackerNews"` / `"Reddit"` / `"RSS"` / `"Zenn"` / `"HatenaBookmark"`
+**`source` の許容値**：`"HackerNews"` / `"RSS"` / `"Zenn"` / `"HatenaBookmark"`。2026年7月までの記事には `"Reddit"` もある（収集は 2027-01-01 に終了。表示名は残す）
 
 **`translation_ja` の形式**：
 - コードブロックは ` ```言語名 ` で囲む（翻訳しない）
@@ -142,11 +142,10 @@
 {
   "sources": [
     { "name": "Hacker News", "url": "https://hacker-news.firebaseio.com/v0/topstories.json", "type": "hackernews", "enabled": true },
-    { "name": "Reddit r/artificial", "url": "https://www.reddit.com/r/artificial/top/.rss?t=day", "type": "reddit", "enabled": true },
-    { "name": "Reddit r/MachineLearning", "url": "https://www.reddit.com/r/MachineLearning/top/.rss?t=day", "type": "reddit", "enabled": true },
     { "name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "type": "rss", "enabled": true },
     { "name": "MIT Technology Review AI", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "type": "rss", "enabled": true },
-    { "name": "VentureBeat AI", "url": "https://venturebeat.com/category/ai/feed/", "type": "rss", "enabled": true },
+    { "name": "Google AI Blog", "url": "https://blog.google/innovation-and-ai/technology/ai/rss/", "type": "rss", "enabled": true },
+    { "name": "MIT News AI", "url": "https://news.mit.edu/rss/topic/artificial-intelligence2", "type": "rss", "enabled": true },
     { "name": "Zenn AI", "url": "https://zenn.dev/topics/ai/feed", "type": "zenn", "enabled": true },
     { "name": "Qiita AI", "url": "https://qiita.com/tags/ai/feed", "type": "zenn", "enabled": true },
     { "name": "ITmedia AI+", "url": "https://rss.itmedia.co.jp/rss/2.0/aiplus.xml", "type": "rss", "enabled": true },
@@ -187,10 +186,10 @@
 |---|---|---|---|---|
 | `name` | `string` | ✅ | — | 表示名 |
 | `url` | `string` | ✅ | — | 収集元URL |
-| `type` | `string` | ✅ | 下記5値 | パーサ振分けキー |
+| `type` | `string` | ✅ | 下記4値 | パーサ振分けキー |
 | `enabled` | `boolean` | ✅ | — | `false` のソースは収集対象外 |
 
-**`type` の許容値**：`"hackernews"` / `"reddit"` / `"rss"` / `"zenn"` / `"hatena"`
+**`type` の許容値**：`"hackernews"` / `"rss"` / `"zenn"` / `"hatena"`
 - `"rss"` と `"zenn"` はどちらも feedparser でパースする。違いは `"zenn"` がAIキーワードフィルタをスキップし `source="Zenn"` を付与する点
 - 設定画面からユーザーが追加できるのは `"rss"` のみ
 
@@ -207,7 +206,7 @@
   "run_at": "2026-06-25T04:05:00Z",
   "sources": {
     "Hacker News":         { "status": "ok",     "count": 30 },
-    "Reddit r/artificial": { "status": "ok",     "count": 18 },
+    "Google AI Blog":      { "status": "ok",     "count": 20 },
     "ITmedia AI+":         { "status": "failed", "count": 0  }
   }
 }
@@ -311,11 +310,10 @@ DEFAULT_MAX_ARTICLES = 10
 DEFAULT_CONFIG: AppConfig = {
     "sources": [
         {"name": "Hacker News", "url": "https://hacker-news.firebaseio.com/v0/topstories.json", "type": "hackernews", "enabled": True},
-        {"name": "Reddit r/artificial", "url": "https://www.reddit.com/r/artificial/top/.rss?t=day", "type": "reddit", "enabled": True},
-        {"name": "Reddit r/MachineLearning", "url": "https://www.reddit.com/r/MachineLearning/top/.rss?t=day", "type": "reddit", "enabled": True},
         {"name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "type": "rss", "enabled": True},
         {"name": "MIT Technology Review AI", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "type": "rss", "enabled": True},
-        {"name": "VentureBeat AI", "url": "https://venturebeat.com/category/ai/feed/", "type": "rss", "enabled": True},
+        {"name": "Google AI Blog", "url": "https://blog.google/innovation-and-ai/technology/ai/rss/", "type": "rss", "enabled": True},
+        {"name": "MIT News AI", "url": "https://news.mit.edu/rss/topic/artificial-intelligence2", "type": "rss", "enabled": True},
         {"name": "Zenn AI", "url": "https://zenn.dev/topics/ai/feed", "type": "zenn", "enabled": True},
         {"name": "Qiita AI", "url": "https://qiita.com/tags/ai/feed", "type": "zenn", "enabled": True},
         {"name": "ITmedia AI+", "url": "https://rss.itmedia.co.jp/rss/2.0/aiplus.xml", "type": "rss", "enabled": True},
@@ -389,8 +387,6 @@ def build_tasks(session, sources: list[Source]) -> list[tuple[str, ...]]:
         t = s["type"]
         if t == "hackernews":
             tasks.append((name, fetch_hackernews(session, s["url"])))
-        elif t == "reddit":
-            tasks.append((name, fetch_rss(session, s["url"], "Reddit")))
         elif t in ("rss", "zenn"):
             tasks.append((name, fetch_rss(session, s["url"], t.capitalize())))
         elif t == "hatena":
@@ -486,13 +482,13 @@ async def main():
 # 出力フィールド: title, url, source="HackerNews", score=item.score, published_at=item.time(unix→ISO)
 ```
 
-> Reddit は `.json` がBotブロックされるため RSS（`/top/.rss?t=day`）を `fetch_rss(url, "Reddit")` で取得する（専用 fetch_reddit は廃止）。セッションに browser 風 User-Agent を設定すること。RSSのためスコアは無く日付系ランキング扱い。
+> セッションの User-Agent では Neura と名乗り、連絡先にこのリポジトリの URL を書く。ブラウザに見せかけない。取得を断る収集元は、すり抜けずに外す。
 
 **`fetch_rss(feed_url: str, source: str)`**
 ```python
 # fetch_public_bytesでHTTPS・公開IP・1 MiB上限を検証してHTTP取得し、パースはfeedparser.parse(bytes)をasyncio.to_threadで実行
-# source は "Reddit" | "RSS" | "Zenn" を呼び出し側から渡す
-# 出力フィールド: title=entry.title, url=entry.link, source=source, score=0, published_at=entry.published_parsed(→ISO)
+# source は "RSS" | "Zenn" を呼び出し側から渡す
+# 出力フィールド: title=entry.title, url=entry.link, source=source, score=0, published_at=entry.published_parsed(→ISO), feed=feed_url
 # AIキーワードフィルタは source=="Zenn" のみスキップ（filter_and_rank 側で判定）
 ```
 
@@ -520,11 +516,12 @@ async def main():
 #### `filter_and_rank` 関数の仕様
 
 ```python
-def filter_and_rank(articles: list[CollectedArticle], keywords: dict) -> list[CollectedArticle]:
+def filter_and_rank(articles: list[CollectedArticle], keywords: dict, now: datetime | None = None) -> list[CollectedArticle]:
     """
     フィルタ・重複排除・ソートを行い、上位20件（スコア系14件・日付系6件）を返す。
-    スコア系（HN/HatenaBookmark）とdate系（Reddit/RSS/Zenn）は別々にソートして結合する。
-    RedditはRSS化でスコアを持たないため date系に含める。
+    スコア系（HN/HatenaBookmark）とdate系（RSS/Zenn）は別々にソートして結合する。
+    date系の6件のうち最大3件は、24時間以内のニュース（source=="RSS"）に割り当てる。
+    投稿の多い Zenn・Qiita だけで6件が埋まり、ニュースが候補に入らないのを防ぐため。
     score=0 の記事が単純スコアソートで沈まないようにするため分離する。
     keywords は config の {"en": [...], "ja": [...]}。
     """
@@ -549,12 +546,21 @@ def filter_and_rank(articles: list[CollectedArticle], keywords: dict) -> list[Co
         key=lambda a: a["score"], reverse=True
     )
     date_based = sorted(
-        [a for a in unique if a["source"] in ("Reddit", "RSS", "Zenn")],
+        [a for a in unique if a["source"] in ("RSS", "Zenn")],
         key=lambda a: a["published_at"], reverse=True
     )
 
-    # 5. スコア系最大14件・日付系最大6件を結合（計最大20件）
-    return score_based[:14] + date_based[:6]
+    # 5. 日付系の最大6件を選ぶ。先にニュースを最大3件、残りは新しい順
+    news = pick_news(date_based, now or datetime.now(tz=timezone.utc))
+    others = [a for a in date_based if a not in news]
+    date_based = news + others[:6 - len(news)]
+
+    # 6. スコア系最大14件・日付系最大6件を結合（計最大20件）
+    return score_based[:14] + date_based
+
+def pick_news(date_based, now) -> list[CollectedArticle]:
+    """24時間以内の source=="RSS" の記事から最大3件。
+    各フィード（feed）の最新を1件ずつ新しい順に選び、3件に足りなければ、残りを新しい順に足す。"""
 ```
 
 #### AIキーワードフィルタ定義
@@ -925,7 +931,7 @@ def build_discord_payload(articles: list[dict], date: str) -> dict:
     }
     SOURCE_LABEL = {
         "HackerNews": "HackerNews",
-        "Reddit": "Reddit",
+        "Reddit": "Reddit",  # 過去の記事の表示用
         "RSS": "RSS",
         "Zenn": "Zenn 🇯🇵",
         "HatenaBookmark": "はてブ 🇯🇵",
@@ -1658,7 +1664,7 @@ from typing import NotRequired, Optional, TypedDict
 class Source(TypedDict):
     name: str
     url: str
-    type: str            # "hackernews" | "reddit" | "rss" | "zenn" | "hatena"
+    type: str            # "hackernews" | "rss" | "zenn" | "hatena"
     enabled: bool
 
 class Keywords(TypedDict):
@@ -1681,10 +1687,11 @@ class AppConfig(TypedDict):
 class CollectedArticle(TypedDict):
     title: str
     url: str
-    source: str          # "HackerNews" | "Reddit" | "RSS" | "Zenn" | "HatenaBookmark"
+    source: str          # "HackerNews" | "RSS" | "Zenn" | "HatenaBookmark"
     score: int
     published_at: str    # ISO 8601 UTC
     body_text: Optional[str]
+    feed: NotRequired[str]  # RSS のフィードURL。ニュースを収集元ごとに選ぶために使う
 
 class Article(TypedDict):
     title_ja: str
@@ -1759,7 +1766,7 @@ class DigestIndex(TypedDict):
  * @typedef {Object} Source
  * @property {string} name
  * @property {string} url
- * @property {"hackernews"|"reddit"|"rss"|"zenn"|"hatena"} type
+ * @property {"hackernews"|"rss"|"zenn"|"hatena"} type
  * @property {boolean} enabled
  *
  * @typedef {Object} NotifySchedule
@@ -1922,7 +1929,7 @@ jobs:
 ```python
 print(f"[INFO]  collect: HackerNews → 12件取得")
 print(f"[INFO]  collect: フィルタ後 → 8件")
-print(f"[WARN]  collect: Reddit timeout（スキップ）")
+print(f"[WARN]  collect: HatenaBookmark timeout（スキップ）")
 print(f"[INFO]  summarize: Gemini → 7件選出")
 print(f"[INFO]  notify: Discord通知完了")
 print(f"[INFO]  archive: docs/data/2026-06-18.json 生成")
