@@ -46,11 +46,10 @@ DEFAULT_MAX_ARTICLES = 10
 DEFAULT_CONFIG: AppConfig = {
     "sources": [
         {"name": "Hacker News", "url": "https://hacker-news.firebaseio.com/v0/topstories.json", "type": "hackernews", "enabled": True},
-        {"name": "Reddit r/artificial", "url": "https://www.reddit.com/r/artificial/top/.rss?t=day", "type": "reddit", "enabled": True},
-        {"name": "Reddit r/MachineLearning", "url": "https://www.reddit.com/r/MachineLearning/top/.rss?t=day", "type": "reddit", "enabled": True},
         {"name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "type": "rss", "enabled": True},
         {"name": "MIT Technology Review AI", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "type": "rss", "enabled": True},
-        {"name": "VentureBeat AI", "url": "https://venturebeat.com/category/ai/feed/", "type": "rss", "enabled": True},
+        {"name": "Google AI Blog", "url": "https://blog.google/innovation-and-ai/technology/ai/rss/", "type": "rss", "enabled": True},
+        {"name": "MIT News AI", "url": "https://news.mit.edu/rss/topic/artificial-intelligence2", "type": "rss", "enabled": True},
         {"name": "Zenn AI", "url": "https://zenn.dev/topics/ai/feed", "type": "zenn", "enabled": True},
         {"name": "Qiita AI", "url": "https://qiita.com/tags/ai/feed", "type": "zenn", "enabled": True},
         {"name": "ITmedia AI+", "url": "https://rss.itmedia.co.jp/rss/2.0/aiplus.xml", "type": "rss", "enabled": True},

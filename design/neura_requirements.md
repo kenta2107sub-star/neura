@@ -53,7 +53,7 @@
 ### FR-01：AIニュース収集
 
 #### 概要（1行）
-Hacker News API・Reddit/はてブ/各種RSSフィードからAI関連記事を並列取得する（Reddit・はてブはBotブロック/API非提供のためRSSを使用）。
+Hacker News API・はてブ・各種RSSフィードからAI関連記事を並列取得する（はてブはAPIがないためRSSを使用）。
 
 #### 対応するインターフェース
 cron-job.org が `workflow_dispatch` 経由で GitHub Actions を起動（`notify_schedules` の `enabled: true` なスロット数分のジョブが cron-job.org に登録される。1日最大3回まで設定可能）
@@ -69,11 +69,12 @@ cron-job.org が `workflow_dispatch` 経由で GitHub Actions を起動（`notif
 | ソース | 取得方法 | 取得件数上限 | 認証 |
 |---|---|---|---|
 | Hacker News | `https://hacker-news.firebaseio.com/v0/topstories.json` → 上位100件取得後フィルタ | 上位100件をフィルタ対象 | 不要 |
-| Reddit `/r/artificial` | RSS `https://www.reddit.com/r/artificial/top/.rss?t=day` | feedparserが返す全エントリ（通常25件前後。フィード側に依存） | 不要（User-Agent設定必須。`.json` はBotブロックされるためRSSを使用） |
-| Reddit `/r/MachineLearning` | RSS `https://www.reddit.com/r/MachineLearning/top/.rss?t=day` | feedparserが返す全エントリ（通常25件前後。フィード側に依存） | 不要（同上） |
 | RSS（TechCrunch AI） | `https://techcrunch.com/category/artificial-intelligence/feed/` | feedparserが返す全エントリ（通常20件前後。フィード側に依存） | 不要 |
 | RSS（MIT Technology Review AI） | `https://www.technologyreview.com/topic/artificial-intelligence/feed` | feedparserが返す全エントリ（通常20件前後。フィード側に依存） | 不要 |
-| RSS（VentureBeat AI） | `https://venturebeat.com/category/ai/feed/` | feedparserが返す全エントリ（通常20件前後。フィード側に依存） | 不要 |
+| RSS（Google AI Blog） | `https://blog.google/innovation-and-ai/technology/ai/rss/` | feedparserが返す全エントリ（通常20件前後。フィード側に依存） | 不要 |
+| RSS（MIT News AI） | `https://news.mit.edu/rss/topic/artificial-intelligence2` | feedparserが返す全エントリ（通常50件前後。フィード側に依存） | 不要 |
+
+> 2027-01-01 に、次の3件を外した。Reddit の2件は RSS の提供が終わり、VentureBeat AI は機械での読み取りを止めているため。取得を断る収集元は、すり抜けずに外す。
 
 **🇯🇵 日本語ソース**
 
@@ -91,7 +92,6 @@ cron-job.org が `workflow_dispatch` 経由で GitHub Actions を起動（`notif
    - リダイレクトは最大3回とし、遷移先も同じ検証を通す。フィードの応答本文は1 MiBまでとする
 2. 各ソースのレスポンスをパースし、記事リストを生成する
    - HN：`title`・`url`・`score`・`time` を取得。`url` が `None`（Ask HN等）の場合はスキップ
-   - Reddit：RSS（Atom）を feedparser で解析。`title`・`link`・`published` を取得（スコアは取得不可のため0扱い・日付系ランキング）
    - RSS（TechCrunch等・Zenn）：`title`・`link`・`published` を取得
    - はてなブックマーク：RSS（RDF）を feedparser で解析。`title`・`link`・`hatena:bookmarkcount`・`published` を取得
 3. 全記事に対してAIキーワードフィルタリングを行う
@@ -102,7 +102,9 @@ cron-job.org が `workflow_dispatch` 経由で GitHub Actions を起動（`notif
      - キーワード：`AI`, `LLM`, `GPT`, `Claude`, `Gemini`, `OpenAI`, `Anthropic`, `機械学習`, `生成AI`, `チャットボット`, `エージェント`
      - かつ `hatena:bookmarkcount >= 20`（低品質記事を除外。collect.py の fetch_hatena 内で適用）
 4. 重複URL排除（URLの末尾スラッシュ・クエリパラメータを除去して正規化した上で、同一URLの初出のみ残す）
-5. スコア系ソース（HN・はてブ）はスコア降順にソートして上位14件を選定し、日付系ソース（Reddit・RSS・Zenn）は公開日時降順にソートして上位6件を選定する（RedditはRSS化によりスコア無しのため日付系）
+5. スコア系ソース（HN・はてブ）はスコア降順にソートして上位14件を選定し、日付系ソース（RSS・Zenn）は公開日時降順にソートして6件を選定する
+   - 6件のうち最大3件は、24時間以内のニュース（`type: "rss"` の収集元の記事）に割り当てる。各収集元の最新を1件ずつ新しい順に選び、3件に足りなければ残りのニュースを新しい順に足す
+   - 残りは、ニュースと Zenn・Qiita を合わせて新しい順に選ぶ。投稿の多い Zenn・Qiita だけで6件が埋まるのを防ぐため
 6. 上位合計20件（スコア系14件・日付系6件）をマージして次の処理に渡す
 7. 上位20件の各記事URLに対してHTTP/HTTPSリクエストを送信し、`trafilatura` ライブラリで本文テキストを抽出する
    - 記事URLもリクエスト前と各リダイレクト先で公開IPアドレスだけを許可し、解決済みIPを接続先へ固定する。リダイレクトは最大3回、HTML応答本文は2 MiBまでとする
@@ -118,8 +120,8 @@ cron-job.org が `workflow_dispatch` 経由で GitHub Actions を起動（`notif
   {
     "title": "OpenAI releases GPT-5",
     "url": "https://example.com/article",
-    "source": "HackerNews",  # "HackerNews" | "Reddit" | "RSS" | "Zenn" | "HatenaBookmark"
-    "score": 1523,           # HN/Redditはスコア、RSSは0固定
+    "source": "HackerNews",  # "HackerNews" | "RSS" | "Zenn" | "HatenaBookmark"
+    "score": 1523,           # HNはスコア、はてブはブックマーク数、RSSは0固定
     "published_at": "2026-06-18T04:00:00Z",  # ISO 8601 UTC
     "body_text": "Full article body text..."  # 本文テキスト。取得失敗時はnull
   },
@@ -491,11 +493,10 @@ SCR-02（日次詳細）:
 {
   "sources": [
     { "name": "Hacker News", "url": "https://hacker-news.firebaseio.com/v0/topstories.json", "type": "hackernews", "enabled": true },
-    { "name": "Reddit r/artificial", "url": "https://www.reddit.com/r/artificial/top/.rss?t=day", "type": "reddit", "enabled": true },
-    { "name": "Reddit r/MachineLearning", "url": "https://www.reddit.com/r/MachineLearning/top/.rss?t=day", "type": "reddit", "enabled": true },
     { "name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "type": "rss", "enabled": true },
     { "name": "MIT Technology Review AI", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "type": "rss", "enabled": true },
-    { "name": "VentureBeat AI", "url": "https://venturebeat.com/category/ai/feed/", "type": "rss", "enabled": true },
+    { "name": "Google AI Blog", "url": "https://blog.google/innovation-and-ai/technology/ai/rss/", "type": "rss", "enabled": true },
+    { "name": "MIT News AI", "url": "https://news.mit.edu/rss/topic/artificial-intelligence2", "type": "rss", "enabled": true },
     { "name": "Zenn AI", "url": "https://zenn.dev/topics/ai/feed", "type": "zenn", "enabled": true },
     { "name": "Qiita AI", "url": "https://qiita.com/tags/ai/feed", "type": "zenn", "enabled": true },
     { "name": "ITmedia AI+", "url": "https://rss.itmedia.co.jp/rss/2.0/aiplus.xml", "type": "rss", "enabled": true },
@@ -514,7 +515,7 @@ SCR-02（日次詳細）:
 }
 ```
 
-> **`sources[].type` の許容値**：`"hackernews"` / `"reddit"` / `"rss"` / `"zenn"` / `"hatena"`。collect.py がこの値でパーサを振り分ける（FR-01参照）。設定画面からユーザーが追加できるソースは `type: "rss"`（汎用RSS/Atom）のみとする。`"zenn"` type は Qiita AI も含む（AIタグフィードのためキーワードフィルタをスキップする）。
+> **`sources[].type` の許容値**：`"hackernews"` / `"rss"` / `"zenn"` / `"hatena"`。collect.py がこの値でパーサを振り分ける（FR-01参照）。設定画面からユーザーが追加できるソースは `type: "rss"`（汎用RSS/Atom）のみとする。`"zenn"` type は Qiita AI も含む（AIタグフィードのためキーワードフィルタをスキップする）。
 > **`gemini_prompt` の `{articles}` プレースホルダー**：summarize.py が記事一覧テキストに置換する。このプレースホルダーは必須。プロンプトは設定UIには非公開で config.json 直接編集で変更する。`{articles}` 不在時は summarize.py がデフォルトプロンプトにフォールバックする（`[WARN]` ログ）。
 > **`notify_schedules`**：通知スケジュールの配列（最大3件）。各エントリは `{ "hour": 0〜23（JST）, "enabled": true/false, "max_articles": 1〜10, "genres": {カテゴリ: bool}, "cron_job_id": string|null }` の形式。`cron_job_id` を持つ各スロットは cron-job.org 側の個別ジョブに対応する。保存時は有効スロットを `enabled: true` と時刻で同期し、無効スロットを `enabled: false` で同期して外部ジョブを停止する。cron-job.org が有効ジョブから `daily.yml` へ `workflow_dispatch` を送る（`daily.yml` 自体に `enabled` スロットに対応する cron 式は存在しない。architecture.md参照）。少なくとも1件は `enabled: true` でなければならない（保存時にクライアント側でチェックし、`"少なくとも1つのスケジュールを有効にしてください。"` をスケジュールセクション直下にインライン表示する。専用のエラーIDは割り当てない）。
 > **`notify_schedules[].max_articles`**：そのスロットで選出する記事の上限件数（1〜10の整数）。スロットごとに異なる件数を設定できる。デフォルトは10。

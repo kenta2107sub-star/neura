@@ -15,7 +15,7 @@ import socket
 import sys
 import threading
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urljoin, urlsplit
 
 import aiohttp
@@ -31,11 +31,15 @@ from schemas import CollectedArticle, Keywords, Source
 OUTPUT_PATH = "/tmp/neura_collected.json"
 STATUS_PATH = "/tmp/neura_collect_status.json"
 HTTP_TIMEOUT = aiohttp.ClientTimeout(total=10)  # NF-01：各リクエスト10秒
-USER_AGENT = "Mozilla/5.0 (compatible; Neura/1.0; +https://github.com/yourname/neura)"
+USER_AGENT = "Mozilla/5.0 (compatible; Neura/1.0; +https://github.com/kenta2107sub-star/neura)"
 BODY_MAX_CHARS = 5000
 FEED_MAX_BYTES = 1 * 1024 * 1024
 ARTICLE_MAX_BYTES = 2 * 1024 * 1024
 BODY_FETCH_CONCURRENCY = 5
+SCORE_BASED_MAX = 14
+DATE_BASED_MAX = 6
+NEWS_MAX = 3  # 日付系のうち、ニュース（type: rss）に割り当てる件数
+NEWS_MAX_AGE = timedelta(hours=24)  # 配信は1日1回なので、前の回に出したニュースを続けて候補にしない
 MAX_REDIRECTS = 3
 # trafilatura が使う lxml は、複数のスレッドで同時に動かすとメモリを壊し、プロセスごと異常終了することがある
 _EXTRACT_LOCK = threading.Lock()
@@ -274,7 +278,7 @@ async def fetch_hackernews(session: aiohttp.ClientSession, url: str) -> list[Col
 
 
 async def fetch_rss(session: aiohttp.ClientSession, url: str, source: str) -> list[CollectedArticle]:
-    # source: "Reddit" | "RSS" | "Zenn"（Reddit/RSS は EN フィルタ、Zenn はフィルタ不要）
+    # source: "RSS" | "Zenn"（RSS は EN フィルタ、Zenn はフィルタ不要）
     try:
         # feedparser は同期処理のため、HTTP取得のみ aiohttp で行いパースをスレッドに逃がす
         raw = await fetch_public_bytes(
@@ -296,6 +300,7 @@ async def fetch_rss(session: aiohttp.ClientSession, url: str, source: str) -> li
                     "score": 0,
                     "published_at": published_at,
                     "body_text": None,
+                    "feed": url,
                 }
             )
         print(f"[INFO]  collect: {source}({url}) → {len(articles)}件取得")
@@ -387,7 +392,26 @@ def matches_ai_keyword(title: str, source: str, keywords: Keywords) -> bool:
     return any(kw.lower() in lower for kw in kw_list)
 
 
-def filter_and_rank(articles: list[CollectedArticle], keywords: Keywords) -> list[CollectedArticle]:
+def pick_news(date_based: list[CollectedArticle], now: datetime) -> list[CollectedArticle]:
+    """24時間以内のニュースから最大3件を選ぶ。``date_based`` は新しい順。
+
+    各フィードの最新を1件ずつ選び、足りなければ残りのニュースを新しい順に足す。
+    """
+    oldest = (now - NEWS_MAX_AGE).strftime("%Y-%m-%dT%H:%M:%SZ")
+    recent = [a for a in date_based if a["source"] == "RSS" and a["published_at"] >= oldest]
+    feeds: set[str] = set()
+    latest: list[CollectedArticle] = []
+    rest: list[CollectedArticle] = []
+    for a in recent:
+        feed = a.get("feed", "")
+        (rest if feed in feeds else latest).append(a)
+        feeds.add(feed)
+    return (latest + rest)[:NEWS_MAX]
+
+
+def filter_and_rank(
+    articles: list[CollectedArticle], keywords: Keywords, now: datetime | None = None,
+) -> list[CollectedArticle]:
     """フィルタ・重複排除・ソートを行い上位20件（スコア系14件・日付系6件）を返す。"""
     # 1. URLバリデーション（NF-03）
     articles = [a for a in articles if is_allowed_article_url(a["url"])]
@@ -406,20 +430,25 @@ def filter_and_rank(articles: list[CollectedArticle], keywords: Keywords) -> lis
 
     # 4. ソース別に分離してソート
     #    スコアを持つ HackerNews / HatenaBookmark はスコア降順、
-    #    RSS化した Reddit や RSS/Zenn は公開日時降順で並べる（score=0 が沈まないよう分離）。
+    #    RSS / Zenn は公開日時降順で並べる（score=0 が沈まないよう分離）。
     score_based = sorted(
         [a for a in unique if a["source"] in ("HackerNews", "HatenaBookmark")],
         key=lambda a: a["score"],
         reverse=True,
     )
     date_based = sorted(
-        [a for a in unique if a["source"] in ("Reddit", "RSS", "Zenn")],
+        [a for a in unique if a["source"] in ("RSS", "Zenn")],
         key=lambda a: a["published_at"],
         reverse=True,
     )
 
-    # 5. スコア系最大14件・日付系最大6件を結合（計最大20件）
-    return score_based[:14] + date_based[:6]
+    # 5. 日付系は、先にニュースを選び、残りを新しい順に選ぶ。
+    #    新しい順だけでは、投稿の多い Zenn・Qiita で埋まり、ニュースが候補に入らない
+    news = pick_news(date_based, now or datetime.now(tz=timezone.utc))
+    others = [a for a in date_based if a not in news]
+
+    # 6. スコア系最大14件・日付系最大6件を結合（計最大20件）
+    return score_based[:SCORE_BASED_MAX] + news + others[:DATE_BASED_MAX - len(news)]
 
 
 # ── ディスパッチ・メイン ──────────────────────────────────────
@@ -435,8 +464,6 @@ def build_tasks(session: aiohttp.ClientSession, sources: list[Source]) -> list[t
         t = s["type"]
         if t == "hackernews":
             tasks.append((name, fetch_hackernews(session, s["url"])))
-        elif t == "reddit":
-            tasks.append((name, fetch_rss(session, s["url"], "Reddit")))
         elif t == "rss":
             tasks.append((name, fetch_rss(session, s["url"], "RSS")))
         elif t == "zenn":

@@ -99,7 +99,7 @@ neura/
 
 | # | 機能名 | 概要 | 対応FR | 対応画面 | モック対象 |
 |---|---|---|---|---|---|
-| 1 | AIニュース収集 | HN・Reddit・RSS・Zenn・はてブから並列取得・フィルタ | FR-01 | なし（バッチ） | ❌ |
+| 1 | AIニュース収集 | HN・RSS・Zenn・はてブから並列取得・フィルタ | FR-01 | なし（バッチ） | ❌ |
 | 2 | AI要約・分類 | Gemini Flashで日本語要約・カテゴリ・重要度付与 | FR-02 | なし（バッチ） | ❌ |
 | 3 | Discord通知 | Webhookで日次サマリーを送信 | FR-03 | なし（Discord） | ❌ |
 | 4 | JSONアーカイブ保存 | 日次JSONをGitHubリポジトリにコミット | FR-04 | なし（バッチ） | ❌ |
@@ -285,7 +285,7 @@ neura/
 | source値 | 表示文字列 |
 |---|---|
 | `"HackerNews"` | `HackerNews` |
-| `"Reddit"` | `Reddit` |
+| `"Reddit"`（過去の記事だけ） | `Reddit` |
 | `"RSS"` | `RSS` |
 | `"Zenn"` | `Zenn 🇯🇵` |
 | `"HatenaBookmark"` | `はてブ 🇯🇵` |
@@ -463,7 +463,7 @@ neura/
 | `category` | string | ✅ | `"ニュース"` / `"研究"` / `"活用事例"` / `"ツール"` | `"ニュース"` |
 | `importance` | number | ✅ | 1〜5の整数（5が最重要） | `5` |
 | `url` | string | ✅ | 元記事URL（`http://` or `https://` で始まる） | `"https://openai.com/blog/gpt-5"` |
-| `source` | string | ✅ | `"HackerNews"` / `"Reddit"` / `"RSS"` / `"Zenn"` / `"HatenaBookmark"` | `"HackerNews"` |
+| `source` | string | ✅ | `"HackerNews"` / `"RSS"` / `"Zenn"` / `"HatenaBookmark"`（過去の記事には `"Reddit"` もある） | `"HackerNews"` |
 | `published_at` | string | ✅ | ISO 8601 UTC | `"2026-06-18T03:00:00Z"` |
 | `oss` | object | ❌ | OSSの使い方。OSSを扱う記事だけにある（FR-11。項目は詳細設計書 §1-2）。Webサイトでは表示しない | `{"repo":"owner/name", ...}` |
 
@@ -539,7 +539,7 @@ const MOCK_DIGEST = {
         category: "ツール",
         importance: 3,
         url: "https://example.com/langchain04",
-        source: "Reddit",
+        source: "RSS",
         published_at: "2026-06-17T18:00:00Z"
       },
       {
@@ -573,10 +573,10 @@ const MOCK_DIGEST = {
 
 | フィールド名 | 型 | 必須 | 説明 | デフォルト値 |
 |---|---|---|---|---|
-| `sources` | Source[] | ✅ | 収集ソースの配列 | requirements.md FR-01 のデフォルトソース10件 |
+| `sources` | Source[] | ✅ | 収集ソースの配列 | requirements.md FR-01 のデフォルトソース9件 |
 | `sources[].name` | string | ✅ | ソースの表示名 | — |
 | `sources[].url` | string | ✅ | 収集元URL | — |
-| `sources[].type` | string | ✅ | パーサ種別 `"hackernews"` / `"reddit"` / `"rss"` / `"zenn"` / `"hatena"`。UI追加分は `"rss"` のみ | — |
+| `sources[].type` | string | ✅ | パーサ種別 `"hackernews"` / `"rss"` / `"zenn"` / `"hatena"`。UI追加分は `"rss"` のみ | — |
 | `sources[].enabled` | boolean | ✅ | 収集有無 | `true` |
 | `keywords.en` | string[] | ✅ | 英語フィルタリングキーワード | requirements.md FR-01 のデフォルトキーワード |
 | `keywords.ja` | string[] | ✅ | 日本語フィルタリングキーワード | requirements.md FR-01 のデフォルトキーワード |

@@ -8,11 +8,20 @@ import config_loader
 def test_load_bundled_config_structure():
     """バンドルされた config.json が正しく読み込まれること。"""
     cfg = config_loader.load_config()
-    assert len(cfg["sources"]) == 10
+    assert len(cfg["sources"]) == 9
     assert "{articles}" in cfg["gemini_prompt"]
     assert len(cfg["keywords"]["en"]) > 0
     assert "notify_schedules" in cfg
     assert len(cfg["notify_schedules"]) > 0
+
+
+def test_default_sources_match_bundled_config():
+    """config.json を読めないときも、同じ収集元を使う。外した収集元が既定値から戻らないようにする。"""
+    def key(sources):
+        return sorted((s["name"], s["url"], s["type"]) for s in sources)
+
+    assert key(config_loader.DEFAULT_CONFIG["sources"]) == key(config_loader.load_config()["sources"])
+    assert {s["type"] for s in config_loader.DEFAULT_CONFIG["sources"]} <= {"hackernews", "rss", "zenn", "hatena"}
 
 
 def test_fallback_on_missing_file():
