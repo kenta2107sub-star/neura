@@ -573,7 +573,7 @@ const MOCK_DIGEST = {
 
 | フィールド名 | 型 | 必須 | 説明 | デフォルト値 |
 |---|---|---|---|---|
-| `sources` | Source[] | ✅ | 収集ソースの配列 | requirements.md FR-01 のデフォルトソース9件 |
+| `sources` | Source[] | ✅ | 収集ソースの配列 | requirements.md FR-01 のデフォルトソース7件 |
 | `sources[].name` | string | ✅ | ソースの表示名 | — |
 | `sources[].url` | string | ✅ | 収集元URL | — |
 | `sources[].type` | string | ✅ | パーサ種別 `"hackernews"` / `"rss"` / `"zenn"` / `"hatena"`。UI追加分は `"rss"` のみ | — |

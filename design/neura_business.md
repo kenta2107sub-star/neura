@@ -74,7 +74,7 @@ AIでニュースを要約するWebサービス群。月額課金が多く、日
 
 - **Geminiのモデルの入れ替え**：`gemini-2.5-flash` は2026-12-01から自動で `gemini-3.5-flash-lite` に回されるようになった。モデル名は `scripts/gemini_client.py` の1か所で指定する
 - **Gemini Flash無料枠の廃止**：Googleが無料枠を廃止した場合、要約コストが発生する。対応策：無料枠廃止時はOpenAI互換の別の無料モデル（Groq等）に切り替えを検討
-- **収集元の提供終了と取得の拒否**：2026年に Reddit が RSS の提供を終え、VentureBeat が機械での読み取りを止めた（2027-01-01 に外した）。ほかの収集元でも起こりうる。対応策：収集ソースを複数持つことで単一ソースの障害に強い構成にしている
+- **収集元の提供終了と取得の拒否**：2026年に Reddit が RSS の提供を終え、VentureBeat が機械での読み取りを止めた。TechCrunch と MIT Technology Review は、規約が今の使い方を認めていないと読める（どれも 2027-01-01 に外した）。ほかの収集元でも起こりうる。対応策：収集ソースを複数持つことで単一ソースの障害に強い構成にしている
 
 ---
 
@@ -83,7 +83,7 @@ AIでニュースを要約するWebサービス群。月額課金が多く、日
 ### Phase 1（現在）：MVP
 
 **スコープ（実装対象）**
-- 情報収集：HN・RSS×5（TechCrunch、MIT Technology Review、Google、MIT News、ITmedia）・Zenn・Qiita・はてなブックマーク
+- 情報収集：HN・RSS×3（Google、MIT News、ITmedia）・Zenn・Qiita・はてなブックマーク
 - AI要約：Gemini Flash（日本語・カテゴリ分類・重要度スコア）
 - Discord通知：スロット設定時刻（1〜10件/回、最大3スロット/日）
 - GitHub Pagesアーカイブ：日次JSONの蓄積・閲覧
