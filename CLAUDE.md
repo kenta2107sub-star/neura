@@ -27,7 +27,7 @@ README の更新が要るかは、`.codex/flow.md` の「README の最新化ル�
 
 | 変えたもの | 確認 | Mac | クラウド |
 |---|---|---|---|
-| `scripts/`、`tests/*.py` | `.venv/bin/python -m pytest -q`（1分ほど） | できる | できる |
+| `scripts/`、`tests/*.py` | `.venv/bin/python -m pytest -q tests`（1分ほど） | できる | できる |
 | `docs/index.html`、`tests/*.mjs` | `node --test tests/*.mjs` | できる | できる |
 | `ios/` の Swift | `/bin/bash ios/tools/typecheck.sh`（型だけ） | できる | できない |
 | `ios/` の Swift | シミュレーターのテスト（`ios/tools/test-simulator.sh`） | 本人が実行する | できない |
