@@ -94,13 +94,25 @@ def test_extension_can_change_the_notice():
     assert aps["mutable-content"] == 1
 
 
-def test_long_titles_are_dropped_from_the_end():
-    articles = [{"title_ja": f"{i}" + "長" * 400, "importance": 5} for i in range(8)]
+@pytest.mark.parametrize("length, shown", [(60, "長" * 60), (61, "長" * 59 + "…"), (5000, "長" * 59 + "…")])
+def test_long_headline_is_shortened(length, shown):
+    assert _alert([{"title_ja": "長" * length, "headline_ja": "長" * length}])["body"] == f"📄 {shown}"
+
+
+def test_long_headline_does_not_remove_the_others():
+    long = {"title_ja": "長" * 5000, "headline_ja": "長" * 5000, "importance": 5}
+    others = [{"title_ja": f"記事{i}", "importance": 3} for i in range(9)]
+    lines = _alert([long, *others])["body"].split("\n")
+    assert lines[1:] == [f"📄 記事{i}" for i in range(9)]
+
+
+def test_lines_over_the_limit_are_dropped_from_the_end():
+    articles = [{"title_ja": f"{i}" + "長" * 50, "importance": 5} for i in range(40)]
     payload = push.build_payload(articles)
     assert len(payload) <= push.PAYLOAD_LIMIT
     alert = json.loads(payload)["aps"]["alert"]
-    assert alert["title"] == "今日の記事 8本"
-    assert alert["body"].startswith("📄 0長") and 0 < len(alert["body"].split("\n")) < 8
+    assert alert["title"] == "今日の記事 40本"
+    assert alert["body"].startswith("📄 0長") and 0 < len(alert["body"].split("\n")) < 40
 
 
 def test_short_numbers_in_the_signature_are_padded():

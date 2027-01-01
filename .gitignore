@@ -13,8 +13,17 @@ venv/
 # OS
 .DS_Store
 
-# 旧Claude Code設定
-CLAUDE.md
+# Claude Code：共有する設定だけを Git に入れ、個人用の設定と作業用のフォルダを外す
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/.cc-writes/
+.claude/worktrees/
+
+# Python のテスト環境が使う Python 本体（.claude/hooks/session-start.sh が作る）
+.venv-python/
+
+# この Mac だけの道具。アプリの識別名を含む（コミット禁止）
+.local/
 
 # Codexの一時レポート（運用設定とprogress.mdはGit管理する）
 test_report.md
@@ -23,3 +32,10 @@ flow_retrospective.md
 
 # 一時ファイル
 /tmp/neura_*.json
+
+# Swift のビルド生成物
+ios/NeuraCore/.build/
+
+# Xcode の利用者ごとの設定と、署名の情報（チーム ID。コミット禁止）
+xcuserdata/
+ios/Config/Local.xcconfig
