@@ -35,7 +35,8 @@ Phase 8以降：iOSアプリの見た目の作り直し（枝 codex/ios-visual�
 - User-Agent の連絡先を、仮の値からこのリポジトリの URL に直した。`fetch_public_bytes` の安全検査は変えていない
 - Python 752件、Node.js 13件のテストに成功。実際のフィードを使った過去7日の試算で、Google か MIT News が候補に入ったのは2日（年末で記事が少ない時期）
 - 未確認：GitHub Actions からの取得（2027-01-02 の19時の配信で確かめる）。足した2件は、AI で要約して載せることを規約で明示的には認めていない
-- 残る判断：MIT Technology Review の規約は自動での抜き出しを禁じ、TechCrunch の規約は二次的な著作物を禁じている。続けるかは決めていない
+- 同じ日に、TechCrunch AI と MIT Technology Review AI も外し、収集元は7件になった（枝 `claude/remove-restricted-sources`。ユーザーが選んだ）。本文を自動で読み、要約を公開する使い方を、規約が認めていないと読めるため。過去175回の配信に載ったのは2件と3件。Python 752件、Node.js 13件のテストに成功
+- 調べていないもの：ITmedia、Zenn、Qiita の規約。Hacker News とはてなブックマークの記事は、リンク先のサイトごとに規約が違う
 - README は、収集元の一覧と件数を直した
 
 2026-12-30：`security-audit-skill` でアプリ（`ios/`、`383ac85`）と `scripts/push.py` を監査した。確認された指摘は4件で、すべて深刻度「低」。`claude/ios-security-audit` ブランチで修正した。設計書3件への追記はユーザーが承認した。[neura#14](https://github.com/kenta2107sub-star/neura/pull/14) で `codex/ios-visual` に取り込んだ（2027-01-01、`15ff850`）。iPhone には未反映。

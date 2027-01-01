@@ -8,7 +8,7 @@ import config_loader
 def test_load_bundled_config_structure():
     """バンドルされた config.json が正しく読み込まれること。"""
     cfg = config_loader.load_config()
-    assert len(cfg["sources"]) == 9
+    assert len(cfg["sources"]) == 7
     assert "{articles}" in cfg["gemini_prompt"]
     assert len(cfg["keywords"]["en"]) > 0
     assert "notify_schedules" in cfg

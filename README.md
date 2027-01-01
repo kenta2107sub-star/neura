@@ -22,7 +22,7 @@
 
 ## 概要
 
-Neura は GitHub Actions を起点に、Hacker News・はてなブックマーク・各種 RSS フィード（9 ソース）から AI 関連記事を 1 日最大 3 回自動収集するシステムです。Gemini Flash API で日本語要約・カテゴリ分類・重要度スコアリングを行い、Discord に通知します。収集結果は GitHub Pages 上のアーカイブサイトにも自動保存されます。
+Neura は GitHub Actions を起点に、Hacker News・はてなブックマーク・各種 RSS フィード（7 ソース）から AI 関連記事を 1 日最大 3 回自動収集するシステムです。Gemini Flash API で日本語要約・カテゴリ分類・重要度スコアリングを行い、Discord に通知します。収集結果は GitHub Pages 上のアーカイブサイトにも自動保存されます。
 
 前日の配信を見逃した場合は翌朝リマインドが届き、週1回のまとめ配信もあります。
 
@@ -38,7 +38,7 @@ Neura は GitHub Actions を起点に、Hacker News・はてなブックマー�
 
 ## 機能
 
-- **AIニュース収集**：Hacker News / TechCrunch AI / MIT Technology Review AI / Google AI Blog / MIT News AI / Zenn / Qiita / ITmedia AI+ / はてなブックマーク（9 ソース）から AI 関連記事を並列取得。設定したRSSはHTTPSかつ公開IPアドレスへの接続だけを受け付けます
+- **AIニュース収集**：Hacker News / Google AI Blog / MIT News AI / Zenn / Qiita / ITmedia AI+ / はてなブックマーク（7 ソース）から AI 関連記事を並列取得。設定したRSSはHTTPSかつ公開IPアドレスへの接続だけを受け付けます
 - **日本語要約・分類**：Gemini API（`gemini-3.5-flash-lite`）で日本語タイトル・要約・伝えたいこと（key_points）・日本語でまとめた本文・カテゴリ（ニュース / 研究 / 活用事例 / ツール）・重要度を自動生成。AIの返したURLは収集済み記事と照合してから公開します。本文を取得できたのに全文翻訳が空の記事は、その記事だけを1回作り直します。作り直しの前に結果を保存し、開始から5分を過ぎたら新しい作り直しは始めません
 - **用語データ**：出典を取得し、その本文にある文を引用できた解説だけを `docs/data/terms.json` に保存します。同じ名前の別のもの（例：言語モデルの Mamba とヘビのマンバ）を扱う出典は使わず、保存するのは引用した出典だけです。基礎リスト60項目は手動で作ります。`terms.json` ができた後は、当日の記事からも1日1語まで追加します
 - **OSS の使い方**：記事の URL が GitHub のリポジトリを指すか、「ツール」「活用事例」の記事がリポジトリにリンクしていて名前がタイトルに含まれる場合に、README とライセンスから使い方を作ります。README は GitHub が描画した HTML で取得し、導入コマンドとコードは、1つのコードブロック（`<pre>`）の連続する行全体か、1つのインラインコード（`<code>`）全体と一致するものだけを残します。想定外のタグを含むコードは使いません

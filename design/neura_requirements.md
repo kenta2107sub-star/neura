@@ -69,12 +69,10 @@ cron-job.org が `workflow_dispatch` 経由で GitHub Actions を起動（`notif
 | ソース | 取得方法 | 取得件数上限 | 認証 |
 |---|---|---|---|
 | Hacker News | `https://hacker-news.firebaseio.com/v0/topstories.json` → 上位100件取得後フィルタ | 上位100件をフィルタ対象 | 不要 |
-| RSS（TechCrunch AI） | `https://techcrunch.com/category/artificial-intelligence/feed/` | feedparserが返す全エントリ（通常20件前後。フィード側に依存） | 不要 |
-| RSS（MIT Technology Review AI） | `https://www.technologyreview.com/topic/artificial-intelligence/feed` | feedparserが返す全エントリ（通常20件前後。フィード側に依存） | 不要 |
 | RSS（Google AI Blog） | `https://blog.google/innovation-and-ai/technology/ai/rss/` | feedparserが返す全エントリ（通常20件前後。フィード側に依存） | 不要 |
 | RSS（MIT News AI） | `https://news.mit.edu/rss/topic/artificial-intelligence2` | feedparserが返す全エントリ（通常50件前後。フィード側に依存） | 不要 |
 
-> 2027-01-01 に、次の3件を外した。Reddit の2件は RSS の提供が終わり、VentureBeat AI は機械での読み取りを止めているため。取得を断る収集元は、すり抜けずに外す。
+> 2027-01-01 に、次の5件を外した。Reddit の2件は RSS の提供が終わり、VentureBeat AI は機械での読み取りを止めているため。TechCrunch AI と MIT Technology Review AI は、本文を自動で読み、要約を公開する使い方を、規約が認めていないと読めるため。取得を断る収集元は、すり抜けずに外す。収集元を足すときは、先に規約と `robots.txt` を読む。
 
 **🇯🇵 日本語ソース**
 
@@ -92,7 +90,7 @@ cron-job.org が `workflow_dispatch` 経由で GitHub Actions を起動（`notif
    - リダイレクトは最大3回とし、遷移先も同じ検証を通す。フィードの応答本文は1 MiBまでとする
 2. 各ソースのレスポンスをパースし、記事リストを生成する
    - HN：`title`・`url`・`score`・`time` を取得。`url` が `None`（Ask HN等）の場合はスキップ
-   - RSS（TechCrunch等・Zenn）：`title`・`link`・`published` を取得
+   - RSS（Google AI Blog等・Zenn）：`title`・`link`・`published` を取得
    - はてなブックマーク：RSS（RDF）を feedparser で解析。`title`・`link`・`hatena:bookmarkcount`・`published` を取得
 3. 全記事に対してAIキーワードフィルタリングを行う
    - 海外ソース通過条件：`title` に以下のいずれかを含む（大文字小文字無視）
@@ -493,8 +491,6 @@ SCR-02（日次詳細）:
 {
   "sources": [
     { "name": "Hacker News", "url": "https://hacker-news.firebaseio.com/v0/topstories.json", "type": "hackernews", "enabled": true },
-    { "name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "type": "rss", "enabled": true },
-    { "name": "MIT Technology Review AI", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "type": "rss", "enabled": true },
     { "name": "Google AI Blog", "url": "https://blog.google/innovation-and-ai/technology/ai/rss/", "type": "rss", "enabled": true },
     { "name": "MIT News AI", "url": "https://news.mit.edu/rss/topic/artificial-intelligence2", "type": "rss", "enabled": true },
     { "name": "Zenn AI", "url": "https://zenn.dev/topics/ai/feed", "type": "zenn", "enabled": true },

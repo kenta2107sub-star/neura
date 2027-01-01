@@ -42,8 +42,8 @@
         ├──→ Hacker News Firebase API
         │     https://hacker-news.firebaseio.com/v0/topstories.json
         │
-        ├──→ RSS（feedparser）× 5
-        │     TechCrunch AI / MIT Tech Review AI / Google AI Blog / MIT News AI / ITmedia AI+
+        ├──→ RSS（feedparser）× 3
+        │     Google AI Blog / MIT News AI / ITmedia AI+
         │
         ├──→ Zenn・Qiita RSS（feedparser）
         │     https://zenn.dev/topics/ai/feed
