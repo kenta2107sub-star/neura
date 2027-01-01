@@ -15,7 +15,7 @@ class Source(TypedDict):
 
     name: str
     url: str
-    type: str  # "hackernews" | "reddit" | "rss" | "zenn" | "hatena"
+    type: str  # "hackernews" | "rss" | "zenn" | "hatena"
     enabled: bool
 
 
@@ -50,10 +50,11 @@ class CollectedArticle(TypedDict):
 
     title: str
     url: str
-    source: str  # "HackerNews" | "Reddit" | "RSS" | "Zenn" | "HatenaBookmark"
+    source: str  # "HackerNews" | "RSS" | "Zenn" | "HatenaBookmark"
     score: int
     published_at: str  # ISO 8601 UTC
     body_text: Optional[str]
+    feed: NotRequired[str]  # RSS のフィードURL。ニュースを収集元ごとに選ぶために使う
 
 
 class OssExample(TypedDict):

@@ -25,7 +25,7 @@ CATEGORY_EMOJI = {
 }
 SOURCE_LABEL = {
     "HackerNews": "HackerNews",
-    "Reddit": "Reddit",
+    "Reddit": "Reddit",  # 過去の記事の表示用
     "RSS": "RSS",
     "Zenn": "Zenn 🇯🇵",
     "HatenaBookmark": "はてブ 🇯🇵",

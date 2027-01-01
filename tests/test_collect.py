@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -42,7 +43,7 @@ def test_matches_ai_keyword_hatena_uses_ja():
 def test_filter_and_rank_dedup_and_validation():
     arts = [
         _art("GPT release", "HackerNews", score=100, url="https://a.com/x"),
-        _art("GPT release dup", "Reddit", url="https://a.com/x/"),  # 正規化で重複
+        _art("GPT release dup", "RSS", url="https://a.com/x/"),  # 正規化で重複
         _art("not http", "RSS", url="ftp://bad/url"),  # URL不正で除外
         _art("gardening", "RSS"),  # キーワード非該当で除外
     ]
@@ -56,16 +57,78 @@ def test_filter_and_rank_dedup_and_validation():
 
 def test_filter_and_rank_score_vs_date_groups():
     score_arts = [_art(f"ai item {i}", "HackerNews", score=i) for i in range(25)]
-    date_arts = [_art(f"ai date {i}", "Reddit", published_at=f"2026-06-{i+1:02d}T00:00:00Z") for i in range(15)]
+    date_arts = [_art(f"ai date {i}", "Zenn", published_at=f"2026-06-{i+1:02d}T00:00:00Z") for i in range(15)]
     out = collect.filter_and_rank(score_arts + date_arts, KW)
     # スコア系最大14件 + 日付系最大6件 = 最大20件
     assert len(out) == 20
     hn = [a for a in out if a["source"] == "HackerNews"]
-    rd = [a for a in out if a["source"] == "Reddit"]
+    zenn = [a for a in out if a["source"] == "Zenn"]
     assert len(hn) == 14
-    assert len(rd) == 6
+    assert len(zenn) == 6
     # スコア系は降順
     assert hn[0]["score"] >= hn[-1]["score"]
+
+
+NOW = datetime(2026, 6, 18, 10, 0, tzinfo=timezone.utc)
+
+
+def _dated(title, source, hours_ago, feed=None):
+    published_at = (NOW - timedelta(hours=hours_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    art = _art(title, source, url=f"https://example.com/{title.replace(' ', '-')}", published_at=published_at)
+    return {**art, "feed": feed} if feed else art
+
+
+def _titles(articles):
+    return [a["title"] for a in collect.filter_and_rank(articles, KW, now=NOW)]
+
+
+def _posts(count=10):
+    """投稿の多い Zenn の記事。どのニュースよりも新しい。"""
+    return [_dated(f"zenn {i}", "Zenn", 0.1 * i, "zenn") for i in range(count)]
+
+
+def test_news_keeps_three_places_one_per_feed():
+    news = [
+        _dated("ai tc 1", "RSS", 2, "tc"), _dated("ai tc 2", "RSS", 3, "tc"), _dated("ai tc 3", "RSS", 4, "tc"),
+        _dated("ai google", "RSS", 20, "google"), _dated("ai mit", "RSS", 23, "mit"),
+    ]
+    # 更新の多いフィードがあっても、ほかのフィードの記事が入る
+    assert _titles(_posts() + news) == ["ai tc 1", "ai google", "ai mit", "zenn 0", "zenn 1", "zenn 2"]
+
+
+def test_news_places_are_filled_from_the_same_feed_when_few_feeds_updated():
+    news = [_dated(f"ai tc {i}", "RSS", i + 2, "tc") for i in range(5)]
+    assert _titles(_posts() + news) == ["ai tc 0", "ai tc 1", "ai tc 2", "zenn 0", "zenn 1", "zenn 2"]
+
+
+def test_news_older_than_a_day_does_not_take_a_place():
+    news = [_dated("ai old", "RSS", 24.5, "google"), _dated("ai edge", "RSS", 24, "mit")]
+    assert _titles(_posts() + news) == ["ai edge", *[f"zenn {i}" for i in range(5)]]
+
+
+def test_old_news_is_still_used_when_there_are_few_posts():
+    news = [_dated("ai old", "RSS", 50, "google")]
+    assert _titles(_posts(2) + news) == ["zenn 0", "zenn 1", "ai old"]
+
+
+def test_date_places_are_not_exceeded_without_posts():
+    news = [_dated(f"ai n {i}", "RSS", i, f"feed{i % 2}") for i in range(12)]
+    titles = _titles(news)
+    assert len(titles) == 6
+    assert len(set(titles)) == 6
+
+
+def test_fetch_rss_records_the_feed():
+    body = (b'<?xml version="1.0"?><rss version="2.0"><channel><item><title>AI news</title>'
+            b'<link>https://example.com/a</link><pubDate>Thu, 18 Jun 2026 00:00:00 GMT</pubDate></item></channel></rss>')
+    session = _FakeSession([_FakeResponse(chunks=[body])])
+    articles = asyncio.run(collect.fetch_rss(session, "https://example.com/feed", "RSS"))
+    assert [(a["title"], a["source"], a["feed"]) for a in articles] == [("AI news", "RSS", "https://example.com/feed")]
+
+
+def test_user_agent_points_to_this_repository():
+    assert "yourname" not in collect.USER_AGENT
+    assert "github.com/kenta2107sub-star/neura" in collect.USER_AGENT
 
 
 def test_flatten_skips_exceptions():

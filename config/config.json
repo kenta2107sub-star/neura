@@ -7,18 +7,6 @@
       "enabled": true
     },
     {
-      "name": "Reddit r/artificial",
-      "url": "https://www.reddit.com/r/artificial/top/.rss?t=day",
-      "type": "reddit",
-      "enabled": true
-    },
-    {
-      "name": "Reddit r/MachineLearning",
-      "url": "https://www.reddit.com/r/MachineLearning/top/.rss?t=day",
-      "type": "reddit",
-      "enabled": true
-    },
-    {
       "name": "TechCrunch AI",
       "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
       "type": "rss",
@@ -31,8 +19,14 @@
       "enabled": true
     },
     {
-      "name": "VentureBeat AI",
-      "url": "https://venturebeat.com/category/ai/feed/",
+      "name": "Google AI Blog",
+      "url": "https://blog.google/innovation-and-ai/technology/ai/rss/",
+      "type": "rss",
+      "enabled": true
+    },
+    {
+      "name": "MIT News AI",
+      "url": "https://news.mit.edu/rss/topic/artificial-intelligence2",
       "type": "rss",
       "enabled": true
     },
