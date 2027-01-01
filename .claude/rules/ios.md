@@ -20,7 +20,7 @@ paths:
 1. `python3 ios/tools/generate_project.py --check`
 2. `/bin/bash ios/tools/typecheck.sh app`（アプリだけ、2分ほど）で直し、区切りで引数なし（テストと iPhone 向けも含む）を通す。`run_in_background` で動かす
 3. 変更がまとまったら、本人にシミュレーターのテストを頼む。次をそのまま渡す（十数分。空き容量 6GB が要る）
-   `cd ~/Desktop/*/codex/*/neura-work && bash ios/tools/test-simulator.sh`
+   `cd ~/neura-ios && bash ios/tools/test-simulator.sh`
    記録は `~/neura-build/test.log`、結果は `~/neura-build/test.done` で読む。0件のまま「成功」になっていないか、件数を前回と比べる
 4. `NeuraCore` のテストは、push して CI で確かめる
 

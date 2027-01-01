@@ -2,6 +2,18 @@ import Foundation
 import NeuraCore
 import Testing
 
+/// テストの引数にする長い文字列。そのまま渡すと全文が1行で書き出され、
+/// GitHub Actions のログに、その後の結果が残らなかった。始まりと長さだけを書き出す。
+struct LongText: CustomTestStringConvertible, Sendable {
+    let text: String
+
+    var testDescription: String { "\(String(text.prefix(12)).debugDescription)… \(text.utf8.count)B" }
+
+    static func all(_ texts: [String]) -> [LongText] {
+        texts.map { LongText(text: $0) }
+    }
+}
+
 /// 処理時間が入力の大きさに比例することの確認。速さの目標ではないので、上限は余裕を持たせる。
 /// CPU を取り合わないように、1件ずつ実行する。
 @Suite(.serialized) struct PerformanceTests {
@@ -22,7 +34,7 @@ import Testing
         #expect(!blocks.isEmpty)
     }
 
-    @Test(arguments: [
+    @Test(arguments: LongText.all([
         String(repeating: "![", count: 100_000), String(repeating: "`a``", count: 50_000),
         String(repeating: "- a\n", count: 50_000), "a\n" + String(repeating: "  b\n", count: 50_000),
         "- a\n" + String(repeating: "  b\n", count: 50_000), String(repeating: "> ![](u)\n", count: 20_000),
@@ -31,9 +43,9 @@ import Testing
         String(repeating: "a|", count: 30) + "\n" + String(repeating: "-|", count: 30) + "\n"
             + String(repeating: "|\n", count: 104_000),
         String(repeating: "![](", count: 30_000) + "\n" + String(repeating: ")", count: 30_000),
-    ])
-    func repetitiveInputParses(source: String) {
-        expectWithinLimit { _ = MarkdownParser.parse(source) }
+    ]))
+    func repetitiveInputParses(source: LongText) {
+        expectWithinLimit { _ = MarkdownParser.parse(source.text) }
     }
 
     // MARK: - 章と段落
@@ -46,13 +58,13 @@ import Testing
         #expect(!reading.rows.isEmpty)
     }
 
-    @Test(arguments: [
+    @Test(arguments: LongText.all([
         String(repeating: "1. a\n\n", count: 50_000), String(repeating: "（", count: 100_000),
         String(repeating: "見出し\n\n", count: 50_000), String(repeating: "**a。`", count: 50_000),
-    ])
-    func repetitiveInputIsDividedIntoRows(source: String) {
-        expectWithinLimit { _ = Reading(body: source) }
-        expectWithinLimit { _ = SentenceSplitter.paragraphs(source) }
+    ]))
+    func repetitiveInputIsDividedIntoRows(source: LongText) {
+        expectWithinLimit { _ = Reading(body: source.text) }
+        expectWithinLimit { _ = SentenceSplitter.paragraphs(source.text) }
     }
 
     // MARK: - 検索と照合
