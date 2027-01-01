@@ -59,6 +59,7 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
         model = AppModel(
             records: records, store: store,
             sync: ContentSync(store: store, client: client, baseURL: URL(string: "https://example.com/data/")!),
+            scheduleFile: TermScheduleFile(directory: directory),
             deviceTimeZone: { [unowned self] in timeZone }, now: { [unowned self] in now })
     }
 
@@ -490,6 +491,85 @@ private func digest(_ day: String, _ urls: [String]) throws -> Data {
             app.model.dayChanged()
             #expect(app.model.todayPick?.term.id == "MoE")
             #expect(app.records.dailyPick?.day == today.adding(days: 2))
+        }
+    }
+
+    /// 毎日開いても、押さなければ4日目に変わる。
+    @Test func unansweredPickChangesOnTheFourthDay() async throws {
+        try await withApp { app in
+            await app.model.refresh(force: false)
+            var shown: [String?] = []
+            for _ in 0..<7 {
+                shown.append(app.model.todayPick?.term.id)
+                app.advance(days: 1)
+                app.relaunch()
+                await app.model.load()
+            }
+            #expect(shown == ["RAG", "RAG", "RAG", "MoE", "MoE", "MoE", "ROS"])
+        }
+    }
+
+    /// 開かない間の通知と、次に開いた日の画面が、同じ用語になる。
+    @Test func openingAfterDaysAwayShowsTheTermOfTheNotice() async throws {
+        try await withApp { app in
+            await app.model.refresh(force: false)
+            let notice = try #require(app.model.upcomingTerms)
+            #expect(notice.name(on: today.adding(days: 4)) == "MoE")
+            // 開かない間に、先に選ばれるはずの用語が加わる
+            try await app.serve([rag, ros, moe, TermSpec(id: "AAA", origin: .article)])
+            app.advance(days: 4)
+            app.relaunch()
+            // 画面は、内容を読み込む前に日付を確かめる
+            app.model.dayChanged()
+            await app.model.load()
+            #expect(app.model.todayPick?.term.id == "MoE")
+            await app.model.refresh(force: true)
+            #expect(app.model.terms.count == 4)
+            #expect(app.model.todayPick?.term.id == "MoE")
+            #expect(app.model.upcomingTerms?.name(on: today.adding(days: 6)) == "ROS")
+            #expect(app.model.upcomingTerms?.name(on: today.adding(days: 9)) == "AAA")
+        }
+    }
+
+    @Test func answeringUpdatesTheNoticeOfTomorrow() async throws {
+        try await withApp { app in
+            await app.model.refresh(force: false)
+            let tomorrow = today.adding(days: 1)
+            #expect(app.model.upcomingTerms?.name(on: tomorrow) == "RAG")
+            app.model.learnToday()
+            #expect(app.model.upcomingTerms?.name(on: today) == "RAG")
+            #expect(app.model.upcomingTerms?.name(on: tomorrow) == "MoE")
+            // 予定の用語を用語集で覚えたら、予定から外す
+            app.model.markKnown("MoE")
+            #expect(app.model.upcomingTerms?.name(on: tomorrow) == "ROS")
+        }
+    }
+
+    /// 予定のファイルが壊れても、今日の用語と復習の記録は変わらない。
+    @Test func brokenScheduleDoesNotTouchRecords() async throws {
+        try await withApp { app in
+            await app.model.refresh(force: false)
+            app.model.addToReview("ROS")
+            let reviews = app.records.reviewStates
+            try Data("壊れた".utf8).write(to: app.directory.appendingPathComponent("TermSchedule.json"))
+            app.relaunch()
+            await app.model.load()
+            #expect(app.model.todayPick?.term.id == "RAG")
+            #expect(app.records.reviewStates == reviews)
+            #expect(app.model.upcomingTerms?.name(on: today.adding(days: 1)) == "MoE")
+        }
+    }
+
+    /// 前の版で押さずに残っていた用語は、上げた後に次へ進み、すぐには戻らない。
+    @Test func termLeftByAnEarlierVersionMovesOn() async throws {
+        let records = InMemoryRecordStore()
+        try records.setDailyPick(
+            DailyPick(day: today.adding(days: -1), termID: "RAG", origin: .base, isResolved: false))
+        try await withApp(records: records) { app in
+            await app.model.refresh(force: false)
+            #expect(app.model.todayPick?.term.id == "MoE")
+            #expect(app.model.upcomingTerms?.name(on: today.adding(days: 2)) == "MoE")
+            #expect(app.model.upcomingTerms?.name(on: today.adding(days: 3)) == "ROS")
         }
     }
 

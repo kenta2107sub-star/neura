@@ -19,6 +19,7 @@ private let day0 = DayKey("2026-12-23")!
         model = AppModel(
             records: records, store: store,
             sync: ContentSync(store: store, client: client, baseURL: URL(string: "https://example.com/data/")!),
+            scheduleFile: TermScheduleFile(directory: directory),
             deviceTimeZone: { TimeZone(identifier: "Asia/Tokyo")! }, now: { [unowned self] in now })
     }
 

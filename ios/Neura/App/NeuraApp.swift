@@ -55,7 +55,8 @@ enum Launch {
         let store = ContentStore(directory: content)
         return AppModel(
             records: try RecordStore(container: container), store: store,
-            sync: ContentSync(store: store, client: URLSessionClient(), baseURL: dataURL))
+            sync: ContentSync(store: store, client: URLSessionClient(), baseURL: dataURL),
+            scheduleFile: TermScheduleFile(directory: support))
     }
 
     /// 取得し直せる内容の置き場所。バックアップに含めない。
