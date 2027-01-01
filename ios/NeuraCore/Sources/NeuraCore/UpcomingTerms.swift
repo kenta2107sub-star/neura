@@ -14,24 +14,20 @@ public struct UpcomingTerms: Codable, Sendable, Equatable {
     /// 日付の順。
     public let entries: [Entry]
 
-    /// 今日の用語と、それに答えてあれば、明日の用語。
-    /// 答えていない用語は日付が変わっても続けて出るので、アプリを開かない日も合う。
-    public init(pick: DailyPick?, terms: [Term], status: [String: TermStatus]) {
-        func entry(on day: DayKey, _ pick: DailyPick?) -> Entry {
-            let term = pick.flatMap { pick in terms.first { $0.id == pick.termID } }
-            return Entry(day: day, name: term?.name, short: term?.short)
-        }
+    /// 今日の用語と、その後の予定の用語。アプリを開かない日も、画面と同じ予定で進む。
+    public init(pick: DailyPick?, schedule: TermSchedule, terms: [Term]) {
         guard let pick else {
             entries = []
             return
         }
-        var entries = [entry(on: pick.day, pick)]
-        if pick.isResolved {
-            let tomorrow = pick.day.adding(days: 1)
-            let next = TermPicker.pick(today: tomorrow, terms: terms, status: status, previous: pick)
-            entries.append(entry(on: tomorrow, next))
+        func entry(on day: DayKey, _ termID: String) -> Entry {
+            let term = terms.first { $0.id == termID }
+            return Entry(day: day, name: term?.name, short: term?.short)
         }
-        self.entries = entries
+        let later = schedule.slots.filter { $0.day > pick.day }.map { entry(on: $0.day, $0.termID) }
+        // 次に出す用語がなければ、今日の用語を明日も出さないように、用語のない日を加える
+        let end = Entry(day: pick.day.adding(days: 1), name: nil, short: nil)
+        entries = [entry(on: pick.day, pick.termID)] + (later.isEmpty ? [end] : later)
     }
 
     /// `day` に出す用語の名前。

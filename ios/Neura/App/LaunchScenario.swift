@@ -43,6 +43,7 @@ enum LaunchScenario: String {
         return AppModel(
             records: records ?? InMemoryRecordStore(), store: store,
             sync: ContentSync(store: store, client: FixtureClient(scenario: self), baseURL: URL(fileURLWithPath: "/")),
+            scheduleFile: TermScheduleFile(directory: directory),
             deviceTimeZone: { TimeZone(identifier: "Asia/Tokyo")! }, now: { noon })
     }
 

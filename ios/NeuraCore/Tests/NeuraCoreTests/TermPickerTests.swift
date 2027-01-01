@@ -35,9 +35,15 @@ private func previous(
 }
 
 private func pick(
-    _ terms: [Term], status: [String: TermStatus] = [:], previous: DailyPick? = nil
+    _ terms: [Term], status: [String: TermStatus] = [:], previous: DailyPick? = nil,
+    schedule: TermSchedule = TermSchedule()
 ) -> DailyPick? {
-    TermPicker.pick(today: today, terms: terms, status: status, previous: previous)
+    TermPicker.pick(today: today, terms: terms, status: status, previous: previous, schedule: schedule)
+}
+
+/// `days` は今日から数えた、出し始める日。
+private func schedule(_ slots: (days: Int, id: String, origin: TermOrigin)...) -> TermSchedule {
+    TermSchedule(slots: slots.map { .init(day: today.adding(days: $0.days), termID: $0.id, origin: $0.origin) })
 }
 
 private func newPick(_ id: String, _ origin: TermOrigin = .base) -> DailyPick {
@@ -76,14 +82,45 @@ func sameDayNeverChanges(resolved: Bool) throws {
     #expect(pick([], previous: same) == same)
 }
 
-@Test func unresolvedCarriesOver() throws {
-    let result = try pick(sampleTerms(), previous: previous("base2", resolved: false))
-    #expect(result == newPick("base2"))
+@Test func scheduledTermCarriesOver() throws {
+    let plan = schedule((-1, "base2", .base), (2, "old", .article))
+    let unresolved = previous("base2", resolved: false)
+    #expect(try pick(sampleTerms(), previous: unresolved, schedule: plan) == newPick("base2"))
+    #expect(try pick(sampleTerms(), status: ["base2": .unlearned], previous: unresolved, schedule: plan)
+        == newPick("base2"))
 }
 
-@Test func missingStatusAndExplicitUnlearnedBothCarryOver() throws {
-    let result = try pick(sampleTerms(), status: ["base2": .unlearned], previous: previous("base2", resolved: false))
-    #expect(result == newPick("base2"))
+/// 前の版は、いつから出しているかを残していない。前の日から残っている用語は、次へ進める。
+@Test func unresolvedTermWithoutAScheduleIsReplaced() throws {
+    #expect(try pick(sampleTerms(), previous: previous("base1", resolved: false)) == newPick("new", .article))
+    // 記事の用語がなくても、同じ用語には戻らない
+    let base = try sampleTerms().filter { $0.origin == .base }
+    #expect(pick(base, previous: previous("base1", resolved: false)) == newPick("base2"))
+}
+
+/// 開かなかった間に進んだ用語を出す。最も新しい用語を選び直さない。
+@Test func scheduleWinsAfterDaysAway() throws {
+    let plan = schedule((-9, "base1", .base), (-6, "new", .article), (-3, "base2", .base), (0, "old", .article))
+    let result = try pick(
+        sampleTerms(), previous: previous("base1", day: today.adding(days: -9), resolved: false), schedule: plan)
+    #expect(result == newPick("old", .article))
+}
+
+@Test func scheduledTermThatCannotBeShownIsReplaced() throws {
+    let plan = schedule((-1, "base2", .base))
+    let before = previous("base2", resolved: false)
+    let terms = try sampleTerms()
+    #expect(pick(terms, status: ["base2": .known], previous: before, schedule: plan) == newPick("new", .article))
+    #expect(pick(terms.filter { $0.id != "base2" }, previous: before, schedule: plan) == newPick("new", .article))
+    // 答えた後に未学習へ戻した用語を、続けて出さない
+    #expect(pick(terms, previous: previous("base2"), schedule: plan) == newPick("new", .article))
+}
+
+/// 全部出した後は、最も古く出した用語に戻る。
+@Test func oldestTermReturnsAfterAllAreShown() throws {
+    let base = try sampleTerms().filter { $0.origin == .base }
+    let shown = schedule((-9, "base2", .base), (-6, "base1", .base), (-3, "base3", .base))
+    #expect(pick(base, previous: previous("base3"), schedule: shown) == newPick("base2"))
 }
 
 @Test(arguments: [TermStatus.reviewing, .known])
@@ -105,9 +142,10 @@ func clockMovedBackKeepsPick(resolved: Bool) throws {
 
 private let farFuture = DayKey("2026-12-25")!
 
-@Test func wrongClockCarriesOverUnresolvedPick() throws {
+@Test func wrongClockReturnsToTheScheduledTerm() throws {
     let later = previous("base2", day: farFuture, resolved: false)
-    #expect(try pick(sampleTerms(), previous: later) == newPick("base2"))
+    let plan = schedule((-1, "base1", .base), (2, "base2", .base))
+    #expect(try pick(sampleTerms(), previous: later, schedule: plan) == newPick("base1"))
 }
 
 @Test(arguments: [true, false])

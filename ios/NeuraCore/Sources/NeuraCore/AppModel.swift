@@ -37,6 +37,7 @@ public struct TodayPick: Sendable, Equatable {
 
     private var statuses: [String: TermStatus] = [:]
     private var pick: DailyPick?
+    private var schedule: TermSchedule
     private var termsByID: [String: Term] = [:]
     /// 端末の今日。用語と復習に使う。
     public private(set) var today: DayKey
@@ -59,18 +60,21 @@ public struct TodayPick: Sendable, Equatable {
     private let records: any RecordStoring
     private let store: ContentStore
     private let sync: ContentSync
+    private let scheduleFile: TermScheduleFile
     private let deviceTimeZone: @MainActor () -> TimeZone
     private let now: @MainActor () -> Date
 
     /// `sync` は `store` と同じ保存先を更新するもの。
     public init(
-        records: any RecordStoring, store: ContentStore, sync: ContentSync,
+        records: any RecordStoring, store: ContentStore, sync: ContentSync, scheduleFile: TermScheduleFile,
         deviceTimeZone: @escaping @MainActor () -> TimeZone = { .autoupdatingCurrent },
         now: @escaping @MainActor () -> Date = { Date() }
     ) {
         self.records = records
         self.store = store
         self.sync = sync
+        self.scheduleFile = scheduleFile
+        schedule = scheduleFile.load()
         self.deviceTimeZone = deviceTimeZone
         self.now = now
         today = DayKey(date: now(), timeZone: deviceTimeZone())
@@ -108,7 +112,7 @@ public struct TodayPick: Sendable, Equatable {
 
     /// 通知に載せる用語。内容を読み込むまで `nil`。
     public var upcomingTerms: UpcomingTerms? {
-        contentVersion == 0 ? nil : UpcomingTerms(pick: pick, terms: terms, status: statuses)
+        contentVersion == 0 ? nil : UpcomingTerms(pick: pick, schedule: schedule, terms: terms)
     }
 
     /// 今日の残りの復習。出す順。
@@ -285,9 +289,22 @@ public struct TodayPick: Sendable, Equatable {
     public func dayChanged() {
         today = DayKey(date: now(), timeZone: deviceTimeZone())
         todayJST = DayKey(date: now(), timeZone: Self.japan)
-        pick = TermPicker.pick(today: today, terms: terms, status: statuses, previous: records.dailyPick)
+        let previous = records.dailyPick
+        pick = TermPicker.pick(
+            today: today, terms: terms, status: statuses, previous: previous, schedule: schedule)
         // 保存できなくても、選んだ用語は出す。次も同じように選ぶので、失敗は知らせない
-        if let pick, pick != records.dailyPick { try? records.setDailyPick(pick) }
+        if let pick, pick != previous { try? records.setDailyPick(pick) }
+        updateSchedule(previous: previous)
+    }
+
+    /// 明日からの予定を作り直す。保存できなくても、次に開いたときに選び直せるので、知らせない。
+    private func updateSchedule(previous: DailyPick? = nil) {
+        guard let pick else { return }
+        let updated = TermPicker.plan(
+            after: pick, previous: previous, terms: terms, status: statuses, schedule: schedule)
+        guard updated != schedule else { return }
+        schedule = updated
+        try? scheduleFile.save(updated)
     }
 
     // MARK: - 記録の操作
@@ -309,6 +326,7 @@ public struct TodayPick: Sendable, Equatable {
             try records.startReview(termID, on: deviceDay)
             try resolvePick(termID)
         }
+        updateSchedule()
     }
 
     public func markKnown(_ termID: String) {
@@ -316,10 +334,12 @@ public struct TodayPick: Sendable, Equatable {
             try records.markKnown(termID)
             try resolvePick(termID)
         }
+        updateSchedule()
     }
 
     public func removeFromReview(_ termID: String) {
         save { try records.removeFromReview(termID) }
+        updateSchedule()
     }
 
     public func answer(_ answer: ReviewAnswer, for termID: String) {
