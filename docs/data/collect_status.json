@@ -1,29 +1,17 @@
 {
-  "run_at": "2027-01-01T10:01:19Z",
+  "run_at": "2027-01-02T10:00:57Z",
   "sources": {
     "Hacker News": {
       "status": "ok",
       "count": 93
     },
-    "Reddit r/artificial": {
-      "status": "failed",
-      "count": 0
-    },
-    "Reddit r/MachineLearning": {
-      "status": "failed",
-      "count": 0
-    },
-    "TechCrunch AI": {
+    "Google AI Blog": {
       "status": "ok",
       "count": 20
     },
-    "MIT Technology Review AI": {
+    "MIT News AI": {
       "status": "ok",
-      "count": 10
-    },
-    "VentureBeat AI": {
-      "status": "failed",
-      "count": 0
+      "count": 50
     },
     "Zenn AI": {
       "status": "ok",
@@ -31,7 +19,7 @@
     },
     "はてなブックマーク IT": {
       "status": "ok",
-      "count": 14
+      "count": 15
     },
     "Qiita AI": {
       "status": "ok",
